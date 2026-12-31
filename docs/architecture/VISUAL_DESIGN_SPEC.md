@@ -32,15 +32,16 @@ contributor is entitled to ignore.
 
 ## 1. Type
 
-**One modular scale at 1.22, anchored on the 15px body.**
+**One scale, and one reading size: 14.4 px (`--text-md`) for answers, messages, the composer and
+page text (owner decision, 2026-12-31).** A phone keeps its fields at 16 px, or it zooms in.
 
 | Token | Size | Used for |
 |---|---|---|
 | `--text-2xs` | 0.68rem | Small secondary metadata |
 | `--text-xs` | 0.74rem | Field labels, timestamps, secondary metadata |
 | `--text-sm` | 0.82rem | Table body, card bodies, buttons |
-| `--text-md` | 0.9rem | Form controls, `h4` |
-| `--text-base` | 1rem | Body copy |
+| `--text-md` | 0.9rem | All reading text, form controls, `h4` |
+| `--text-base` | 1rem | Small headings in cards and dialogs |
 | `--text-lg` | 1.12rem | `h3` |
 | `--text-xl` | 1.32rem | `h2` |
 | `--text-2xl` | 1.6rem | `h1` |
@@ -57,12 +58,26 @@ step at weight 500 for a welcome or identity moment. Source Serif 4 remains
 deferred. Empty states use a plain neutral icon, a short title and their next
 action; no decorative disc or halo competes with that action.
 
+**Weight.** Three only: 400 for text, 500 for labels and controls, 600 for titles
+and the main action. `strong` is 500 in the interface; the bold inside an answer
+stays 700. `web/src/lib/textWeight.test.ts` fails on any other weight.
+
 **Tracking.** `--tracking-tight` (−0.018em) on `h1` and `.display`: type set
 large keeps the letter spacing it was drawn with, which reads loose.
 The legacy `--tracking-wide` token remains available, but shared table headings
 and metadata use sentence case and normal tracking.
 
 **Never** write a bare `rem` font size in a view. Use a step, or add one here.
+
+**Dropdowns.** One shape for all: a soft `--control-fill`, no border, `--r-sm` corners, `--control-min-h`
+high and the shared arrow. A page may set only its width. Those inside a message box have no fill.
+
+**Buttons.** One height for all, `--control-min-h`: 32 px, or 44 px on a phone or a touch screen. No
+border: the fill says it can be pressed, and a quiet button has none until hover. The border returns under
+`prefers-contrast: more`. Only the composer's own small controls are lower.
+
+**On and off.** One pill with no border: `.switch-input`, 2.1 by 1.2 rem. Tick boxes are for picking items
+from a list, filters and consents.
 
 ## 2. Density
 
@@ -275,11 +290,11 @@ restated here so this document is complete:
 - **Type.** Inter for all interface text and JetBrains Mono for code, both
   bundled (`web/src/assets/fonts/`, SIL OFL 1.1). Inter replaced Manrope on
   2026-10-25 (QUI-V02).
-- **The mark.** The Raiker Raven (QUI-V04) pairs the [ivory tile](../brand/raiker-raven-light.png)
-  with light mode and the [navy tile](../brand/raiker-raven.png) with dark mode.
-  Personalisation can pin either variant. Fixed package icons use navy.
+- **The mark.** The Raiker Raven (QUI-V04) uses transparent [light](../brand/raiker-raven-light.svg)
+  and [dark](../brand/raiker-raven.svg) variants on the app surface.
+  Personalisation can pin either variant. Launcher tiles use the theme canvas colours.
   Run `python scripts/render_brand_icons.py` followed by
-  `python scripts/desktop_installer_art.py` with Pillow, fonttools and brotli
+  `python scripts/desktop_installer_art.py` with Pillow, resvg-py, fonttools and brotli
   installed to refresh the launcher, web, and installer assets.
 - **Success and risk are facts rather than decoration.** `--ok` (a run happened)
   and `--danger` (a run was refused) are how the four governed states — allow,
@@ -486,15 +501,16 @@ sets the following shared scale across the routed product:
   words as its accessible name and tooltip. This covers Refresh, Close, New chat, Board,
   Files, Background work, Terminal, Context, Tools, Send and Incognito. Words stay on
   navigation, menus, approvals, deletion, STOP while work runs, and a page's main action.
-- The top bar's icons share one 36 px square. The host is an icon with a status dot, and
+- The top bar's icons share the button height, as a square. The host is an icon with a status dot, and
   uses words only when it is paused, needs attention, has stopped or is not answering.
-- A conversation reads in the composer's column (`--conversation-measure`, 47.5rem). While
+- Every page uses the whole window (2026-12-31). Only running text keeps a line length, 52rem
+  in an answer (`--answer-measure`); tables, code, cards and the composer go wider. While
   an answer streams, the composer says *Working…* with the time and nothing more.
 - In a page's toolbar, Refresh is first on the left; the main action, then the guide, are
   on the right. A row keeps its one or two everyday buttons and puts the rest in its menu.
 - **Add model** lists providers by name. A provider's step is one form, focused on the one
   thing it needs, and it ends with a model that answered.
-- A tab strip is as wide as its tabs. A list above a composer shares its 47.5rem column.
+- A tab strip is as wide as its tabs. A list above a composer is as wide as it.
 - The composer's shape: on 2026-11-06 the owner
   rejected the long idle pill (reversed on 2026-12-30, above); on 2026-11-07 the owner chose a floating glass
   capsule instead: the existing rounded card, floated with margins, on a

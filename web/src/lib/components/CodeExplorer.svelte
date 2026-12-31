@@ -399,21 +399,21 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: var(--control-min-h);
+    height: var(--control-min-h);
     padding: 0;
     border: 0;
     border-radius: var(--r-sm);
-    background: none;
+    background: transparent;
     color: var(--text-muted);
     cursor: pointer;
   }
   .icon-btn.mention {
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
   }
   .icon-btn:hover {
-    background: var(--sunken);
+    background: var(--control-fill-hover);
     color: var(--text-1);
   }
   .tree-pane {
@@ -472,7 +472,7 @@
   }
   .entry.selected {
     color: var(--text-1);
-    font-weight: 600;
+    font-weight: 500;
   }
   .entry-name {
     overflow: hidden;

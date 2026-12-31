@@ -28,6 +28,9 @@
    * the microphone, with where the message goes, the mode and the model in small
    * text underneath. A click, Tab or a first letter opens the whole composer, and
    * it rests again when the owner leaves it with nothing in it.
+   *
+   * 2026-12-31 — it also rests as soon as a message is sent (owner's request):
+   * the answer has the room, and Pause and Stop sit on the slim line.
    */
   import type { Snippet } from "svelte";
   import type { HTMLTextareaAttributes } from "svelte/elements";
@@ -88,8 +91,8 @@
     /** Faint text after the draft that Tab (or → at the end) accepts. */
     suggestion?: string;
     /** Something is in progress here (a file, an open panel, dictation), so the
-     *  composer must not rest and hide it. A draft and a running turn already
-     *  keep it open. */
+     *  composer must not rest and hide it. A draft already keeps it open; a
+     *  running turn does not. */
     keepOpen?: boolean;
   }
 
@@ -126,7 +129,7 @@
   /** The owner is using the composer: they clicked in it or tabbed to it. */
   let engaged = $state(false);
   const resting = $derived(
-    !engaged && !keepOpen && !turnActive && !dropActive && contextWarning === null && (value ?? "") === "",
+    !engaged && !keepOpen && !dropActive && contextWarning === null && (value ?? "") === "",
   );
   // Plain variables: they order events and never draw anything.
   let pressing = false;
@@ -167,6 +170,8 @@
 
   function onCardClick(event: MouseEvent) {
     const wasResting = resting;
+    // Stop and Pause act on the turn; they are not a wish to write.
+    if (wasResting && event.target instanceof Element && event.target.closest(".send")) return;
     engaged = true;
     if (turnActive && event.target === inputEl) wantedWhileRunning = true;
     // Anywhere on the resting line is the prompt, as it looks.
@@ -190,7 +195,7 @@
       if (wasRunning && !running) {
         const at = document.activeElement;
         if (!cardEl?.contains(at) || (at === inputEl && !wantedWhileRunning)) engaged = false;
-      }
+      } else if (running && !wasRunning) engaged = false;
       if (running !== wasRunning) wantedWhileRunning = false;
       wasRunning = running;
     });
@@ -215,7 +220,12 @@
   $effect.pre(() => {
     const now = value ?? "";
     if (now === lastSeen) return;
-    if (now !== lastTyped) draftUndo.record(lastSeen, now);
+    if (now !== lastTyped) {
+      draftUndo.record(lastSeen, now);
+      lastTyped = null;
+      // The page emptied the box, not the owner: what was written has been sent.
+      if (now === "") engaged = false;
+    }
     lastSeen = now;
   });
   function noteTyped() {
@@ -438,9 +448,10 @@
   .composer {
     position: relative;
     z-index: 2;
-    padding-top: var(--space-3);
-    /* The capsule floats: margin below and at the sides, never flush to the edge. */
-    padding-bottom: var(--space-4);
+    padding-top: var(--space-1);
+    /* The capsule floats, but the page already leaves room under it. Adding more
+       left 40px of nothing below, so it borrows back a little instead. */
+    margin-bottom: calc(-1 * var(--space-2));
     /* The page already has side margins; adding more made this narrower than
        Home's in a small window. */
     width: min(100%, var(--conversation-measure));
@@ -450,7 +461,9 @@
   }
   /* In the page's own column (Home) rather than on the floor of a thread: the
      column already has the margins, and the room for a pop-up is below. */
-  .composer.in-page { width: 100%; padding: 0; }
+  .composer.in-page { width: 100%; padding: 0; margin-bottom: 0; }
+  /* A phone on its side: the page leaves no room under it to borrow. */
+  :global(:root[data-tight]) .composer { margin-bottom: 0; }
   .in-page :global(.composer-bar :is(.menu, .panel, .inspector, .model-menu)) {
     --menu-origin: top left;
     top: calc(100% + 6px);
@@ -799,7 +812,10 @@
   .resting .composer-above > :global(*) { margin-bottom: 0.375rem; }
   .resting .composer-above > :global(.evidence) { display: none; }
   .resting .composer-below { display: none; }
-  .resting .composer-upper { grid-area: 2 / 1; padding-left: 2.75rem; align-items: center; min-height: 2.25rem; }
+  /* Only a Stop to report, or a problem with one, takes a row of its own. */
+  .resting .composer-bar.turn-bar { display: block; grid-area: 2 / 1 / auto / -1; min-width: 0; }
+  .resting .turn-bar:has(:global(.control-note)) { padding: 0.25rem 0.375rem 0.375rem; }
+  .resting .composer-upper { grid-area: 3 / 1; padding-left: 2.75rem; align-items: center; min-height: 2.25rem; }
   .resting .prompt-input {
     height: 1.5rem !important;
     min-height: 0;
@@ -810,11 +826,15 @@
   }
   .resting .prompt-input::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .resting .composer-bar { display: contents; }
-  .resting .bar-right { grid-area: 2 / 2; flex-wrap: nowrap; }
-  .resting .bar-right > :global(.send) { display: none; }
+  .resting .bar-right { grid-area: 3 / 2; flex-wrap: nowrap; }
+  .resting:not(.working) .bar-right > :global(.send) { display: none; }
+  /* Touch asks every button for 44px of height, which made this circle an oval
+     and the line taller. The circle keeps its size; the finger's area is 44px. */
+  .resting .bar-right > :global(.send) { position: relative; min-height: 0 !important; }
+  .resting .bar-right > :global(.send)::after { content: ""; position: absolute; inset: -0.3rem; }
   /* The small text: where it goes on the left; model, then mode, on the right. */
   .resting .bar-left,
-  .resting .composer-foot { grid-area: 3 / 1 / auto / -1; height: var(--rest-line); margin-top: 0.375rem; align-items: center; }
+  .resting .composer-foot { grid-area: 4 / 1 / auto / -1; height: var(--rest-line); margin-top: 0.375rem; align-items: center; }
   .resting .bar-left { --control: 1.5rem; justify-self: end; justify-content: flex-end; min-width: 0; max-width: 65%; gap: 0; }
   .resting .composer-foot { justify-self: start; max-width: 35%; padding-left: 0.375rem; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
   .resting .composer-foot > :global(:not(:first-child)),
@@ -840,6 +860,12 @@
   }
   :global(.composer.resting .composer-card .bar-left :is(.model-trigger, .mode-trigger, .profile > .chip, .schedule-toggle) > :is(svg, .icon, .provider-logo)) { display: none; }
   :global(.composer.resting .composer-card .bar-left :is(.model-trigger, .mode-trigger, .profile > .chip, .schedule-toggle) > span:not(.provider-logo)) { display: inline; }
+  /* A phone on its side has one line and no small text (`app.css`), so the box
+     is the whole card. */
+  :global(:root[data-tight]) .resting .composer-card { --rest-line: 0px; }
+  @media (max-height: 480px) and (pointer: coarse) {
+    .resting.working:not(:focus-within) .composer-card { --rest-line: 0px; }
+  }
   @container composer (max-width: 30rem) {
     .resting .composer-foot { display: none; }
     .resting .bar-left { max-width: 100%; }
@@ -849,6 +875,6 @@
     .bar-left > :global(.context-line .summary-text) { display: none; }
     /* While Raiker works, Pause and Stop join the bar. What cannot be changed
        until it finishes steps aside, or the last two would share one place. */
-    .working .bar-left > :global(.action-menu:has(> button:disabled)) { display: none; }
+    .working:not(.resting) .bar-left > :global(.action-menu:has(> button:disabled)) { display: none; }
   }
 </style>

@@ -1,3 +1,14 @@
+## Raiker Notes as a source-grounded notebook — planned for later (2026-12-31)
+
+The owner wants Notes to work like a research notebook: you add your own sources, and Raiker answers
+from them. Not started; the design comes first. Questions to settle:
+
+- **Sources.** Which files, pages and chats a notebook can hold, and its limits on a local model.
+- **Answers.** Every answer uses only the notebook's sources, cites the passage, and says when they
+  do not cover the question.
+- **Outputs.** Summaries, study guides, timelines and a spoken overview, and which work offline.
+- **What exists.** How this builds on Notes, Library, search and Memory, rather than beside them.
+
 ## Homebrew and winget installs — not started (2026-12-29)
 
 Owners install Raiker from GitHub Releases only. Both package managers can point
@@ -16,6 +27,17 @@ need a published release with stable download URLs.
   package-manager upgrades work alongside Raiker's own signed updates, and test
   install, upgrade and uninstall with the owner's data kept. Then add the commands
   to `README.md` and [Getting started](../guide/getting-started.md).
+
+## Left open by the 2026-12-31 packaged macOS run
+
+- **T-08 stopped before the push and the draft pull request.** Raiker pushes only to GitHub, and the
+  run used a throwaway repository on the Mac. It needs a GitHub repository made for tests.
+- **An Apple signature must be put on the command runner before its fingerprint is recorded.**
+  Signing afterwards would stop commands in Build again.
+- **The model ticked a "merge" step although nothing was merged**, twice. The answer itself said so.
+- **A Build conversation waiting for Apply to project shows as Failed** in Recent chats.
+- **`qwen3.5:4b` did a planned answer but left every step unticked**, so the plan stayed at 0 of 4.
+- **Sending in Design was not run live**, as no image model is installed.
 
 ## Left open by the 2026-12-30 Windows run
 

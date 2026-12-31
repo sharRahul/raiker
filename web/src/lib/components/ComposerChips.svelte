@@ -77,7 +77,7 @@
     background: var(--surface);
     font-size: var(--text-sm);
   }
-  .uploading-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .uploading-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
   .uploading-state { color: var(--text-3); font-size: var(--text-2xs); white-space: nowrap; }
   .spinner {
     width: 0.8rem;

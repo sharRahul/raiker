@@ -252,7 +252,7 @@
     display: grid;
     gap: 5px;
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
   }
   .runtime-grid a {
     font-size: var(--text-sm);

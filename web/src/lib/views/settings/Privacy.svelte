@@ -336,18 +336,18 @@
     .rows li, .rows.egress li { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: var(--space-1); }
     .rows li .row-value { grid-column: 1 / -1; order: 1; }
   }
-  .row-label { font-weight: 600; color: var(--text-1); }
+  .row-label { font-weight: 500; color: var(--text-1); }
   .row-value { color: var(--text-2); overflow-wrap: anywhere; }
-  .row-action { color: var(--accent); font-weight: 600; justify-self: end; white-space: nowrap; }
+  .row-action { color: var(--accent); font-weight: 500; justify-self: end; white-space: nowrap; }
   .egress-state { color: var(--text-3); font-size: var(--text-xs); white-space: nowrap; }
   /* A capability that can happen right now says so in words and weight. */
-  .egress li.possible .egress-state { color: var(--text-1); font-weight: 600; }
+  .egress li.possible .egress-state { color: var(--text-1); font-weight: 500; }
   .how { margin-top: var(--space-2); font-size: var(--text-sm); }
   .how summary { cursor: pointer; color: var(--text-2); width: fit-content; min-height: var(--control-compact); display: flex; align-items: center; }
   .how p { color: var(--text-2); max-width: var(--prose-measure); margin: var(--space-2) 0 0; line-height: 1.55; }
   .destinations { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; }
   .destinations div { display: contents; }
-  .destinations dt { font-weight: 600; }
+  .destinations dt { font-weight: 500; }
   .destinations dd { margin: 0; color: var(--text-2); }
   .setting-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
   .setting-row h3 { margin: 0; font-size: var(--text-base); }

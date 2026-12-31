@@ -107,7 +107,7 @@
   }
   thead th {
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-3);
     background: var(--sunken);
   }
@@ -128,7 +128,7 @@
   }
   .model-name {
     color: var(--text-1);
-    font-weight: 600;
+    font-weight: 500;
     overflow-wrap: anywhere;
   }
   .provider,

@@ -49,6 +49,19 @@ export function plainText(markdown: string): string {
     .trim();
 }
 
+/** A stored result on one line: its headings, tables and marks read as words. */
+export function oneLine(result: string): string {
+  return plainText(
+    result
+      .replace(/\|?(?:\s*:?-{3,}:?\s*\|)+(?:\s*:?-{3,}:?)?/g, "|")
+      .replace(/(^|\s)(?:-{3,}|\*{3,}|_{3,})(?=\s|$)/g, "$1")
+      .replace(/(^|\s)#{1,6}\s+/g, "$1")
+      .replace(/(?:\s*\|\s*)+/g, " · "),
+  )
+    .replace(/(?:\s*·\s*)+$|^(?:\s*·\s*)+/g, "")
+    .replace(/([.:;])\s·\s/g, "$1 ");
+}
+
 function clip(text: string, limit: number): string {
   if (text.length <= limit) return text;
   const cut = text.slice(0, limit - 1);

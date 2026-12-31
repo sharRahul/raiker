@@ -238,7 +238,7 @@
     padding: 0.25rem 0.45rem 0.35rem;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .entry {
     display: grid;

@@ -953,7 +953,7 @@
         {#if s.tools.length}
           <label class="call-mode">
             <input
-              type="checkbox"
+              class="switch-input" type="checkbox"
               checked={s.call_mode === "allow"}
               disabled={busy === `mode:${s.server_id}`}
               onchange={(e) => setCallMode(s, (e.currentTarget as HTMLInputElement).checked)}
@@ -1191,29 +1191,29 @@
   .local .mono { font-family: var(--font-mono); font-size: var(--text-sm); }
   .local .wide { flex: 1 1 100%; }
   .local .wide .input { width: 100%; }
-  .paste summary { cursor: pointer; color: var(--text-2); font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-2); }
+  .paste summary { cursor: pointer; color: var(--text-2); font-size: var(--text-sm); font-weight: 500; margin-bottom: var(--space-2); }
   .example { margin-top: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: var(--space-3) var(--space-4); }
-  .example summary { cursor: pointer; color: var(--text-2); font-size: var(--text-md); font-weight: 650; }
+  .example summary { cursor: pointer; color: var(--text-2); font-size: var(--text-md); font-weight: 500; }
   .example-scope { margin: var(--space-3) 0 0; color: var(--text-2); font-size: var(--text-sm); line-height: 1.5; max-width: var(--prose-measure); }
   .example .create { margin-bottom: 0; border: 0; padding: var(--space-3) 0 0; background: transparent; }
   .header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
   .icon { display: grid; place-items: center; border: 0; background: transparent; color: var(--text-2); padding: 0.45rem; cursor: pointer; }
   .notice { display: flex; align-items: center; gap: 0.5rem; margin-bottom: var(--space-3); }
-  .notice a { color: var(--accent); font-weight: 600; }
+  .notice a { color: var(--accent); font-weight: 500; }
   /* Textareas are taller than inputs: bottom-aligning put the four labels on
      two different lines (2026-12-05). This form aligns by its labels. */
   .local .create { align-items: flex-start; }
   .create { display: flex; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); margin-bottom: var(--space-4); }
   .field { display: flex; flex-direction: column; gap: 0.35rem; }
-  .field-label { font-size: var(--text-xs); font-weight: 600; color: var(--text-2); }
+  .field-label { font-size: var(--text-xs); font-weight: 500; color: var(--text-2); }
   .input { min-width: 16rem; }
   .rename { min-width: min(12rem, 100%); max-width: 100%; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
   .card { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); padding: var(--space-4); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
   .name-block { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; min-width: 0; max-width: 100%; }
-  .name { font-weight: 700; font-size: var(--text-base); }
-  .status { display: flex; align-items: center; gap: 0.4rem; color: var(--text-3); font-size: var(--text-xs); font-weight: 600; }
+  .name { font-weight: 500; font-size: var(--text-md); }
+  .status { display: flex; align-items: center; gap: 0.4rem; color: var(--text-3); font-size: var(--text-xs); font-weight: 500; }
   .status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   /* A persistent normal state is neutral. Success colour is spent on
      something that just happened or on a decision that was just confirmed; used
@@ -1239,7 +1239,7 @@
   .held-copy { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 16rem; }
   .held-name { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
   .held-reads { font-size: var(--text-xs); color: var(--text-3); }
-  .held-change { font-size: var(--text-xs); font-weight: 600; color: var(--warn); }
+  .held-change { font-size: var(--text-xs); font-weight: 500; color: var(--warn); }
   .held-says { font-size: var(--text-xs); color: var(--text-3); overflow-wrap: anywhere; }
   .unsupported { margin: var(--space-2) 0 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
   .unsupported li { font-size: var(--text-xs); color: var(--text-3); }
@@ -1248,7 +1248,7 @@
   .declared div { display: flex; gap: 0.5rem; flex-wrap: wrap; font-size: var(--text-sm); }
   .declared dt { font-family: var(--font-mono, monospace); color: var(--text-2); }
   .declared dd { margin: 0; color: var(--text-3); }
-  .tools-label { font-size: var(--text-xs); font-weight: 600; color: var(--text-3); }
+  .tools-label { font-size: var(--text-xs); font-weight: 500; color: var(--text-3); }
   .muted { color: var(--text-3); font-size: var(--text-sm); }
   .notice code { font-family: var(--font-mono); font-size: var(--text-sm); background: var(--sunken); padding: 0.05rem 0.35rem; border-radius: 4px; }
   .loading, .empty { padding: 2.5rem; text-align: center; color: var(--text-3); }
@@ -1279,15 +1279,15 @@
   }
   .offer-copy { display: grid; gap: 0.15rem; min-width: 0; }
   .offer-meta { color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
-  .offer-added { color: var(--text-3); font-size: var(--text-sm); font-weight: 650; align-self: center; }
+  .offer-added { color: var(--text-3); font-size: var(--text-sm); font-weight: 500; align-self: center; }
   /* UX-MCP-02 / UX-MCP-03 */
   .trust { margin-top: var(--space-2); display: grid; gap: 0.2rem; }
   .purpose { margin: 0; color: var(--text-1); font-size: var(--text-sm); overflow-wrap: anywhere; }
   .trust-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; color: var(--text-3); font-size: var(--text-xs); }
-  .risk { font-weight: 650; color: var(--text-2); }
+  .risk { font-weight: 500; color: var(--text-2); }
   .risk-local_process, .risk-remote_service { color: var(--warn); }
   .scope { margin-top: var(--space-3); font-size: var(--text-sm); }
-  .scope summary { cursor: pointer; color: var(--text-2); font-weight: 650; }
+  .scope summary { cursor: pointer; color: var(--text-2); font-weight: 500; }
   .scope dl { margin: var(--space-2) 0 0; display: grid; gap: 0.3rem; }
   .scope dl div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-2); }
   .scope dt { color: var(--text-3); }

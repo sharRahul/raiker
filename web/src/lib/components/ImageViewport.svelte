@@ -275,19 +275,19 @@
     align-items: center;
     justify-content: center;
     gap: 0.3rem;
-    min-height: 32px;
+    min-height: var(--control-min-h);
     min-width: 32px;
     padding: 0 0.45rem;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-sm);
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-2);
     font: inherit;
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
   }
-  .tool:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-1); }
+  .tool:hover:not(:disabled) { background: var(--control-fill-hover); color: var(--text-1); }
   .tool:disabled { opacity: 0.45; cursor: not-allowed; }
   .tool:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
   .zoom-readout {

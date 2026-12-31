@@ -44,14 +44,16 @@
     align-items: center;
     justify-content: center;
     /* A 16px glyph is too small to hit; the target around it is not. */
-    min-width: 1.75rem;
-    min-height: 1.75rem;
+    min-width: var(--control-min-h);
+    min-height: var(--control-min-h);
+    background: transparent;
     color: var(--text-3);
     font-size: var(--text-sm);
     text-decoration: none;
     border-radius: var(--r-pill);
   }
   .guide-link:hover {
+    background: var(--control-fill-hover);
     color: var(--text-1);
     text-decoration: underline;
   }

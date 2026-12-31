@@ -1225,7 +1225,7 @@
     <textarea rows="2" bind:value={noteDraft} placeholder="Leave a note — what to change, a question for later" aria-label={`New note on ${label}`} maxlength="1000"></textarea>
     <div class="row-actions">
       <button type="button" class="btn btn-sm" disabled={busy || !noteDraft.trim()} onclick={() => addNote(target)}>Add note</button>
-      <label class="check"><input type="checkbox" bind:checked={showNotes} /> Show pins</label>
+      <label class="check"><input class="switch-input" type="checkbox" bind:checked={showNotes} /> Show pins</label>
     </div>
     <p class="muted">Notes are versions like any change. They are not drawn into exports; open ones go with a Build handoff.</p>
   </section>
@@ -1677,7 +1677,7 @@
                 <label>Height <input type="number" min="1" max="8000" value={frame.height} onchange={(e) => setFrameField("height", Number((e.currentTarget as HTMLInputElement).value))} /></label>
               </div>
               <label>Background <input type="color" value={(frame.background ?? "#ffffff").slice(0, 7)} onchange={(e) => setFrameField("background", (e.currentTarget as HTMLInputElement).value)} /></label>
-              <label class="check"><input type="checkbox" checked={frame.grid.visible} onchange={(e) => setFrameField("grid", { ...frame!.grid, visible: (e.currentTarget as HTMLInputElement).checked })} /> Show the {frame.grid.size}px grid</label>
+              <label class="check"><input class="switch-input" type="checkbox" checked={frame.grid.visible} onchange={(e) => setFrameField("grid", { ...frame!.grid, visible: (e.currentTarget as HTMLInputElement).checked })} /> Show the {frame.grid.size}px grid</label>
               <button type="button" class="link danger" disabled={busy || body.frames.length < 2} onclick={removeFrame}>Remove this frame</button>
               <p class="muted">Select a layer on the canvas or in Layers to edit it.</p>
             </section>
@@ -1954,15 +1954,15 @@
   .doc-list, .frames, .layers, .exports, .history, .checks, .ops, .place { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
   .doc-list li { display: flex; align-items: center; gap: var(--space-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--space-2) var(--space-3); background: var(--sunken); }
   .doc-open { flex: 1; display: grid; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: var(--text-1); cursor: pointer; }
-  .doc-title { font-weight: 650; }
+  .doc-title { font-weight: 500; }
   .empty { max-width: var(--prose-measure); font-size: var(--text-sm); }
   .doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .back { display: inline-flex; align-items: center; gap: 0.25rem; background: none; border: 0; padding: 0; font: inherit; font-size: var(--text-sm); color: var(--accent); cursor: pointer; }
-  .doc-name { font-weight: 650; min-width: 12rem; flex: 1; }
+  .doc-name { font-weight: 500; min-width: 12rem; flex: 1; }
   .version { font-size: var(--text-xs); color: var(--text-2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 2px 6px; }
   .workspace { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) minmax(0, 20rem); gap: var(--space-4); align-items: start; }
   .left, .right { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
-  h3 { margin: 0; font-size: var(--text-2xs); font-weight: 750; color: var(--text-3); }
+  h3 { margin: 0; font-size: var(--text-2xs); font-weight: 600; color: var(--text-3); }
   .row { display: grid; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: var(--r-sm); padding: 4px 6px; font: inherit; font-size: var(--text-sm); color: var(--text-1); cursor: pointer; }
   .row.current { border-color: var(--accent); background: var(--accent-soft); }
   .row:focus-visible, .icon-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
@@ -1997,7 +1997,7 @@
   .canvas :global(.handle.rotate) { cursor: grab; }
   .canvas :global(.rotate-stem) { stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .canvas :global(.note-pin circle) { fill: var(--warning); stroke: var(--surface); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-  .canvas :global(.note-pin text) { fill: var(--text-1); font-weight: 700; pointer-events: none; }
+  .canvas :global(.note-pin text) { fill: var(--text-1); font-weight: 600; pointer-events: none; }
   .canvas :global(.note-pin) { pointer-events: none; }
   .canvas { touch-action: none; }
   .components { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
@@ -2025,13 +2025,13 @@
   .plan-part { margin: 0; font-size: var(--text-xs); }
   .checks > li { font-size: var(--text-sm); }
   .checks ul { margin: 0.2rem 0 0.4rem 1rem; padding: 0; font-size: var(--text-xs); }
-  .status { font-weight: 650; }
+  .status { font-weight: 500; }
   .checks [data-status="fail"] > .status { color: var(--danger); }
   .checks [data-status="pass"] > .status { color: var(--success); }
   .checks [data-status="unsupported"] > .status, .checks [data-status="unknown"] > .status { color: var(--warning); }
-  .outcome { margin: 0; font-weight: 650; }
+  .outcome { margin: 0; font-weight: 500; }
   .history li { display: grid; gap: 2px; font-size: var(--text-sm); border-bottom: 1px solid var(--border); padding-bottom: var(--space-1); }
-  .v { font-weight: 650; }
+  .v { font-weight: 600; }
   .link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; }
   .link.danger { color: var(--danger); }
   .link:disabled { color: var(--text-3); cursor: default; }
@@ -2054,5 +2054,5 @@
   }
   /* BUG-348 — the group being edited: a dashed outline that takes no clicks. */
   .canvas .entered { fill: none; stroke: var(--accent); stroke-dasharray: 6 4; stroke-width: 1.5; pointer-events: none; vector-effect: non-scaling-stroke; }
-  .entered-note { display: block; color: var(--text-1); font-weight: 600; }
+  .entered-note { display: block; color: var(--text-1); font-weight: 500; }
 </style>

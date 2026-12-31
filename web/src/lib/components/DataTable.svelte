@@ -133,7 +133,7 @@
     caption-side: top;
     text-align: left;
     padding: var(--space-2) var(--space-3);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-1);
     border-bottom: 1px solid var(--border);
   }
@@ -157,7 +157,7 @@
     width: 100%;
     padding: var(--space-2) var(--space-3);
     font: inherit;
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-2);
     background: transparent;
     border: 0;

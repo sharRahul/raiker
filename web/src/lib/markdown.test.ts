@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { escapeHtml, headingId, renderInline, renderMarkdown } from "./markdown";
+import { escapeHtml, headingId, renderInline, renderMarkdown, tidyLiveBlock } from "./markdown";
 
 describe("markdown — block structure", () => {
+  it("keeps items separated by blank lines in one list", () => {
+    expect(renderMarkdown("1. one\n\n2. two\n\n\n3. three\n\nAfter")).toBe(
+      "<ol><li>one</li><li>two</li><li>three</li></ol><p>After</p>",
+    );
+    expect(renderMarkdown("- a\n\n1. b")).toBe("<ul><li>a</li></ul><ol><li>b</li></ol>");
+  });
+
   it("renders ATX headings at their level", () => {
     expect(renderMarkdown("# Quarterly Report")).toBe("<h1>Quarterly Report</h1>");
     expect(renderMarkdown("### Detail")).toBe("<h3>Detail</h3>");
@@ -247,7 +254,7 @@ describe("citation markers", () => {
   });
 });
 
-describe("splitStreamingBlocks", () => {
+describe("splitStreamingBlocks, tidyLiveBlock", () => {
   it("keeps fences, lists and tables whole and returns the source in order", async () => {
     const { splitStreamingBlocks } = await import("./markdown");
     const src = "Intro.\n\n```js\nconst a = 1;\n\nconst b = 2;\n```\n\n- one\n\n- two\n\nTail text";
@@ -266,5 +273,26 @@ describe("headingId", () => {
     expect(headingId("Next steps!")).toBe("h-next-steps");
     expect(renderMarkdown("## Next steps!", { inAppLinks: true })).toContain('<h2 id="h-next-steps">');
     expect(renderMarkdown("## Next steps!")).toContain("<h2>");
+  });
+});
+
+describe("tidyLiveBlock", () => {
+  it.each([
+    ["3. **Factor in local avail", "3. **Factor in local avail**"],
+    ["3. **Factor*", "3. **Factor**"],
+    ["1. One\n2", "1. One\n"],
+    ["1. One\n2.", "1. One\n"],
+    ["- a\n-", "- a\n"],
+    ["Use `pip inst", "Use `pip inst`"],
+    ["See [the guide](https://exa", "See the guide"],
+    ["Text\n| A | B |", "Text"],
+    ["| A | B |\n|---|", ""],
+    ["| A | B |\n|---|---|", "| A | B |\n|---|---|"],
+    ["| A | B |\n|---|---|\n| **Cos", "| A | B |\n|---|---|\n| **Cos**"],
+    ["In total\n12", "In total\n12"],
+    ["**Done** and 2 * 3", "**Done** and 2 * 3"],
+    ["```py\nx = a ** b", "```py\nx = a ** b"],
+  ])("shows %j without half-written marks", (written, shown) => {
+    expect(tidyLiveBlock(written)).toBe(shown);
   });
 });

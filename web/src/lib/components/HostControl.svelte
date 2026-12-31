@@ -487,7 +487,7 @@
     }
     .panel-head { justify-content: flex-start; margin-left: -.6rem; }
     .panel-title { flex: 1; font-size: var(--text-md); }
-    .actions .btn, .keep-running { min-height: 2.75rem; }
+    .keep-running { min-height: 2.75rem; }
     .actions .btn { flex: 1 1 8rem; }
   }
 </style>

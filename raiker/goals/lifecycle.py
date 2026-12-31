@@ -22,6 +22,8 @@ label never authorises anything.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 GOAL_STATES = (
     "draft", "ready", "running", "waiting", "paused",
     "completed", "partial", "failed", "stopped", "archived",
@@ -33,7 +35,8 @@ SETTLED_STATES = frozenset({"completed", "partial", "failed", "stopped"})
 
 #: The actions each state offers. ``confirm`` is the owner recording evidence
 #: for one criterion; it is allowed wherever evidence can still change the
-#: outcome, including ``partial``.
+#: outcome, including ``partial``. ``retry`` runs the steps that did not finish
+#: again, on the owner's word only.
 ALLOWED_ACTIONS: dict[str, tuple[str, ...]] = {
     "draft": ("edit", "accept", "archive"),
     "ready": ("start", "confirm", "stop"),
@@ -41,8 +44,8 @@ ALLOWED_ACTIONS: dict[str, tuple[str, ...]] = {
     "waiting": ("pause", "confirm", "stop"),
     "paused": ("resume", "confirm", "stop"),
     "completed": ("archive",),
-    "partial": ("confirm", "archive"),
-    "failed": ("archive",),
+    "partial": ("retry", "confirm", "archive"),
+    "failed": ("retry", "archive"),
     "stopped": ("archive",),
     "archived": (),
 }
@@ -98,8 +101,14 @@ TASK_TO_STEP: dict[str, tuple[str, str]] = {
 }
 
 
-def allowed_actions(status: str) -> list[str]:
-    return list(ALLOWED_ACTIONS.get(status, ()))
+#: A settled step the owner may ask for again. Finished steps are never rerun.
+STEP_RETRYABLE = frozenset({"failed", "stopped", "blocked"})
+
+
+def allowed_actions(status: str, step_states: Iterable[str] = ()) -> list[str]:
+    """What ``status`` offers. ``retry`` needs a step that did not finish."""
+    retryable = any(state in STEP_RETRYABLE for state in step_states)
+    return [a for a in ALLOWED_ACTIONS.get(status, ()) if a != "retry" or retryable]
 
 
 def step_from_task(task_status: str | None) -> tuple[str, str]:

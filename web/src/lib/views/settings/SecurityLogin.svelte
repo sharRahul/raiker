@@ -646,7 +646,7 @@
       </div>
     {/if}
     <label class="toggle">
-      <input type="checkbox" checked={requireMfaForVault} onchange={() => void runSecurityAction(toggleRequireMfa)} disabled={securityActionPending || !mfaEnrolled} />
+      <input class="switch-input" type="checkbox" checked={requireMfaForVault} onchange={() => void runSecurityAction(toggleRequireMfa)} disabled={securityActionPending || !mfaEnrolled} />
       <span>
         Ask for a code before changing the vault key
         {#if !mfaEnrolled}<span class="sub">Set up two-step sign-in first.</span>{/if}
@@ -879,7 +879,7 @@
     </div>
     <p id="grant-scope-hint" class="sub small">Leave <code>*</code> to allow it everywhere.</p>
     <label class="grant-forever">
-      <input type="checkbox" bind:checked={grantUntilRevoked} disabled={grantRiskCeiling !== "low"} />
+      <input class="switch-input" type="checkbox" bind:checked={grantUntilRevoked} disabled={grantRiskCeiling !== "low"} />
       <span>
         Until I revoke it
         <span class="sub">
@@ -923,7 +923,7 @@
   .password-form { display: grid; gap: var(--space-3); }
   /* FIXED-1404 — card titles at the size every other Settings card uses; they
      were the browser's h2, larger than the section's own heading above them. */
-  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 650; }
+  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 600; }
   .page-heading { margin-bottom: var(--space-3); }
   .page-heading h2 { margin: 0; }
   /* QUI-L03 — a setting is a row: label, current value, one action. */

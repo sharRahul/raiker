@@ -15,7 +15,21 @@
   import { refreshModels } from "../models.svelte";
   import { evidenceFacts, evidenceSummary } from "../modelEvidence";
 
-  let { profileId, model, disabled = false }: { profileId: string; model: string; disabled?: boolean } = $props();
+  let {
+    profileId,
+    model,
+    disabled = false,
+    inline = false,
+    problemOnly = false,
+  }: {
+    profileId: string;
+    model: string;
+    disabled?: boolean;
+    /** Inside another panel: its details open in place instead of floating. */
+    inline?: boolean;
+    /** Show nothing unless the last test found something this model cannot do. */
+    problemOnly?: boolean;
+  } = $props();
 
   let check = $state<ModelCapabilityCheck | null>(null);
   let testing = $state(false);
@@ -60,12 +74,12 @@
   const summary = $derived(evidenceSummary(check));
 
   // The panel floats over the composer, so it closes like the menus beside it.
-  let details: HTMLDetailsElement;
+  let details = $state<HTMLDetailsElement>();
   function onpointerdown(event: PointerEvent) {
-    if (details.open && !details.contains(event.target as Node)) details.open = false;
+    if (!inline && details?.open && !details.contains(event.target as Node)) details.open = false;
   }
   function onkeydown(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !details.open) return;
+    if (inline || event.key !== "Escape" || !details?.open) return;
     event.stopPropagation();
     details.open = false;
     details.querySelector("summary")?.focus();
@@ -74,8 +88,9 @@
 
 <svelte:window {onpointerdown} />
 
+{#if !problemOnly || summary.tone === "warn"}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<details class="evidence" data-testid="model-evidence" bind:this={details} {onkeydown}>
+<details class="evidence" class:inline data-testid={problemOnly ? "model-evidence-problem" : "model-evidence"} bind:this={details} {onkeydown}>
   <summary data-tone={summary.tone}>Model <span class={`badge tone-${testing ? "muted" : summary.tone === "neutral" ? "muted" : summary.tone}`}>{testing ? "Testing…" : summary.label}</span></summary>
   <div class="panel">
     <p>{summary.detail}</p>
@@ -102,6 +117,7 @@
     </div>
   </div>
 </details>
+{/if}
 
 <style>
   .evidence { position: relative; justify-self: start; width: fit-content; font-size: var(--text-xs); }
@@ -109,6 +125,8 @@
   summary::-webkit-details-marker { display: none; }
   summary:hover { background: var(--sunken); color: var(--text-1); }
   .panel { position: absolute; bottom: calc(100% + var(--space-2)); left: 0; z-index: var(--z-popover-panel); width: min(22rem, calc(100vw - 3rem)); max-height: 60vh; overflow: auto; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); color: var(--text-1); display: grid; gap: var(--space-2); }
+  .inline { width: auto; }
+  .inline .panel { position: static; width: auto; max-height: none; margin-top: var(--space-1); }
   p, ul, dl { margin: 0; }
   ul { padding-left: 1.1rem; color: var(--text-2); }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem var(--space-3); }

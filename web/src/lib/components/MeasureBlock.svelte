@@ -45,7 +45,7 @@
 
 <style>
   .head { display: flex; justify-content: space-between; gap: var(--space-3); margin: 0 0 var(--space-2); }
-  .label { font-weight: 650; color: var(--text-1); }
+  .label { font-weight: 500; color: var(--text-1); }
   .reading { color: var(--text-1); font-variant-numeric: tabular-nums; }
   .estimate { color: var(--text-3); font-size: var(--text-xs); }
   /* The native meter is the accessible one; its look differs on every engine,

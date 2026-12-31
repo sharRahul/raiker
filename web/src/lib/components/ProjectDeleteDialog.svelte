@@ -345,7 +345,7 @@
   }
   .step-up legend {
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     padding: 0 0.3rem;
   }
   .muted {
@@ -367,6 +367,6 @@
     color: var(--ok);
     font-size: var(--text-sm);
     margin-left: var(--space-2);
-    font-weight: 600;
+    font-weight: 500;
   }
 </style>

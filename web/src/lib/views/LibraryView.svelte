@@ -423,16 +423,6 @@
     padding: 0.3rem 0;
     outline: none;
   }
-  .project-filter select,
-  .move {
-    font: inherit;
-    font-size: var(--text-sm);
-    color: var(--text-1);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--r-sm);
-    padding: 0.3rem 0.5rem;
-  }
   .notice {
     font-size: var(--text-sm);
     color: var(--text-2);
@@ -483,7 +473,7 @@
   }
   .title {
     color: var(--text-1);
-    font-weight: 600;
+    font-weight: 500;
     text-decoration: none;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -494,7 +484,7 @@
   .title.link:hover { text-decoration: underline; }
   .title.link {
     font: inherit;
-    font-weight: 600;
+    font-weight: 500;
     background: none;
     border: 0;
     padding: 0;

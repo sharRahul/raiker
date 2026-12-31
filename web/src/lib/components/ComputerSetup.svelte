@@ -43,5 +43,5 @@
   .computer-setup { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: var(--space-3) 0; color: var(--text-2); font-size: var(--text-sm); }
   .computer-setup span { flex: 0 1 auto; min-width: 0; }
   .here:focus { outline: none; }
-  @media (max-width: 40rem) { .computer-setup span { flex: 1 1 12rem; } .computer-setup .btn { min-height: 2.75rem; } }
+  @media (max-width: 40rem) { .computer-setup span { flex: 1 1 12rem; } }
 </style>

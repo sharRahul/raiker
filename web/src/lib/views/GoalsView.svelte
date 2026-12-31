@@ -276,6 +276,7 @@
           start: contract.startGoal,
           pause: contract.pauseGoal,
           resume: contract.resumeGoal,
+          retry: contract.retryGoal,
           archive: contract.archiveGoal,
         };
         selected = await calls[action](goalId, body);
@@ -463,13 +464,16 @@
               <button type="button" class="btn btn-sm" onclick={() => selected && editDraft(selected)} disabled={busy}>Edit plan</button>
             {/if}
             {#each goalButtons(selected) as action (action)}
-              <button type="button" class="btn btn-sm" class:btn-primary={action === "accept" || action === "start" || action === "resume"} class:btn-danger={action === "stop" && confirmStop} onclick={() => act(action)} disabled={busy}>
+              <button type="button" class="btn btn-sm" class:btn-primary={action === "accept" || action === "start" || action === "resume" || action === "retry"} class:btn-danger={action === "stop" && confirmStop} onclick={() => act(action)} disabled={busy}>
                 {action === "stop" && confirmStop ? "Stop every step now" : ACTION_LABELS[action]}
               </button>
             {/each}
           </div>
           {#if selected.status === "running" || selected.status === "waiting"}
             <p class="muted small">Pause starts nothing new and parks steps not yet started; a step already running finishes its current turn. Stop stops every step.</p>
+          {/if}
+          {#if selected.allowed_actions.includes("retry")}
+            <p class="muted small">Finished steps are kept. Raiker doesn't know what an unfinished step did before it stopped, so open its task and check before running it again.</p>
           {/if}
           {#if notice}<p class="notice" role="alert">{notice}</p>{/if}
 
@@ -569,7 +573,7 @@
   .row input[type="checkbox"] { flex: none; }
   .row select { min-width: 0; max-width: 100%; }
   .step-draft { display: grid; gap: 0.4rem; padding-bottom: 0.5rem; border-bottom: 1px dashed var(--border); }
-  .step-no { font-weight: 600; min-width: 1.5rem; }
+  .step-no { font-weight: 500; min-width: 1.5rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .layout { display: grid; grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
@@ -577,7 +581,7 @@
   /* QUI-L12 — list rows are at least 64 px, the same height across Work. */
   .goal-card { width: 100%; min-height: 64px; text-align: left; display: grid; gap: 0.3rem; justify-items: start; align-content: center; }
   .goal-card.selected { outline: 2px solid var(--accent); }
-  .goal-title { font-weight: 600; overflow-wrap: anywhere; }
+  .goal-title { font-weight: 500; overflow-wrap: anywhere; }
   .detail { display: grid; gap: 0.6rem; min-width: 0; }
   .detail-head { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
   .detail-head h3 { margin: 0; overflow-wrap: anywhere; }
@@ -588,10 +592,10 @@
   .mark { width: 1rem; }
   .confirm { display: inline-flex; gap: 0.4rem; flex-wrap: wrap; }
   .steps li { display: grid; gap: 0.15rem; }
-  .step-title { font-weight: 600; }
+  .step-title { font-weight: 500; }
   .muted { color: var(--text-2); }
   .small { font-size: var(--text-sm); }
-  .reason { margin: 0; font-weight: 600; }
+  .reason { margin: 0; font-weight: 500; }
   .warn { color: var(--warn-text); }
   .error, .notice { margin: 0; }
   .error { color: var(--danger); }

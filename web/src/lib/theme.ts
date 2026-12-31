@@ -63,7 +63,7 @@ let iconChoice = loadIconChoice();
 export const iconTheme = writable(iconChoice === "theme" ? resolvedTheme(currentTheme) : iconChoice);
 
 export function ravenUrl(tone: "light" | "dark"): string {
-  return tone === "light" ? "/raiker-mark.png?v=raven2" : "/raiker-mark-dark.png?v=raven2";
+  return tone === "light" ? "/raiker-mark.png?v=raven3" : "/raiker-mark-dark.png?v=raven3";
 }
 
 export function loadIconChoice(): IconChoice {

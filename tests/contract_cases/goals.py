@@ -62,6 +62,15 @@ def _action(action: str, *, at: str) -> Seed:
     return patched(seed, _allowed_chain)
 
 
+def _retry(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
+    from raiker.storage.sqlite import SQLiteStore
+
+    goal = _goal(client, h, to="running")
+    SQLiteStore(ws).fail_task(goal["steps"][0]["task_id"], "broke")
+    goal = client.get(f"/api/goals/{goal['goal_id']}", headers=h).json()
+    return f"/api/goals/{goal['goal_id']}/retry", {"base_revision": goal["revision"]}
+
+
 def _read(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
     return f"/api/goals/{_goal(client, h)['goal_id']}"
 
@@ -129,6 +138,7 @@ CASES: Cases = {
     ("POST", "/api/goals/{goal_id}/start"): _action("start", at="ready"),
     ("POST", "/api/goals/{goal_id}/pause"): _action("pause", at="running"),
     ("POST", "/api/goals/{goal_id}/resume"): _action("resume", at="paused"),
+    ("POST", "/api/goals/{goal_id}/retry"): patched(_retry, _allowed_chain),
     ("POST", "/api/goals/{goal_id}/stop"): _action("stop", at="running"),
     ("POST", "/api/goals/{goal_id}/archive"): _action("archive", at="draft"),
     ("POST", "/api/goals/{goal_id}/criteria/{criterion_id}/confirm"): patched(_confirm, _allowed_chain),

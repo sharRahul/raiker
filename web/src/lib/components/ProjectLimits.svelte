@@ -152,7 +152,7 @@
   .limit-form label {
     display: grid;
     gap: var(--space-1);
-    font-weight: 600;
+    font-weight: 500;
     font-size: var(--text-sm);
     color: var(--text-1);
   }

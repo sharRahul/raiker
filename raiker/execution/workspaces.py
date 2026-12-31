@@ -1050,21 +1050,41 @@ class TaskWorkspaceRegistry:
 
     # Session binding: the task root a session's copy is taken from.
 
-    def bind(self, owner_principal_id: str, session_id: str, root: str | Path) -> None:
+    def bind(
+        self,
+        owner_principal_id: str,
+        session_id: str,
+        root: str | Path,
+        *,
+        repository: str | Path | None = None,
+    ) -> None:
         """Record that this session's task is the project at *root*.
 
-        Rebinding is a no-op while the session holds a copy, so a turn that
+        The root does not move while the session holds a copy, so a turn that
         names a different project cannot move work already in progress.
+        *repository* is the workspace folder this Build turn selected. It is
+        recorded here, not only on the turn, because an approved edit can run
+        after its turn ended and must land in the same folder.
         """
         resolved = Path(root).resolve()
+        selected = None if repository is None else str(Path(repository).resolve())
         with self._lock:
             if self.session_copies(owner_principal_id, session_id):
-                return
+                bound = self.bound_root(owner_principal_id, session_id)
+                if bound is None or self.bound_repository(owner_principal_id, session_id) == (
+                    None if selected is None else Path(selected)
+                ):
+                    return
+                resolved = bound
             path = self._binding_path(session_id)
             path.parent.mkdir(parents=True, exist_ok=True)
             staged = path.with_suffix(".tmp")
             staged.write_text(
-                json.dumps({"owner_principal_id": owner_principal_id, "root": str(resolved)}),
+                json.dumps({
+                    "owner_principal_id": owner_principal_id,
+                    "root": str(resolved),
+                    "repository": selected,
+                }),
                 encoding="utf-8",
             )
             os.replace(staged, path)
@@ -1085,15 +1105,27 @@ class TaskWorkspaceRegistry:
             return None
         return binding[1]
 
+    def bound_repository(self, owner_principal_id: str, session_id: str) -> Path | None:
+        """The repository folder the session's latest Build turn selected."""
+        binding = self._load_binding(session_id)
+        if binding is None or binding[0] != owner_principal_id:
+            return None
+        return binding[2]
+
     def _binding_path(self, session_id: str) -> Path:
         digest = hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:32]
         return self.records / "sessions" / f"{digest}.json"
 
-    def _load_binding(self, session_id: str) -> tuple[str, Path] | None:
+    def _load_binding(self, session_id: str) -> tuple[str, Path, Path | None] | None:
         try:
             document = json.loads(self._binding_path(session_id).read_text(encoding="utf-8"))
-            return str(document["owner_principal_id"]), Path(str(document["root"]))
-        except (OSError, ValueError, KeyError, TypeError):
+            repository = document.get("repository")
+            return (
+                str(document["owner_principal_id"]),
+                Path(str(document["root"])),
+                Path(str(repository)) if repository else None,
+            )
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return None
 
     def load(self, owner_principal_id: str, key: str) -> TaskWorkspace:

@@ -23,6 +23,7 @@ packaged. After them it writes a schema-1 manifest per installer and
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -118,6 +119,19 @@ def voice_runtime_pins(source_root: Path) -> list[tuple[str, str]]:
     return pins
 
 
+def restore_native_runner(*, source_root: Path, host_dir: Path) -> None:
+    """Put the command runner back as it was built.
+
+    PyInstaller signs every macOS program it collects, which changes the runner
+    after its fingerprint was recorded, and Raiker then refuses to use it.
+    """
+    for built in sorted((source_root / "raiker" / "native").glob("*/digest.json")):
+        frozen = host_dir / "_internal" / "raiker" / "native" / built.parent.name
+        if frozen.is_dir():
+            shutil.rmtree(frozen)
+            shutil.copytree(built.parent, frozen)
+
+
 def freeze_host(*, source_root: Path, web_assets: Path, out_dir: Path, bundle_voice: bool = False) -> int:
     if not (source_root / "raiker" / "app" / "launcher.py").is_file():
         raise SystemExit("source root does not contain raiker/app/launcher.py")
@@ -136,6 +150,8 @@ def freeze_host(*, source_root: Path, web_assets: Path, out_dir: Path, bundle_vo
         pyinstaller_command(source_root=source_root, web_assets=web_assets, out_dir=out_dir, bundle_voice=bundle_voice),
         check=False,
     )
+    if completed.returncode == 0:
+        restore_native_runner(source_root=source_root, host_dir=out_dir / "Raiker")
     return completed.returncode
 
 
@@ -222,6 +238,23 @@ def seal_problem(app: Path) -> str:
     if checked.returncode == 0:
         return ""
     return checked.stderr.strip() or f"codesign exited {checked.returncode}"
+
+
+def runner_problems(release: Path) -> list[str]:
+    """Packaged command runners that no longer match their recorded fingerprint.
+
+    Raiker refuses to run a command with one, so a packaging step that rewrites
+    the runner (signing it again does) must stop the build, not the owner.
+    """
+    problems = []
+    for manifest in sorted(release.glob("**/raiker/native/*/digest.json")):
+        recorded = json.loads(manifest.read_text(encoding="utf-8"))
+        binary = manifest.parent / str(recorded.get("binary"))
+        if not binary.is_file():
+            problems.append(f"command runner missing: {binary}")
+        elif hashlib.sha256(binary.read_bytes()).hexdigest() != recorded.get("sha256"):
+            problems.append(f"command runner changed after its fingerprint was recorded: {binary}")
+    return problems
 
 
 def build_app(argv: list[str] | None = None) -> int:
@@ -325,6 +358,12 @@ def build_app(argv: list[str] | None = None) -> int:
     )
     if completed.returncode != 0:
         return completed.returncode
+    changed = runner_problems(desktop / "release")
+    for line in changed:
+        print(f"refused: {line}", file=sys.stderr)
+    if changed:
+        return 1
+    print("[package] the command runner matches its fingerprint", flush=True)
     if target_id.startswith("macos-"):
         from raiker.app.macos_minimum import MACOS_MINIMUM, check_app, named
 

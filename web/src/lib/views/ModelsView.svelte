@@ -1708,7 +1708,7 @@
             <fieldset class="pc-routing" aria-label="OpenRouter routing">
               <label class="pc-routing-check">
                 <input
-                  type="checkbox"
+                  class="switch-input" type="checkbox"
                   checked={p.routing_data_collection === "deny"}
                   disabled={routingBusy}
                   onchange={(e) =>
@@ -2274,10 +2274,10 @@
   }
   .review-name {
     color: var(--text-1);
-    font-weight: 650;
+    font-weight: 500;
   }
   .review-default {
-    font-weight: 650;
+    font-weight: 500;
   }
   .review-actions {
     display: flex;
@@ -2305,13 +2305,10 @@
     display: grid;
     gap: 0.3rem;
     min-width: min(100%, 16rem);
-    font-weight: 650;
+    font-weight: 500;
   }
 
-  .global-model-field select {
-    width: 100%;
-    font: inherit;
-  }
+  .global-model-field select { width: 100%; }
   .global-model-field select:focus-visible {
     outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
@@ -2643,7 +2640,7 @@
   }
   .gates dt {
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-3);
   }
   .gates dd {

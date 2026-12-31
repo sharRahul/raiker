@@ -353,7 +353,7 @@
     padding: 0 var(--space-3);
     color: var(--text-3);
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
@@ -369,9 +369,9 @@
     display: grid;
     gap: 0.15rem;
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-sm);
-    background: transparent;
+    background: var(--control-fill);
     color: var(--text-1);
     font: inherit;
     font-size: var(--text-sm);
@@ -383,7 +383,7 @@
     text-align: right;
   }
   .step:hover {
-    background: var(--sunken);
+    background: var(--control-fill-hover);
   }
   .step span {
     color: var(--text-3);

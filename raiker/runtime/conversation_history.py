@@ -61,6 +61,18 @@ _REPLAYED_STATUSES = frozenset({"completed", "stopped"})
 PAUSED_NOTICE = "Paused at your request, at a safe boundary. Resume to carry on from here."
 
 
+def _steps_line(finished_steps: list[str]) -> str:
+    """The finished steps in first-done order, a repeated one named once.
+
+    Listing each repeat printed "Check repository status" eleven times in a row
+    (2026-12-31).
+    """
+    counts: dict[str, int] = {}
+    for step in finished_steps:
+        counts[step] = counts.get(step, 0) + 1
+    return "; ".join(f"{step} ({count} times)" if count > 1 else step for step, count in counts.items())
+
+
 def paused_reply(answer_so_far: str, finished_steps: list[str]) -> str:
     """The stored reply of a turn the owner paused (RU-14).
 
@@ -69,7 +81,7 @@ def paused_reply(answer_so_far: str, finished_steps: list[str]) -> str:
     """
     reply = (answer_so_far.strip() + "\n\n" if answer_so_far.strip() else "") + PAUSED_NOTICE
     if finished_steps:
-        reply += "\n\nSteps already done before the pause: " + "; ".join(finished_steps) + "."
+        reply += "\n\nSteps already done before the pause: " + _steps_line(finished_steps) + "."
     return reply
 
 
@@ -82,7 +94,7 @@ def stopped_reply(answer_so_far: str, finished_steps: list[str]) -> str:
     """
     reply = answer_so_far.strip() or STOPPED_NOTICE
     if finished_steps:
-        reply += "\n\nSteps already done before the stop: " + "; ".join(finished_steps) + "."
+        reply += "\n\nSteps already done before the stop: " + _steps_line(finished_steps) + "."
     return reply
 
 

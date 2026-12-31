@@ -712,7 +712,7 @@
                 </div>
                 {#if profile.supports_approvals}
                   <label class="check-row">
-                    <input type="checkbox" bind:checked={routeRelay} disabled={!routeOwner} />
+                    <input class="switch-input" type="checkbox" bind:checked={routeRelay} disabled={!routeOwner} />
                     <span>Allow exact pending approval responses from you on this channel</span>
                   </label>
                 {/if}
@@ -1097,18 +1097,18 @@
   /* UX-MSG-03 — the setup checklist. */
   .setup-steps { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: 0.35rem; }
   .step { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: var(--space-2); align-items: start; }
-  .step-mark { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 1px solid var(--border); font-size: var(--text-2xs); font-weight: 700; color: var(--text-3); }
+  .step-mark { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 1px solid var(--border); font-size: var(--text-2xs); font-weight: 500; color: var(--text-3); }
   .step-done .step-mark { border-color: var(--ok-border); background: var(--ok-soft); color: var(--ok); }
   .step-current .step-mark { border-color: var(--accent); background: var(--accent-soft); }
   .step-body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem; min-width: 0; }
-  .step-state { font-size: var(--text-2xs); font-weight: 650; color: var(--text-3); }
+  .step-state { font-size: var(--text-2xs); font-weight: 500; color: var(--text-3); }
   .step-current .step-state { color: var(--accent); }
   .step-detail { flex-basis: 100%; color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
   .step-todo .step-detail, .step-not_needed .step-detail { color: var(--text-3); }
   .step-action { margin-top: 0.15rem; }
   /* UX-MSG-05 / UX-MSG-06 */
   .route-scope { margin-top: var(--space-2); font-size: var(--text-sm); }
-  .route-scope summary { cursor: pointer; color: var(--text-2); font-weight: 650; }
+  .route-scope summary { cursor: pointer; color: var(--text-2); font-weight: 500; }
   .route-scope dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem var(--space-3); margin: var(--space-2) 0 0; }
   .route-scope dt { color: var(--text-3); }
   .route-scope dd { margin: 0; color: var(--text-2); }
@@ -1120,7 +1120,7 @@
   .receipts li { display: grid; gap: 0.15rem; padding: 0.4rem 0; border-top: 1px solid var(--border); }
   .receipt-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
   .receipt-stages { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .advanced summary { cursor: pointer; color: var(--text-2); font-weight: 650; }
+  .advanced summary { cursor: pointer; color: var(--text-2); font-weight: 500; }
   .env code { font-size: var(--text-xs); }
   .badge { justify-self: start; }
 </style>

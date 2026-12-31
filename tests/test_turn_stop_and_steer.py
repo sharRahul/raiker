@@ -498,3 +498,10 @@ class TestQueuedSteersAreReadable:
             "sess_e", "user_e", expected=["two", "one edited"], replacement=["two"]
         ) is None
         assert store.queued_turn_steers("sess_e", "user_e") == []
+
+
+def test_a_repeated_step_is_named_once_with_its_count() -> None:
+    from raiker.runtime.conversation_history import stopped_reply
+
+    reply = stopped_reply("Draft.", ["Check status", "Read a.md", "Check status"])
+    assert reply == "Draft.\n\nSteps already done before the stop: Check status (2 times); Read a.md."

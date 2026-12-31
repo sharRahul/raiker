@@ -41,6 +41,15 @@ describe("stacked conversation layout", () => {
     }
   });
 
+  it("keeps the plan on the composer, below the transcript", () => {
+    for (const view of ["ChatView.svelte", "BuildView.svelte"]) {
+      const source = readFileSync(resolve(process.cwd(), "src", "lib", "views", view), "utf8");
+      const plan = source.indexOf('<div class="plan-slot">');
+      expect(plan, view).toBeGreaterThan(source.indexOf('<div class="thread"'));
+      expect(plan, view).toBeLessThan(source.indexOf("<Composer\n"));
+    }
+  });
+
   it("opens Chat's background work over the right edge on a narrow window", () => {
     const block = stackedBlock("ChatView.svelte");
     expect(block).toMatch(/\.rail-slot \{[\s\S]*?position: fixed;[\s\S]*?inset: 0 0 0 auto;/);

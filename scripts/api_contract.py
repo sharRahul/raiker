@@ -184,6 +184,7 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/goals/{goal_id}/start"),
         ("POST", "/api/goals/{goal_id}/pause"),
         ("POST", "/api/goals/{goal_id}/resume"),
+        ("POST", "/api/goals/{goal_id}/retry"),
         ("POST", "/api/goals/{goal_id}/stop"),
         ("POST", "/api/goals/{goal_id}/archive"),
         ("POST", "/api/goals/{goal_id}/criteria/{criterion_id}/confirm"),

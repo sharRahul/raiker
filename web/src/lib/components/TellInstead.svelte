@@ -55,7 +55,7 @@
 
 <style>
   .tell { display: grid; gap: var(--space-2); }
-  label { font-size: var(--text-sm); font-weight: 600; color: var(--text-1); }
+  label { font-size: var(--text-sm); font-weight: 500; color: var(--text-1); }
   textarea { width: 100%; box-sizing: border-box; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--text-sm); resize: vertical; }
   .actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 </style>

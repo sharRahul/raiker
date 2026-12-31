@@ -200,7 +200,8 @@ never a criterion's or a step's text. A goal's own history is also kept in the
 | `goal_step_refused` | Filing a step's task was refused; the reason is the task route's own |
 | `goal_waiting` | A step waits on a decision, an answer, delegated work, a pause or the profile; the payload names which |
 | `goal_paused` / `goal_resumed` | Owner pause, budget exhaustion or a profile change; Resume after revalidation, with the step tasks reached |
-| `goal_profile_repinned` | Start or Resume adopted the profile Settings binds now, after rechecking it |
+| `goal_retried` | The owner asked for the steps that did not finish again; how many |
+| `goal_profile_repinned` | Start, Resume or a retry adopted the profile Settings binds now, after rechecking it |
 | `goal_criterion_confirmed` | The owner recorded one criterion as met |
 | `goal_completed` / `goal_partial` / `goal_failed` | The steps settled; how many criteria have evidence and how many required ones do not |
 | `goal_stopped` | Stop reached the goal; steps finished, steps stopped, tasks stopped |

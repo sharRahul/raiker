@@ -171,7 +171,7 @@
   .text { display: grid; gap: 0.05rem; min-width: 0; }
   .name {
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.25;
     /* One line, ellipsised: a composer that rewraps as files are added moves
        the thing you are typing into. */

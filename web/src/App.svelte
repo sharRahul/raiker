@@ -2,7 +2,7 @@
   import { noticeReturnLink } from "./lib/noticeDestination";
   import { SESSION_ROUTE_CHANGED } from "./lib/sessionRoute";
   import { newConversationRequestFromHash } from "./lib/conversationStart";
-  import { onMount, tick } from "svelte";
+  import { onDestroy, onMount, tick } from "svelte";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import Topbar from "./lib/components/Topbar.svelte";
   import { OPEN_HOST } from "./lib/hostSummary.svelte";
@@ -20,7 +20,7 @@
     unavailableSubpage,
   } from "./lib/nav";
   import { routeStateFromHash } from "./lib/routeState";
-  import { api } from "./lib/api";
+  import { ApiError, api } from "./lib/api";
   import { applyUiPrefs, startupRoute } from "./lib/prefs.svelte";
   import type { ProjectsList } from "./lib/apiTypes";
   import LoginView from "./lib/views/LoginView.svelte";
@@ -395,11 +395,16 @@
     void bootstrap();
   }
 
-  async function bootstrap() {
+  let recheck: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(recheck));
+
+  async function bootstrap(attempt = 0) {
+    clearTimeout(recheck);
     try {
-      const [, , projectsList, setup] = await Promise.all([
+      // Not Diagnostics: it reports on everything Raiker talks to, so one fault
+      // there would lock the owner out of the pages that can put it right.
+      const [, projectsList, setup] = await Promise.all([
         api.runtimeMode(),
-        api.diagnostics(),
         api.projects(),
         api.setup(),
       ]);
@@ -425,10 +430,14 @@
       } catch {
         // Defaults stay in effect.
       }
-    } catch {
-      // Fail closed: the workspace stays unmounted behind the lock screen.
+    } catch (error) {
+      // Fail closed: the workspace stays unmounted behind the lock screen. A
+      // dropped or slow read passes, so it is tried again; an ended session
+      // does not, and waits for the owner.
       authState = "verification_failed";
       restoring = false;
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return;
+      recheck = setTimeout(() => void bootstrap(attempt + 1), Math.min(2000 * 2 ** attempt, 15_000));
     }
   }
 

@@ -111,10 +111,11 @@
   .read-aloud { display: inline-flex; align-items: center; gap: 0.35rem; }
   button {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-sm);
+    width: var(--control-min-h); height: var(--control-min-h); padding: 0; border: 0; border-radius: var(--r-sm);
     background: transparent; color: var(--text-3); cursor: pointer;
   }
-  button:hover, button.active { background: var(--accent-soft); color: var(--accent); }
+  button:hover { background: var(--control-fill-hover); color: var(--accent); }
+  button.active { background: var(--accent-soft); color: var(--accent); }
   button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
   .playback-status { color: var(--text-3); font-size: var(--text-2xs); line-height: 1.3; }
   @media print { .read-aloud { display: none; } }

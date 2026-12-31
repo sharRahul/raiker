@@ -8990,6 +8990,8 @@ export const contract = {
     call<GoalView>("PUT", `/api/goals/${encodeURIComponent(goalId)}/plan`, { body }),
   resumeGoal: (goalId: string, body: GoalActionRequest) =>
     call<GoalView>("POST", `/api/goals/${encodeURIComponent(goalId)}/resume`, { body }),
+  retryGoal: (goalId: string, body: GoalActionRequest) =>
+    call<GoalView>("POST", `/api/goals/${encodeURIComponent(goalId)}/retry`, { body }),
   startGoal: (goalId: string, body: GoalActionRequest) =>
     call<GoalView>("POST", `/api/goals/${encodeURIComponent(goalId)}/start`, { body }),
   stopGoal: (goalId: string, body: GoalActionRequest) =>

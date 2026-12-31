@@ -370,6 +370,10 @@ jobs:
           sudo apt-get install -y "./$(ls desktop-release/*.deb | head -1)"
           test -x /opt/Raiker/raiker
           test -f /usr/share/applications/raiker.desktop
+          for icon in desktop/build-resources/linux-icons/*.png; do
+            size=$(basename "$icon" .png)
+            cmp "$icon" "/usr/share/icons/hicolor/$size/apps/raiker.png"
+          done
           echo "APP=/opt/Raiker/raiker" >> "$GITHUB_ENV"
           echo "HOST=/opt/Raiker/resources/host/Raiker" >> "$GITHUB_ENV"
           echo "INSTALL_ROOT=/opt/Raiker" >> "$GITHUB_ENV"

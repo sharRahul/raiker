@@ -71,6 +71,31 @@
     return source.kind === "help" || source.openable;
   }
 
+  /** How many chips show before the rest fold behind one button. */
+  const FIRST = 6;
+  let all = $state(false);
+
+  // Reading the same thing twice is one source to the reader. A chip the model
+  // cited keeps its own number, because the answer points at that number; so
+  // does one that opens, unless it opens the same place.
+  const groups = $derived.by(() => {
+    const found = new Map<string, { source: TurnSourceView; count: number }>();
+    for (const source of sources) {
+      const key = citedIds.has(source.source_id) || openSourceId === source.source_id
+        ? source.source_id
+        : `${source.kind}|${source.title}|${opens(source) ? `${source.locator}|${source.detail}` : ""}`;
+      const seen = found.get(key);
+      if (seen) seen.count += 1;
+      else found.set(key, { source, count: 1 });
+    }
+    return [...found.values()];
+  });
+  const shown = $derived(
+    all || groups.length <= FIRST + 1
+      ? groups
+      : groups.filter(({ source }, i) => i < FIRST || citedIds.has(source.source_id) || openSourceId === source.source_id),
+  );
+
   function icon(kind: string): IconName {
     return KIND_ICONS[kind] ?? "file";
   }
@@ -85,7 +110,7 @@
   <section class="sources" aria-label="Sources this answer used">
     <h4>Sources</h4>
     <ul>
-      {#each sources as source (source.source_id)}
+      {#each shown as { source, count } (source.source_id)}
         <li>
           <button
             type="button"
@@ -99,13 +124,17 @@
           >
             <span class="marker" aria-hidden="true">{source.source_id.slice(1)}</span>
             <Icon name={icon(source.kind)} size="sm" />
-            <span class="label">{source.title}</span>
+            <span class="label">{source.title === "." ? "Whole folder" : source.title}</span>
+            {#if count > 1}<span class="times">{count}<span class="sr-only"> times</span><span aria-hidden="true">×</span></span>{/if}
             {#if citedIds.has(source.source_id)}
               <span class="sr-only">— cited in this answer</span>
             {/if}
           </button>
         </li>
       {/each}
+      {#if shown.length < groups.length}
+        <li><button type="button" class="source-chip more" onclick={() => (all = true)}>Show {groups.length - shown.length} more</button></li>
+      {/if}
     </ul>
   </section>
 {/if}
@@ -117,7 +146,7 @@
   h4 {
     margin: 0 0 0.3rem;
     font-size: var(--text-2xs);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text-3);
   }
   ul {
@@ -134,22 +163,21 @@
     gap: 0.3rem;
     max-width: 22rem;
     padding: 0.2rem 0.5rem 0.2rem 0.25rem;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-pill);
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-2);
     font-size: var(--text-xs);
     cursor: pointer;
   }
-  .source-chip:hover:not(:disabled),
+  .source-chip:not(.cited):hover:not(:disabled),
   .source-chip:focus-visible:not(:disabled) {
-    border-color: var(--accent-border);
+    background: var(--control-fill-hover);
     color: var(--text-1);
   }
   /* A chip the model cited carries the accent; one it did not is still shown,
      because the ledger is the fact and the citation is only the claim. */
   .source-chip.cited {
-    border-color: var(--accent-border);
     background: var(--accent-soft);
     color: var(--accent-strong);
   }
@@ -166,13 +194,15 @@
     border-radius: var(--r-pill);
     background: var(--sunken);
     font-size: var(--text-2xs);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
   }
   .cited .marker {
     background: var(--accent);
     color: var(--text-inverse);
   }
+  .more { padding-inline: 0.6rem; }
+  .times { color: var(--text-3); font-variant-numeric: tabular-nums; }
   .label {
     overflow: hidden;
     text-overflow: ellipsis;

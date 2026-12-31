@@ -367,7 +367,7 @@
   header, .tools, .inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   header { gap: var(--space-3); }
   h2 { margin: 0; font-size: var(--text-lg); }
-  select, input, button { min-height: 36px; padding: 0 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--text-sm); }
+  button { min-height: var(--control-min-h); padding: 0 0.6rem; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--control-fill); color: var(--text-1); font: inherit; font-size: var(--text-sm); }
   button { cursor: pointer; }
   button:disabled { opacity: 0.5; cursor: default; }
   button[aria-pressed="true"] { border-color: var(--accent); }
@@ -384,7 +384,6 @@
   textarea { width: 100%; height: 100%; box-sizing: border-box; border: 0; resize: none; background: transparent; color: var(--text-1); font: inherit; }
   .handle, .by-touch { display: none; }
   @media (pointer: coarse) {
-    select, input, button { min-height: 2.75rem; }
     .handle { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: var(--space-1); touch-action: none; box-shadow: var(--shadow-1); }
     .by-mouse { display: none; }
     .by-touch { display: inline; }

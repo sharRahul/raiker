@@ -757,7 +757,7 @@
       {/if}
     </div>
     <label class="check-row">
-      <input type="checkbox" bind:checked={attachWritable} />
+      <input class="switch-input" type="checkbox" bind:checked={attachWritable} />
       Let Raiker write into this folder (still subject to your approvals)
     </label>
     <div class="attach-actions">
@@ -1490,7 +1490,7 @@
     font-style: italic;
   }
   .file-name {
-    font-weight: 600;
+    font-weight: 500;
     overflow-wrap: anywhere;
   }
   .provenance-ids {
@@ -1520,7 +1520,7 @@
     background: var(--accent-soft);
   }
   .session-title {
-    font-weight: 600;
+    font-weight: 500;
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
@@ -1532,7 +1532,7 @@
     margin: 0.5rem 0 0;
     color: var(--accent);
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
   }
   .project-head {
     display: flex;
@@ -1542,7 +1542,7 @@
   }
   .project-parent { color: var(--text-3); font-size: var(--text-xs); }
   .project-name {
-    font-size: var(--text-base);
+    font-size: var(--text-md);
     margin: 0;
     overflow-wrap: anywhere;
   }
@@ -1560,7 +1560,7 @@
   }
   .context-fields { display: grid; gap: var(--space-3); margin: var(--space-3) 0; }
   .context-field { display: grid; gap: 0.35rem; color: var(--text-2); font-size: var(--text-sm); }
-  .context-field > span { font-weight: 650; }
+  .context-field > span { font-weight: 500; }
   .context-input { width: 100%; min-height: 6rem; resize: vertical; }
   .checks-input { min-height: 4rem; font-family: var(--font-mono); font-size: var(--text-sm); }
   .saved-context { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -1658,7 +1658,7 @@
   .cross-link {
     display: inline-block;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
     margin-bottom: var(--space-2);
   }
   .panel-h {
@@ -1682,7 +1682,7 @@
     gap: 0.5rem;
     margin: 0;
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
   }
   .prov-head time {
     color: var(--text-3);

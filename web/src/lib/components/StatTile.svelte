@@ -61,7 +61,7 @@
     gap: 0.35rem;
     margin: 0;
     font-size: var(--text-xs);
-    font-weight: 700;
+    font-weight: 500;
     color: var(--text-3);
   }
   .value {
@@ -80,6 +80,6 @@
   .evidence {
     margin-top: 0.35rem;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
   }
 </style>

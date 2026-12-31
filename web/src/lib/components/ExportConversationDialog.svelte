@@ -242,7 +242,7 @@
   .title-fact { overflow-wrap: anywhere; }
   .files { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
   .files li { display: flex; align-items: center; gap: 0.4rem; font-size: var(--text-sm); color: var(--text-2); }
-  .file-name { font-weight: 600; overflow-wrap: anywhere; }
+  .file-name { font-weight: 500; overflow-wrap: anywhere; }
   .file-meta { color: var(--text-2); }
   .policy {
     margin: 0.7rem 0 0; padding-left: 0.6rem;
@@ -250,7 +250,7 @@
     color: var(--text-2); font-size: var(--text-sm); line-height: 1.45;
   }
   .formats { display: grid; gap: 0.4rem; border: 0; padding: 0; margin: 0; }
-  .formats legend { font-size: var(--text-sm); font-weight: 650; padding: 0; margin-bottom: 0.3rem; }
+  .formats legend { font-size: var(--text-sm); font-weight: 500; padding: 0; margin-bottom: 0.3rem; }
   .format {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -263,11 +263,11 @@
   }
   .format.selected { border-color: var(--accent-border); background: var(--accent-soft); }
   .format input { grid-row: 1 / 3; align-self: center; }
-  .format-label { font-weight: 650; font-size: var(--text-sm); }
+  .format-label { font-weight: 500; font-size: var(--text-sm); }
   .format-detail { grid-column: 2; color: var(--text-2); font-size: var(--text-sm); }
   footer { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
   .spacer { flex: 1; }
   .muted { color: var(--text-2); font-size: var(--text-sm); margin: 0; }
   .error { color: var(--danger); font-size: var(--text-sm); margin: 0; }
-  .ok { color: var(--ok); font-size: var(--text-sm); margin: 0; font-weight: 600; }
+  .ok { color: var(--ok); font-size: var(--text-sm); margin: 0; font-weight: 500; }
 </style>

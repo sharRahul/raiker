@@ -38,6 +38,7 @@
   import ConversationIncognito from "../components/ConversationIncognito.svelte";
   import { densityGap, workSurface } from "../workSurface";
   import TurnStatusLine from "../components/TurnStatusLine.svelte";
+  import { FollowEnd } from "../followEnd.svelte";
   import { composerEscape } from "../composerEscape";
   import { dropKeyboard } from "../keyboardRoom";
   import { PromptHistory } from "../composerHistory";
@@ -1339,6 +1340,9 @@
 
   async function loadHistory(id: string, rejoin = true) {
     const request = ++historyRequest;
+    // The checklist belongs to the conversation being opened, not the last one.
+    if (rejoin) plan = null;
+    void loadPlan();
     rejoining?.abort();
     historyError = null;
     historyLoading = true;
@@ -1385,6 +1389,7 @@
       // chips, sources and recall; holding the loading line through them left
       // "Loading conversation…" above a conversation that had already drawn.
       historyLoading = false;
+      if (anchoredTurnId === null || anchoredTurnId === "") void scrollToEnd(true);
       if (rejoin) void rejoinLiveTurn(id, request, detail.turns.findLast((turn) => turn.status === "running")?.turn_id);
       void restorePausedTurns(id);
       await restoreAttachmentChips(id);
@@ -1397,7 +1402,7 @@
       // the effect below, so a *second* link into the same conversation is
       // honoured too — that reload never happens, because the session id has
       // not changed.
-      if (anchoredTurnId === null || anchoredTurnId === "") void scrollToEnd(true);
+      if (anchoredTurnId === null || anchoredTurnId === "") void scrollToEnd();
     } catch (e) {
       if (request !== historyRequest || sessionId !== id || live !== null) return;
       historyError = failure(
@@ -1490,7 +1495,7 @@
   function showHit(step: number) {
     if (searchHits.length === 0) return;
     searchAt = (Math.min(searchAt, searchHits.length - 1) + step + searchHits.length) % searchHits.length;
-    following = false;
+    follow.release();
     const index = searchHits[searchAt];
     ensureShown(index);
     void tick().then(() =>
@@ -1837,24 +1842,11 @@
    * latest** brings it back. Sending, opening a conversation and continuing
    * after a decision are the owner's own acts, so they always scroll.
    */
-  let following = $state(true);
-  const FOLLOW_SLACK_PX = 48;
-
-  function onThreadScroll() {
-    if (!scrollEl) return;
-    const fromBottom = scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight;
-    following = fromBottom <= FOLLOW_SLACK_PX;
-  }
-
-  async function scrollToEnd(force = false) {
-    if (!force && !following) return;
-    following = true;
-    await tick();
-    // Guarded: jsdom (vitest) has no scrollTo implementation.
-    if (typeof scrollEl?.scrollTo === "function") {
-      scrollEl.scrollTo({ top: scrollEl.scrollHeight });
-    }
-  }
+  const follow = new FollowEnd();
+  $effect(() => {
+    follow.live = streaming;
+  });
+  const scrollToEnd = (force = false) => follow.toEnd(force);
 
   // MEM-08 — land on the exchange the link named.
   //
@@ -1872,7 +1864,10 @@
       ? null
       : "That exchange is not in this conversation.";
     forgetTurnInRoute();
-    if (anchorNotice === null) return;
+    if (anchorNotice === null) {
+      follow.release();
+      return;
+    }
     void scrollToEnd(true);
   }
 
@@ -2370,6 +2365,13 @@
 
   let queuedHandoff = $state<ChatHandoff | null>(null);
   let handoffStarting = $state(false);
+  // Which hand-off is the latest: an earlier one finishes long after it started.
+  let handoffNumber = 0;
+  // Started means it has a conversation to come back to, not that its answer is
+  // written. Until this, a chat begun on Home asked before another could open.
+  $effect(() => {
+    if (handoffStarting && streaming && sessionId !== null) handoffStarting = false;
+  });
   let handoffNotice = $state<string | null>(null);
 
   function keepQueuedHandoff() {
@@ -2383,11 +2385,12 @@
   let shownOnHome: ChatHandoff["shown"] | null = null;
 
   async function startHandedOffChat(handed: ChatHandoff) {
-    if (streaming || historyLoading || incognitoBusy) {
+    if ((streaming && !canPark()) || historyLoading || incognitoBusy) {
       queuedHandoff = handed;
       handoffNotice = null;
       return;
     }
+    const started = ++handoffNumber;
     handoffStarting = true;
     handoffNotice = null;
     try {
@@ -2424,13 +2427,15 @@
     } catch {
       handoffNotice = "The new chat did not start. Your message is kept in the composer.";
     } finally {
-      shownOnHome = null;
-      handoffStarting = false;
+      if (started === handoffNumber) {
+        shownOnHome = null;
+        handoffStarting = false;
+      }
     }
   }
 
   $effect(() => {
-    if (streaming || handoffStarting || historyLoading || incognitoBusy || queuedHandoff === null) return;
+    if ((streaming && !canPark()) || handoffStarting || historyLoading || incognitoBusy || queuedHandoff === null) return;
     const handed = queuedHandoff;
     untrack(() => {
       queuedHandoff = null;
@@ -2438,10 +2443,10 @@
     });
   });
 
-  const conversationNavigation = new ConversationNavigation("new-chat", () => (streaming && !canPark()) || handoffStarting || queuedHandoff !== null, () => sessionId);
+  const conversationNavigation = new ConversationNavigation("new-chat", () => (streaming && !canPark()) || handoffStarting || queuedHandoff !== null, () => sessionId, () => streaming && conversationIncognito);
   onMount(() => (beside ? undefined : conversationNavigation.register()));
   $effect(() => {
-    if (!streaming && !handoffStarting && queuedHandoff === null) conversationNavigation.complete();
+    if ((!streaming || canPark()) && !handoffStarting && queuedHandoff === null) conversationNavigation.complete();
   });
 
   /**
@@ -2537,15 +2542,17 @@
   let planCollapsed = $state(false);
 
   async function loadPlan() {
-    if (sessionId === null) {
+    const id = sessionId;
+    if (id === null) {
       plan = null;
       return;
     }
     try {
-      const stored = await api.sessionPlan(sessionId);
+      const stored = await api.sessionPlan(id);
+      if (sessionId !== id) return;
       plan = hasSteps(stored) ? stored : null;
     } catch {
-      plan = null;
+      if (sessionId === id) plan = null;
     }
   }
 
@@ -2590,6 +2597,7 @@
     if (sessionId === null || pendingProjectId === null) return;
     const target = pendingProjectId;
     pendingProjectId = null;
+    projectNotice = null;
     // The shared Work project is a starting point, not an authority: it is
     // re-resolved against the owner's real projects first. An id this
     // instance does not have — kept in the browser from another workspace, or
@@ -2600,7 +2608,7 @@
       if (workProject() === target) setWorkProject("");
       return;
     }
-    await moveSession(target);
+    await moveSession(target, true);
   }
 
   async function isOwnersProject(target: string): Promise<boolean> {
@@ -2616,11 +2624,13 @@
     return known.some((project) => project.project_id === target);
   }
 
-  async function moveSession(target: string | null) {
+  /** `quiet` when the chat only starts in the project it already names: the
+   *  header shows that, so a line under the composer would repeat it. */
+  async function moveSession(target: string | null, quiet = false) {
     if (sessionId === null) return;
     try {
       await api.setSessionProject(sessionId, target);
-      projectNotice =
+      if (!quiet) projectNotice =
         target === null
           ? "Moved out of every project."
           : `Filed under ${projects?.projects.find((project) => project.project_id === target)?.name ?? "the project"}. Recall still draws on all your memory.`;
@@ -3101,21 +3111,15 @@
       </span>
     </p>
   {/if}
-  {#if plan !== null}
-    <div class="plan-slot">
-      <PlanChecklist {plan} bind:collapsed={planCollapsed} />
-    </div>
-  {/if}
-
-  <div class="thread" bind:this={scrollEl} onscroll={onThreadScroll}>
+  <div class="thread" bind:this={scrollEl} {@attach follow.attach} onscroll={follow.onscroll}>
     {#if conversationNavigation.pending}
-      <p class="navigation-wait" role="status">The selected conversation will open when this turn finishes.
+      <p class="navigation-wait" role="status">{conversationIncognito ? "The other chat will open when this answer finishes." : "Opening the other chat…"}
         <button type="button" class="btn btn-ghost btn-sm" onclick={conversationNavigation.cancel}>Cancel switch</button>
       </p>
     {/if}
     {#if queuedHandoff !== null}
       <div class="handoff-wait" role="status">
-        <div><strong>New chat waiting</strong><p>Your new chat will start when this turn finishes.</p><p class="handoff-preview">{queuedHandoff.text}</p></div>
+        <div><strong>New chat waiting</strong><p>{conversationIncognito ? "Your new chat will start when this incognito answer finishes." : "Your new chat is about to start."}</p><p class="handoff-preview">{queuedHandoff.text}</p></div>
         <button type="button" class="btn btn-ghost btn-sm" onclick={keepQueuedHandoff}>Keep on Home</button>
       </div>
     {/if}
@@ -3273,7 +3277,7 @@
                row, whichever says more about what Raiker is doing. -->
           <ReasoningBlock
             text={reasoning}
-            streaming={turn.streaming}
+            streaming={turn.streaming && answer === ""}
             notKeptChars={turn.reasoningChars ?? 0}
           />
 
@@ -3356,7 +3360,7 @@
 
           <!-- One live line for what the turn is doing now; it settles into a
                summary of the tools it used once the turn ends. -->
-          <TurnStatusLine events={turn.events} streaming={turn.streaming} toolCount={turn.streaming ? 0 : toolRows.length} />
+          {#if !turn.streaming || answer === ""}<TurnStatusLine events={turn.events} streaming={turn.streaming} toolCount={turn.streaming ? 0 : toolRows.length} />{/if}
 
           {#if answer !== "" && !(turn.response?.status === "needs_approval" && turn.response.approval)}
             <!-- QUI-F02 — a turn parked on a question shows its card below;
@@ -3382,6 +3386,11 @@
                 pinLabel={pinLabel()}
               />
             </div>
+            {#if turn.streaming}
+              <!-- Work that carries on after some words is said under them, where
+                   the reader is, not above what they have already read. -->
+              <TurnStatusLine events={turn.events} streaming={true} />
+            {/if}
             {#if !turn.streaming}
               <!-- A glyph, like the code-block copy action, so the transcript
                    reads as the answer rather than as chrome around it. -->
@@ -3509,7 +3518,6 @@
                       <strong>{file.label}</strong>
                       <span class="badge">{file.attachmentId ? "Ready" : "Unavailable"}</span>
                     </div>
-                    <p>Generated document from this response, preserved in this conversation.</p>
                     <p class="artifact-meta">
                       {file.label.split(".").pop()?.toUpperCase() ?? "Document"}
                       {#if file.createdAt} · Created {relativeTime(file.createdAt)}{/if}
@@ -3664,7 +3672,7 @@
     {/if}
   </div>
 
-  {#if !following && turns.length > 0}
+  {#if !follow.following && turns.length > 0}
     <!-- QUI-C08 — reading further up stops the transcript following the
          answer; this brings it back. -->
     <div class="jump-slot">
@@ -3692,6 +3700,12 @@
       {notSent}
       <button type="button" class="btn btn-ghost btn-sm" onclick={() => (notSent = null)}>Dismiss</button>
     </p>
+  {/if}
+  <!-- The plan sits on the composer, so it is in view while an answer runs. -->
+  {#if plan !== null}
+    <div class="plan-slot">
+      <PlanChecklist {plan} bind:collapsed={planCollapsed} />
+    </div>
   {/if}
   {#if !lease.held}
     <p class="lease-note" role="status">
@@ -3837,7 +3851,7 @@
     {/snippet}
 
     {#snippet turn()}
-      <TurnControl control={runningTurn} activity={runningActivity} steps={runningSteps} />
+      <TurnControl control={runningTurn} activity={runningActivity} />
     {/snippet}
 
     {#snippet left()}
@@ -4041,11 +4055,12 @@
   }
   .project-chip {
     display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; max-width: 14rem;
-    padding: 0.15rem var(--space-2); border: 1px solid var(--border); border-radius: 999px;
+    padding: 0.15rem var(--space-2); border: 1px solid transparent; border-radius: 999px;
     color: var(--text-2); font-size: var(--text-xs); text-decoration: none; white-space: nowrap;
+    min-height: var(--control-min-h); background: var(--control-fill);
   }
   .project-chip span { overflow: hidden; text-overflow: ellipsis; }
-  .project-chip:hover { border-color: var(--accent-border); color: var(--text-1); }
+  .project-chip:hover { background: var(--control-fill-hover); color: var(--text-1); }
   .conversation-search { display: inline-flex; align-items: center; gap: var(--space-1); }
   .conversation-search input {
     width: 12rem; padding: 0.25rem var(--space-2); border: 1px solid var(--border);
@@ -4064,7 +4079,7 @@
     flex-wrap: wrap;
   }
   /* QUI-C01 — the title sits left and takes the room; actions stay right. */
-  .conversation-title { display: flex; align-items: center; gap: var(--space-1); min-width: 0; margin-right: auto; }
+  .conversation-title { display: flex; align-items: center; gap: var(--space-1); min-width: 0; margin-right: auto; flex: 1 1 12rem; }
   .title-text { margin: 0; font-size: var(--text-md); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32rem; }
   .title-input { font: inherit; font-size: var(--text-md); font-weight: 600; min-width: 16rem; padding: .2rem .45rem; border: 1px solid var(--accent-border); border-radius: var(--r-sm); background: var(--surface); color: var(--text-1); }
   .title-notice { font-size: var(--text-xs); color: var(--danger, var(--text-2)); }
@@ -4119,7 +4134,7 @@
   /* UX-CHAT-05 — three named groups in the conversation menu. */
   .grouped-menu { min-width: 16rem; }
   .grouped-menu [role="group"] + [role="group"] { border-top: 1px solid var(--border); margin-top: 0.25rem; padding-top: 0.25rem; }
-  .menu-group { margin: 0.2rem 0.6rem 0.15rem; color: var(--text-3); font-size: var(--text-2xs); font-weight: 700; }
+  .menu-group { margin: 0.2rem 0.6rem 0.15rem; color: var(--text-3); font-size: var(--text-2xs); font-weight: 500; }
   .grouped-menu [role="group"] { display: grid; gap: var(--space-1); }
   .conversation-menu .menu a[role="menuitem"] {
     display: block; text-decoration: none; color: var(--text-1); font-size: var(--text-sm);
@@ -4131,7 +4146,7 @@
   .rail-alert {
     display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%;
     background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border);
-    font-size: var(--text-2xs); font-weight: 800;
+    font-size: var(--text-2xs); font-weight: 600;
   }
   .rail-failed { color: var(--danger); }
   .rail-slot {
@@ -4170,7 +4185,7 @@
      (see FileInspector.svelte), so the grid stays single-column. */
   .plan-slot {
     flex: 0 0 auto;
-    margin-bottom: var(--space-3);
+    margin-bottom: var(--space-2);
   }
   .thread {
     flex: 1;
@@ -4194,7 +4209,8 @@
     position: sticky;
     bottom: 0;
     z-index: 1;
-    flex: 0 0 var(--space-5);
+    flex: 0 0 var(--space-4);
+    margin-top: calc(-1 * var(--surface-gap, var(--space-4)));
     background: linear-gradient(transparent, var(--bg));
     pointer-events: none;
   }
@@ -4204,7 +4220,7 @@
     color: var(--text-3);
     font-size: var(--text-xs);
   }
-  .persona-line strong { color: var(--text-2); font-weight: 600; }
+  .persona-line strong { color: var(--text-2); font-weight: 500; }
   .prompt-pin {
     display: inline-flex;
     align-items: center;
@@ -4258,8 +4274,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: var(--control-min-h);
+    height: var(--control-min-h);
     background: transparent;
     border: 1px solid transparent;
     border-radius: var(--r-sm);
@@ -4267,7 +4283,7 @@
     cursor: pointer;
     padding: 0;
   }
-  .copy-message:hover { color: var(--text-1); border-color: var(--border); }
+  .copy-message:hover { color: var(--text-1); background: var(--control-fill-hover); }
   .copy-message.copied { color: var(--ok); }
   .artifact-stack { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
   .artifact-card {
@@ -4296,6 +4312,11 @@
   }
   .artifact-meta { color: var(--text-3) !important; font-size: var(--text-xs) !important; }
   .artifact-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  /* On a phone the buttons go under the name instead of crushing it. */
+  @media (max-width: 600px) {
+    .artifact-card { grid-template-columns: auto minmax(0, 1fr); }
+    .artifact-actions { grid-column: 1 / -1; }
+  }
   .artifact-error { grid-column: 1 / -1; margin: var(--space-2) 0 0; font-size: var(--text-sm); }
   .artifact-unavailable { color: var(--text-3); font-size: var(--text-sm); }
 
@@ -4363,7 +4384,7 @@
   .turn-meta {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-1) var(--space-3);
     margin-top: var(--space-1);
     transition: opacity var(--motion-fast, 120ms) var(--ease, ease);
@@ -4380,7 +4401,7 @@
     position: relative;
     /* QUI-F12 — conversation text follows its own size (Settings ›
        Personalisation), 100% of the interface's unless the owner chose. */
-    font-size: calc(var(--text-base) * var(--chat-text-scale, 1));
+    font-size: calc(var(--text-md) * var(--chat-text-scale, 1));
     border-radius: 1.25rem;
     padding: 0.72rem 0.95rem;
     box-shadow: var(--shadow-1);
@@ -4396,16 +4417,19 @@
      lengths never looked like the same thing. The owner's own message keeps
      its bubble, which is what tells the two voices apart. */
   .message-bubble-raiker {
+    /* A long line of code scrolls in its own box; it does not widen the answer
+       past the column. */
+    max-width: 100%;
     background: transparent;
     color: var(--text-1);
     border: 0;
     box-shadow: none;
     padding: 0.15rem 0 0;
     border-radius: 0;
-    line-height: 1.65;
+    line-height: 1.55;
     animation: answer-in 260ms var(--ease) both;
   }
-  .message-group-raiker { max-width: min(100%, 48rem); }
+  .message-group-raiker { max-width: 100%; }
   @keyframes answer-in {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
@@ -4466,9 +4490,9 @@
     font-size: var(--text-sm);
   }
   .refusal-line p { margin: 0; flex: 1 1 20rem; }
-  .refusal-line strong { font-weight: 650; }
+  .refusal-line strong { font-weight: 500; }
   .outcome-line { margin: var(--space-1) 0 0; font-size: var(--text-xs); color: var(--text-3); }
-  .outcome-line strong { font-weight: 650; color: var(--text-2); }
+  .outcome-line strong { font-weight: 500; color: var(--text-2); }
   .outcome-partial strong, .outcome-unknown strong { color: var(--warn-text); }
   .outcome-not-done strong { color: var(--danger); }
   .footer-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
@@ -4503,9 +4527,9 @@
     gap: var(--space-2);
     width: 100%;
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-md);
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-1);
     font: inherit;
     font-size: var(--text-sm);
@@ -4513,7 +4537,8 @@
     text-decoration: none;
     cursor: pointer;
   }
-  .chat-starter:hover { border-color: var(--accent-border); }
+  .chat-starter :global(svg) { flex: none; }
+  .chat-starter:hover { background: var(--control-fill-hover); }
   .error-line {
     color: var(--danger);
     font-size: var(--text-sm);
@@ -4536,7 +4561,7 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    font-weight: 650;
+    font-weight: 600;
     font-size: var(--text-sm);
     margin: 0 0 0.3rem;
     color: var(--warn);

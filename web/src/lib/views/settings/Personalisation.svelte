@@ -152,8 +152,8 @@
       <button type="button" class="opt raven" class:selected={iconChoice === option.value}
         role="radio" aria-checked={iconChoice === option.value} onclick={() => chooseIcon(option.value)}>
         <span class="preview" aria-hidden="true">
-          {#if option.value !== "dark"}<img src={ravenUrl("light")} alt="" width="40" height="40" />{/if}
-          {#if option.value !== "light"}<img src={ravenUrl("dark")} alt="" width="40" height="40" />{/if}
+          {#if option.value !== "dark"}<img data-raven="light" src={ravenUrl("light")} alt="" width="40" height="40" />{/if}
+          {#if option.value !== "light"}<img data-raven="dark" src={ravenUrl("dark")} alt="" width="40" height="40" />{/if}
         </span>
         {option.label}
       </button>
@@ -192,7 +192,7 @@
   </label>
   <label class="check">
     <input
-      type="checkbox"
+      class="switch-input" type="checkbox"
       checked={settings["personalisation.turn_summary"] !== "off"}
       onchange={(e) => save({ "personalisation.turn_summary": e.currentTarget.checked ? "on" : "off" })}
     />
@@ -280,19 +280,18 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
-    min-height:44px;
+    padding: 0.2rem var(--space-3);
+    border: 1px solid transparent;
+    min-height:var(--control-min-h);
     border-radius: var(--r-md);
-    background: var(--surface);
+    background: var(--control-fill);
     color:var(--text-1);
     font:inherit;
     cursor: pointer;
   }
-  .raven { flex-direction: column; min-width: 8rem; gap: var(--space-2); }
+  .raven { flex-direction: column; padding-block: var(--space-2); min-width: 8rem; gap: var(--space-2); }
   .raven.selected { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-  .preview { display: flex; }
-  .preview img + img { margin-left: -12px; }
+  .preview { display: flex; gap: var(--space-1); }
   .swatch { width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--persona-blue); }
   .swatch[data-accent-swatch="green"] { background: var(--persona-green); }
   .swatch[data-accent-swatch="violet"] { background: var(--persona-violet); }
@@ -305,22 +304,22 @@
     gap:.3rem;
     max-width:34rem;
     margin-top:var(--space-5);
-    font-weight:650;
+    font-weight:500;
   }
   label small { color:var(--text-2); font-weight:400; }
-  .settings-select { width:100%; }
+  .settings-select { justify-self:start; min-width:12rem; }
   .opt:focus-visible,.density-opt:focus-visible { outline:3px solid var(--focus-ring); outline-offset:2px; }
 
   /* Each option shows what it does. Three stacked rows at that mode's own row
      height is the smallest honest preview of a density setting — a name and a
      sentence still leave the owner to try it and see. */
   .density { margin-top: var(--space-5); }
-  .density-lead { font-weight: 650; margin: 0 0 .3rem; }
+  .density-lead { font-weight: 500; margin: 0 0 .3rem; }
   .density-options { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
   .density-opt {
     display: grid; gap: .2rem; text-align: left;
-    padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md);
-    background: var(--surface); color: var(--text-1); font: inherit; cursor: pointer;
+    padding: var(--space-3); border: 1px solid transparent; border-radius: var(--r-md);
+    background: var(--control-fill); color: var(--text-1); font: inherit; cursor: pointer;
     transition: border-color var(--motion-fast) var(--ease), background var(--motion-fast) var(--ease);
   }
   .density-opt:hover { border-color: var(--border-strong); }
@@ -352,7 +351,7 @@
   }
   .tuning[open] > summary::before { transform: rotate(90deg); }
   .tuning > summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-  .summary-title { font-weight: 650; }
+  .summary-title { font-weight: 500; }
   .summary-hint { color: var(--text-2); font-size: var(--text-sm); }
   .settings-input {
     width: 100%; min-height: 44px; padding: 0 .8rem;

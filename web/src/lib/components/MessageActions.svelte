@@ -296,8 +296,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.22rem;
-    min-width: 1.75rem;
-    min-height: 1.75rem;
+    min-width: var(--control-min-h);
+    min-height: var(--control-min-h);
     padding: 0.14rem 0.34rem;
     border: 0;
     border-radius: var(--r-sm);
@@ -307,7 +307,7 @@
     font-size: var(--text-2xs);
     cursor: pointer;
   }
-  .msg-action:hover:not(:disabled) { background: var(--sunken); color: var(--text-1); }
+  .msg-action:hover:not(:disabled) { background: var(--control-fill-hover); color: var(--text-1); }
   .msg-action:disabled { opacity: 0.45; cursor: not-allowed; }
   .msg-action:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
   .more {
@@ -353,7 +353,7 @@
   .more-menu strong {
     display: block;
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
   }
   .more-menu em {
     display: block;
@@ -366,6 +366,6 @@
     margin: 0.15rem 0.6rem 0.25rem;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 700;
+    font-weight: 500;
   }
 </style>

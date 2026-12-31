@@ -94,7 +94,7 @@
   h3 {
     margin: 0 0 var(--space-1);
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 600;
     color: var(--text-1);
   }
   ul {

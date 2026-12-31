@@ -359,9 +359,9 @@
     gap: var(--space-2);
     width: 100%;
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-md);
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-1);
     font: inherit;
     font-size: var(--text-sm);
@@ -369,5 +369,6 @@
     text-decoration: none;
     cursor: pointer;
   }
-  .starter:hover { border-color: var(--accent-border); }
+  .starter :global(svg) { flex: none; }
+  .starter:hover { background: var(--control-fill-hover); }
 </style>

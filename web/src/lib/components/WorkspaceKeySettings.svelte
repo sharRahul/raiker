@@ -191,7 +191,7 @@
 {/if}
 
 <style>
-  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 650; }
+  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 600; }
   .setting-row {
     display: grid;
     grid-template-columns: minmax(10rem, 1fr) minmax(0, 1.4fr) 11.5rem;

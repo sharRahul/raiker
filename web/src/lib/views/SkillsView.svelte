@@ -733,7 +733,7 @@
     font-size: var(--text-sm);
   }
   .finding-field {
-    font-weight: 600;
+    font-weight: 500;
   }
   .finding-message {
     color: var(--text-2);
@@ -818,7 +818,7 @@
     flex-wrap: wrap;
   }
   .name-block { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-  .name { font-weight: 650; }
+  .name { font-weight: 500; }
   /* Every fact on a row that did not earn a badge. One weight, so a
      version, a trigger and a provenance note cannot compete with each other or
      with the state beside them. */

@@ -2,7 +2,7 @@
 // the runtime recorded; a source the model *cited* is the model's claim about
 // which sentence rests on it. Collapsing them would be the dishonest version of
 // provenance, so the tests hold the strip to showing both and marking only one.
-import { render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import SourceChips from "./SourceChips.svelte";
 import type { TurnSourceView } from "../apiTypes";
@@ -81,5 +81,22 @@ describe("SourceChips", () => {
     expect(help.open).toBe(true);
     expect(help.slug).toBe("memory");
     closeHelp();
+  });
+});
+
+describe("many sources", () => {
+  const read = (n: number, over: Record<string, unknown> = {}) =>
+    ({ source_id: `s${n}`, kind: "repository", title: "Repository: git status", locator: "", detail: "", openable: false, ...over }) as never;
+
+  it("names a repeated source once with its count, and keeps a cited one apart", () => {
+    render(SourceChips, { sources: [read(1), read(2), read(3)], citedIds: new Set(["s2"]), onopen: () => {} });
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.getByText("2", { selector: ".times" })).toBeInTheDocument();
+  });
+
+  it("folds a long list behind one button", async () => {
+    render(SourceChips, { sources: Array.from({ length: 12 }, (_, i) => read(i + 1, { title: `f${i}` })), onopen: () => {} });
+    await fireEvent.click(screen.getByRole("button", { name: "Show 6 more" }));
+    expect(screen.getAllByRole("button")).toHaveLength(12);
   });
 });

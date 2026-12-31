@@ -179,12 +179,12 @@
   li { display: flex; align-items: center; gap: var(--space-2); min-height: 52px; padding-block: var(--space-2); border-top: 1px solid var(--border); }
   li:first-child { border-top: none; }
   .what { flex: 1; min-width: 0; display: grid; gap: 0.1rem; color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
-  .name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--text-1); font-weight: 650; }
+  .name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--text-1); font-weight: 500; }
   .uses { color: var(--text-3); font-size: var(--text-xs); }
-  .field { display: grid; gap: 0.3rem; margin-bottom: var(--space-4); font-weight: 650; }
+  .field { display: grid; gap: 0.3rem; margin-bottom: var(--space-4); font-weight: 500; }
   .optional { color: var(--text-3); font-weight: 400; }
   fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-2); margin: var(--space-4) 0 0; padding: 0; border: 0; }
-  legend { margin-bottom: var(--space-1); padding: 0; font-weight: 650; }
+  legend { margin-bottom: var(--space-1); padding: 0; font-weight: 500; }
   .check { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
   .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-5); }
   .spacer { flex: 1; }

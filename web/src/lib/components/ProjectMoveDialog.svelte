@@ -189,7 +189,7 @@
   }
   .destinations legend {
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     padding: 0;
     margin-bottom: 0.3rem;
   }

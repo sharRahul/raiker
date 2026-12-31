@@ -71,6 +71,7 @@ from raiker.tools.filesystem import (
     stat_path,
 )
 from raiker.tools.git import (
+    changes_not_applied,
     proposed_branch_snapshot,
     proposed_commit_snapshot,
     proposed_push_snapshot,
@@ -1562,7 +1563,7 @@ class ToolBroker:
             # A commit records the project; edits still in the session's copy
             # are not in it until the owner applies them, and the owner
             # approving the commit is told so.
-            return self._with_copy_changes(
+            proposed = self._with_copy_changes(
                 self._with_repository(
                     proposed_commit_snapshot(
                         self.git_root(),
@@ -1577,6 +1578,13 @@ class ToolBroker:
                     "this commit does not include them until the owner applies the copy."
                 ),
             )
+            if (proposed.get("error") or {}).get("type") == "nothing_to_commit" and "task_copy" in proposed:
+                # Refused here, before the owner is asked, so said here too.
+                proposed["error"] = changes_not_applied([
+                    path for entry in proposed["task_copy"]["changes"]
+                    for kind in ("created", "modified", "deleted") for path in entry[kind]
+                ])
+            return proposed
         if action.tool_name == "git_push":
             return self._with_repository(
                 proposed_push_snapshot(

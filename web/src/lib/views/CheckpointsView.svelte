@@ -268,7 +268,7 @@
   }
   .context dt {
     font-size: var(--text-2xs);
-    font-weight: 700;
+    font-weight: 500;
     color: var(--text-3);
   }
   .context dd {

@@ -150,7 +150,6 @@
   p.remember{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;padding:0;border:0;background:none}
   .field{display:grid;gap:var(--space-1)}
   .field.inline{display:flex;align-items:center;gap:var(--space-2)}
-  textarea,select{font:inherit;font-size:var(--text-sm);padding:.35rem .45rem;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text-1)}
   textarea{resize:vertical;width:100%}
   fieldset{border:0;margin:0;padding:0}
   legend{float:left;margin-right:var(--space-2);color:var(--text-2)}

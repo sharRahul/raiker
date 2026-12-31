@@ -439,6 +439,11 @@ _PROVIDER_ERROR_SENTENCES: tuple[tuple[str, str], ...] = (
         "or start a new chat.",
     ),
     (
+        "provider_subscription_limit_reached",
+        "your subscription has reached its usage limit. It resets by itself; its limits are on "
+        "Models. Until then, choose another model.",
+    ),
+    (
         "provider_rate_limited",
         "the provider is rate limiting this account right now. Wait a moment and try again.",
     ),

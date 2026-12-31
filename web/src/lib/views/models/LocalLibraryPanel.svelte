@@ -228,7 +228,7 @@
     align-self: center;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
     white-space: nowrap;
   }
   .slot-note {
@@ -279,7 +279,7 @@
     display: grid;
     gap: 6px;
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
   }
   .root-form input {
     width: 100%;

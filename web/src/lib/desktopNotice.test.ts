@@ -39,7 +39,7 @@ describe("desktop delivery checks", () => {
     const sample = { title: "Test", body: "", tag: "test" };
 
     const confirmed = testDesktopNotice(sample);
-    expect(FakeNotification.latest?.icon).toBe("/raiker-mark.png?v=raven2");
+    expect(FakeNotification.latest?.icon).toBe("/raiker-mark.png?v=raven3");
     FakeNotification.latest?.onshow?.();
     await expect(confirmed).resolves.toBe("shown");
 

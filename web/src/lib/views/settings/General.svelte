@@ -329,7 +329,7 @@
     </div>
     <label class="tray-toggle">
       <input
-        type="checkbox"
+        class="switch-input" type="checkbox"
         checked={settings["desktop.minimize_to_tray"] === true}
         onchange={(e) => save({ "desktop.minimize_to_tray": e.currentTarget.checked })}
       />
@@ -358,7 +358,7 @@
     row-gap: .15rem;
     align-items: center;
     margin-top: var(--space-2);
-    font-weight: 650;
+    font-weight: 500;
   }
   label > span, label > small { grid-column: 1; }
   label > select { grid-column: 2; grid-row: 1 / span 2; }
@@ -375,12 +375,12 @@
   .proposal strong { color: var(--text-1); }
   .setup-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-2); }
   .setup-row > div:first-child { display: grid; gap: .15rem; }
-  .row-label { font-weight: 650; }
+  .row-label { font-weight: 500; }
   .setup-row small { color: var(--text-2); font-size: var(--text-sm); }
   .setup-again-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .setup-error { font-size: var(--text-sm); color: var(--danger); }
   .link {
-    background: none; border: 0; padding: 0; font: inherit; font-weight: 650;
+    background: none; border: 0; padding: 0; font: inherit; font-weight: 500;
     color: var(--accent); cursor: pointer; text-decoration: underline;
   }
   @media (max-width: 47.9rem) {

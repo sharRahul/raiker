@@ -221,7 +221,7 @@ test("a governed command names the backend that ran it", async () => {
   const pane = page.getByRole("button", { name: /the terminal/i });
   await expect(pane).toBeVisible({ timeout: 30_000 });
   await pane.click();
-  await expect(page.getByText(/Commands start through the governed agent path/)).toBeVisible();
+  await expect(page.getByText("About this terminal")).toBeVisible();
 
   await page.screenshot({ path: join(SHOTS, "r0816-build-governed-terminal.png") });
 });

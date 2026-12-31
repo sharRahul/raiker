@@ -341,7 +341,7 @@
   .diff .del { color:var(--danger); }
   .diff .hunk, .diff .meta { color:var(--text-3); }
   .diff-note { margin:var(--space-1) 0; color:var(--text-3); font-family:var(--font-sans); }
-  li b { display:inline-block; min-width:6.5rem; color:var(--text-2); font-family:var(--font-sans); font-weight:600; }
+  li b { display:inline-block; min-width:6.5rem; color:var(--text-2); font-family:var(--font-sans); font-weight:500; }
   li.rejected { color:var(--warn); }
   .actions { display:flex; gap:var(--space-2); }
   .conflicts { display:grid; gap:var(--space-1); padding:var(--space-2); border:1px solid var(--warn); border-radius:var(--r-sm); }

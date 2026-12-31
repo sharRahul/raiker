@@ -46,6 +46,6 @@
 
 <style>
   .correction{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;margin:var(--space-2) 0 0;font-size:var(--text-sm);color:var(--text-2)}
-  .correction strong{color:var(--text-1);font-weight:600}
+  .correction strong{color:var(--text-1);font-weight:500}
   .problem{flex-basis:100%;margin:0;color:var(--danger);font-size:var(--text-xs)}
 </style>

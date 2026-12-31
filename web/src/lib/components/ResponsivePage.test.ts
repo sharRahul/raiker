@@ -9,9 +9,9 @@ const stylesheet = readFileSync(resolve(process.cwd(), "src/app.css"), "utf8");
 describe("ResponsivePage bounds", () => {
   it("declares reading, workspace, operational, and work-surface planes", () => {
     expect(source).toContain('"reading" | "workspace" | "operational" | "work-surface"');
-    expect(stylesheet).toContain("--page-reading: 72rem");
-    expect(stylesheet).toContain("--page-workspace: 73.75rem");
-    expect(stylesheet).toContain("--page-operational: 73.75rem");
+    expect(stylesheet).toContain("--page-reading: 100%");
+    expect(stylesheet).toContain("--page-workspace: 100%");
+    expect(stylesheet).toContain("--page-operational: 100%");
     expect(stylesheet).toContain("--prose-measure: 68ch");
     expect(source).toMatch(/\.page\.operational/);
     expect(source).toMatch(/\.page\.work-surface/);

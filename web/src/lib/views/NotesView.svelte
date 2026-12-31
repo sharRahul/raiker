@@ -759,7 +759,7 @@
   .files ul, .context ul { list-style:none; margin:0 0 var(--space-3); padding:0; }
   .files a, .context a { display:block; padding:var(--space-1) var(--space-2); border-radius:var(--r-sm); color:var(--text-1); text-decoration:none; overflow-wrap:anywhere; }
   .files a:hover, .files a.active, .context a:hover { background:var(--raised); }
-  .files a.active { font-weight:600; }
+  .files a.active { font-weight:500; }
   small { display:block; color:var(--text-2); font-size:var(--text-xs); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tags a small { display:inline; }
   .search input, .new-note input { width:100%; box-sizing:border-box; }
@@ -781,7 +781,7 @@
   .status { color:var(--text-2); font-size:var(--text-sm); min-width:5rem; text-align:right; }
   .segmented { display:inline-flex; flex:none; border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; }
   .segmented button { all:unset; padding:var(--space-1) var(--space-3); cursor:pointer; font-size:var(--text-sm); }
-  .segmented button.on { background:var(--raised); font-weight:600; }
+  .segmented button.on { background:var(--raised); font-weight:500; }
   .properties { display:grid; grid-template-columns:max-content 1fr; gap:var(--space-1) var(--space-3); margin:var(--space-3) 0; padding:var(--space-2) var(--space-3); border:1px solid var(--border); border-radius:var(--r-md); font-size:var(--text-sm); }
   .properties dt { color:var(--text-2); }
   .properties dd { margin:0; overflow-wrap:anywhere; }

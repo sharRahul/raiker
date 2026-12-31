@@ -47,6 +47,8 @@
   }
   .progress {
     display: block;
+    /* One length, whatever else the turn is showing. */
+    width: 5rem;
     height: var(--stream-progress-height);
     border-radius: var(--stream-progress-height);
     background: var(--stream-progress-track);

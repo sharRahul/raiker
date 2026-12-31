@@ -3,6 +3,7 @@ import type { StreamEvent } from "./apiTypes";
 import {
   refusalFromFinal,
   collectReasoning,
+  reasonWords as wordsFor,
   familyIcon,
   hasRunningTool,
   stoppedAnswer,
@@ -337,5 +338,20 @@ describe("refusalFromFinal", () => {
   it("leaves an ordinary final event alone", () => {
     expect(refusalFromFinal({ event_type: "model_not_ready", payload: {} })).toBeNull();
     expect(refusalFromFinal({})).toBeNull();
+  });
+});
+
+describe("words for what happened", () => {
+  it("says a web or file failure in words", () => {
+    expect(wordsFor("web_http_error:403")).toBe("the site does not allow it (403)");
+    expect(wordsFor("web_search_no_results_in_domains")).toBe("nothing found on the sites it asked for");
+    expect(wordsFor("not_found")).toBe("it does not exist");
+  });
+
+  it("starts a new paragraph when thinking resumes after a step", () => {
+    const event = (kind: string, text = "") => ({ kind, text, event_type: "", payload: {}, response: null }) as never;
+    expect(
+      collectReasoning([event("reasoning_delta", "Search "), event("reasoning_delta", "first."), event("tool"), event("reasoning_delta", "Nothing.")]),
+    ).toBe("Search first.\n\nNothing.");
   });
 });

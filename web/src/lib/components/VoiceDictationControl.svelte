@@ -637,7 +637,7 @@
   .voice-setup-actions :global(.btn) { white-space: nowrap; }
   .voice-setup-checking { color: var(--text-3); font-size: var(--text-sm); align-self: center; }
   .voice-button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
-  .listening { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--accent); font-size: var(--text-xs); font-weight: 700; }
+  .listening { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--accent); font-size: var(--text-xs); font-weight: 500; }
   .live-dot { width: 0.42rem; height: 0.42rem; border-radius: 50%; background: currentColor; animation: voice-pulse 1.2s ease-in-out infinite; }
   .voice-info { position: relative; }
   summary { display: inline-flex; color: var(--text-3); cursor: pointer; list-style: none; }

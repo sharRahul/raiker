@@ -224,7 +224,8 @@ test("BUG-70 — a Build mode chip changes nothing standing and says so", async 
   await expect(modeTrigger(page)).toHaveAccessibleName(
     "How much Raiker may do this turn: Run within limits",
   );
-  await expect(page.getByText(/Change in Permissions/)).toBeVisible({ timeout: 10_000 });
+  // Asking first is the normal state, so the composer does not repeat it.
+  await expect(page.getByText(/Change in Permissions/)).toHaveCount(0);
   await page.screenshot({ path: join(SHOTS, "r0810-bug70-build-auto-changes-nothing-standing.png") });
 
   await pickMode(page, "Plan");

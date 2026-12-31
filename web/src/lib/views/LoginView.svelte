@@ -546,7 +546,7 @@
         {/if}
       {:else if runtimeState === "verification_failed"}
         <p class="error" role="alert" id="runtime-failed" tabindex="-1">
-          Raiker could not be checked, so the workspace stays locked. Reload to try again.
+          Raiker could not be checked, so the workspace stays locked. Trying again…
         </p>
       {/if}
 
@@ -828,7 +828,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.85rem;
-    font-weight: 650;
+    font-weight: 600;
     font-size: var(--text-lg);
     letter-spacing: -0.01em;
   }
@@ -862,7 +862,7 @@
   }
   .hero-title {
     font-size: clamp(1.7rem, 4vw, 2.6rem);
-    font-weight: 800;
+    font-weight: 600;
     margin: 0;
   }
   .unreachable { margin-top: var(--space-3); display: grid; gap: var(--space-2); text-align: left; }
@@ -899,7 +899,7 @@
     margin-top: var(--space-4);
   }
   label {
-    font-weight: 600;
+    font-weight: 500;
   }
   .field {
     position: relative;
@@ -944,7 +944,7 @@
     margin-top: var(--space-3);
     width: 100%;
     min-height: 48px;
-    font-weight: 700;
+    font-weight: 600;
   }
   .divider {
     display: flex;
@@ -972,7 +972,7 @@
     border: 1px solid var(--border);
     border-radius: 0.75rem;
     color: var(--text-1);
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
   }
   .secondary + .secondary,
@@ -989,6 +989,8 @@
     display: grid;
     gap: var(--space-2);
   }
+  /* Another instance starts on the computer that runs Raiker, never on a phone or tablet. */
+  @media (pointer: coarse) { .instance-option { display: none; } }
   .instance-note {
     margin: 0;
     color: var(--text-3);

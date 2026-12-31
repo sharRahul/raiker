@@ -602,7 +602,7 @@
   }
   .repo-label {
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-1);
     overflow-wrap: anywhere;
   }
@@ -621,7 +621,7 @@
   }
   .active-chip {
     font-size: var(--text-2xs);
-    font-weight: 700;
+    font-weight: 500;
     color: var(--accent);
   }
   .code-map {
@@ -644,7 +644,7 @@
     align-items: center;
     gap: 0.35rem;
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 600;
     color: var(--text-1);
   }
   .code-map-detail {

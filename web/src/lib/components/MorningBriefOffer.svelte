@@ -136,13 +136,13 @@
 </section>
 
 <style>
-  .brief-offer { display: grid; gap: var(--space-3); padding: var(--space-4); }
+  .brief-offer { display: grid; gap: var(--space-3); border-radius: var(--r-lg); }
   .card-head h3 { margin: 0; }
   h4 { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--text-2); }
   .lead, .more, .note { margin: 0; color: var(--text-2); font-size: var(--text-sm); }
   .roles { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
   .roles li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-  .role { font-weight: 600; min-width: 5rem; }
+  .role { font-weight: 500; min-width: 5rem; }
   .state { color: var(--text-3); font-size: var(--text-sm); }
   .state.ok { color: var(--text-2); }
   .links { display: flex; flex-wrap: wrap; gap: var(--space-2); }

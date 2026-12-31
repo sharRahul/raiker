@@ -265,18 +265,18 @@
      spacing the name out until it read as a logotype by force; the mark beside
      it is the identity. */
   /* QUI-V04 — the wordmark is lowercase "raiker" in Inter at a tuned weight. */
-  .brand-name { font-weight:650; font-size:var(--text-lg); letter-spacing:-.01em; color:var(--text-1); }
+  .brand-name { font-weight:600; font-size:var(--text-lg); letter-spacing:-.01em; color:var(--text-1); }
   .navigation-sections { display:grid; gap:var(--space-2); }
   .group { position:relative; }
   /* A navigation group label in caps at 2xs with .09em tracking is
      four typographic devices doing one job. Sentence case at xs, and the colour
      and weight are what separate it from the rows beneath. */
-  .group-label,.group-toggle { width:100%; min-height:2rem; margin:0; padding:.35rem .55rem; color:var(--text-3); font-size:var(--text-xs); font-weight:650; letter-spacing:normal; }
+  .group-label,.group-toggle { width:100%; min-height:2rem; margin:0; padding:.35rem .55rem; color:var(--text-3); font-size:var(--text-xs); font-weight:500; letter-spacing:normal; }
   .group-toggle { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:.35rem; border:0; background:transparent; text-align:left; }
   .group-toggle:hover { background:var(--sunken); color:var(--text-1); }
   .group-toggle[aria-expanded="true"] :global(svg) { transform:rotate(90deg); }
   ul { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
-  .nav-link { display:flex; align-items:center; gap:.65rem; min-height:var(--nav-row-h); padding:0 .55rem; border-radius:var(--r-sm); color:var(--text-2); font-size:var(--text-md); font-weight:550; text-decoration:none; transition:background var(--motion-fast) var(--ease),color var(--motion-fast) var(--ease); }
+  .nav-link { display:flex; align-items:center; gap:.65rem; min-height:var(--nav-row-h); padding:0 .55rem; border-radius:var(--r-sm); color:var(--text-2); font-size:var(--text-md); font-weight:500; text-decoration:none; transition:background var(--motion-fast) var(--ease),color var(--motion-fast) var(--ease); }
   .nav-link:hover { background:var(--sunken); color:var(--text-1); text-decoration:none; }
   /* The current row carried five cues at once: a group bar in the
      gutter, a tinted background, accent text, a heavier weight, and the word
@@ -290,12 +290,12 @@
   /* Grid items size to their content unless told otherwise, which let a long
      title push its row past the sidebar's edge (found live, RT-QUI-04). */
   ul, li { min-width:0; }
-  .new-chat { display:flex; align-items:center; gap:.65rem; width:100%; min-height:var(--nav-row-h); margin:var(--space-2) 0 var(--space-4); padding:0 .55rem; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--surface); color:var(--text-1); font:inherit; font-size:var(--text-sm); font-weight:600; cursor:pointer; }
-  .new-chat:hover { background:var(--sunken); border-color:var(--accent-border); }
+  .new-chat { display:flex; align-items:center; gap:.65rem; width:100%; min-height:var(--nav-row-h); margin:var(--space-2) 0 var(--space-4); padding:0 .55rem; border:1px solid transparent; border-radius:var(--r-sm); background:var(--control-fill); color:var(--text-1); font:inherit; font-size:var(--text-sm); font-weight:500; cursor:pointer; }
+  .new-chat:hover { background:var(--control-fill-hover); }
   .sidebar.desktop-hidden .new-chat { padding-inline:.875rem 0; }
   .recent-section { margin-top:var(--space-5); min-width:0; }
   .recent-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:0 .55rem var(--space-2); }
-  .recent-heading h2 { margin:0; color:var(--text-3); font-size:var(--text-xs); font-weight:600; }
+  .recent-heading h2 { margin:0; color:var(--text-3); font-size:var(--text-xs); font-weight:500; }
   .recent-heading a { color:var(--text-3); font-size:var(--text-xs); text-decoration:none; }
   .recent-heading a:hover { color:var(--text-1); text-decoration:underline; }
   .recent-chats { margin:0; gap:2px; }

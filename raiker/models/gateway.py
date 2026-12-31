@@ -22,7 +22,7 @@ from raiker.models.exceptions import ModelProviderError, provider_error_code
 T = TypeVar("T")
 _LOG = logging.getLogger("raiker.models.gateway")
 _SAFE_ERROR_CODES = frozenset({
-    "provider_auth_failed", "provider_timeout", "provider_rate_limited",
+    "provider_auth_failed", "provider_timeout", "provider_rate_limited", "provider_subscription_limit_reached",
     "provider_quota_exhausted", "provider_workspace_required", "provider_workspace_invalid",
     "provider_model_refused", "model_not_found", "provider_connection_failed",
     "provider_misconfigured", "provider_policy_denied", "model_dial_refused",

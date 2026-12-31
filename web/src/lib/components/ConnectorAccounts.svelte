@@ -200,9 +200,9 @@
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-2);
-    min-height: 2.25rem;
+    min-height: var(--control-min-h);
   }
-  .name { font-weight: 600; color: var(--text-1); }
+  .name { font-weight: 500; color: var(--text-1); }
   .status {
     display: inline-flex;
     align-items: center;

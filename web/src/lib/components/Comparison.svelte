@@ -67,10 +67,10 @@
 <style>
   .comparison { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-  caption { text-align: start; font-weight: 650; color: var(--text-1); margin-bottom: var(--space-2); font-size: var(--text-md); }
+  caption { text-align: start; font-weight: 500; color: var(--text-1); margin-bottom: var(--space-2); font-size: var(--text-md); }
   th, td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); text-align: start; vertical-align: top; }
-  thead th { color: var(--text-1); font-weight: 650; }
-  tbody th { font-weight: 600; color: var(--text-1); }
+  thead th { color: var(--text-1); font-weight: 500; }
+  tbody th { font-weight: 500; color: var(--text-1); }
   td { font-variant-numeric: tabular-nums; color: var(--text-1); }
   .unit, .rule { color: var(--text-3); font-weight: 400; }
   .rule { display: block; font-size: var(--text-xs); }
@@ -82,7 +82,7 @@
     margin-inline-start: 0.35rem;
     color: var(--ok);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .estimate { color: var(--text-3); font-weight: 400; font-size: var(--text-xs); }
   .source { margin: var(--space-2) 0 0; color: var(--text-3); font-size: var(--text-xs); }

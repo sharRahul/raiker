@@ -701,7 +701,6 @@
   }
   .search-field {
     display: block;
-    max-width: 38rem;
     margin-bottom: var(--space-3);
   }
   input {
@@ -721,24 +720,21 @@
   }
   .chip {
     padding: 0.25rem 0.7rem;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-pill);
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-2);
     font-size: var(--text-sm);
     cursor: pointer;
   }
+  .chip:not(.on):hover:not(:disabled) { background: var(--control-fill-hover); }
   .chip.on {
     background: var(--accent-soft);
-    border-color: var(--accent-border);
     color: var(--text-1);
   }
   .chip:disabled {
     opacity: 0.45;
     cursor: default;
-  }
-  .project-filter select {
-    background: var(--surface);
   }
   .result-count {
     display: flex;
@@ -768,7 +764,7 @@
     margin: 0 0 var(--space-2);
     color: var(--text-3);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 600;
   }
   ul {
     list-style: none;
@@ -780,7 +776,7 @@
     border-bottom: 1px solid var(--border);
   }
   /* QUI-L12 — 64 px rows, the height every Work list shares. */
-  li a {
+  li > a {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-content: center;
@@ -791,7 +787,7 @@
     color: var(--text-1);
     text-decoration: none;
   }
-  li a:hover {
+  li > a:hover {
     background: var(--sunken);
     text-decoration: none;
   }
@@ -799,7 +795,7 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    font-weight: 650;
+    font-weight: 500;
     min-width: 0;
   }
   .meta,
@@ -833,7 +829,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    min-height: 28px;
+    min-height: var(--control-min-h);
     padding: 0.2rem 0.55rem;
     border: 1px solid transparent;
     border-radius: var(--r-sm);
@@ -841,15 +837,14 @@
     color: var(--text-2);
     font: inherit;
     font-size: var(--text-sm);
-    font-weight: 550;
+    font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
   }
   .row-link:hover,
   .row-link:focus-visible {
-    background: var(--sunken);
-    border-color: var(--border);
+    background: var(--control-fill-hover);
     color: var(--text-1);
     text-decoration: none;
   }
@@ -906,12 +901,6 @@
   .library select,
   .library input { min-width: 0; max-width: 100%; }
   .library > * { min-width: 0; max-width: 100%; }
-  .library select,
-  .library input,
-  .rename input {
-    background: var(--surface);
-    font-size: var(--text-sm);
-  }
   .pin-mark {
     display: inline-flex;
     color: var(--accent);
@@ -921,7 +910,7 @@
   /* A phone: title, then its details, then the actions, each on its own line. */
   @media (max-width: 47.9rem) {
     li:has(> .row-links) { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--space-2); }
-    li a { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    li > a { grid-template-columns: minmax(0, 1fr); min-height: 0; }
     .row-links { grid-column: 1 !important; grid-row: auto; padding: 0; }
   }
 </style>

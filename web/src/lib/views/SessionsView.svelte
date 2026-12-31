@@ -577,7 +577,7 @@
     flex-wrap: wrap;
   }
   .bulk-count {
-    font-weight: 650;
+    font-weight: 500;
     font-size: var(--text-sm);
     margin-right: auto;
   }
@@ -651,7 +651,7 @@
   .session-title {
     display: block;
     font: inherit;
-    font-weight: 600;
+    font-weight: 500;
     color: inherit;
     text-align: start;
     background: none;
@@ -716,14 +716,14 @@
     font: inherit;
     font-size: var(--text-sm);
     color: var(--text-1);
-    background: var(--sunken);
-    border: 1px solid var(--border);
+    background: var(--control-fill);
+    border: 1px solid transparent;
     border-radius: var(--r-sm);
     padding: 0.45rem 0.65rem;
     cursor: pointer;
   }
   .turn-btn:hover {
-    border-color: var(--accent-border);
+    background: var(--control-fill-hover);
   }
   .turn-prompt {
     overflow: hidden;
@@ -778,7 +778,7 @@
     padding-bottom: 0.3rem;
   }
   .ev-type {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text-1);
   }
   .ev-summary {

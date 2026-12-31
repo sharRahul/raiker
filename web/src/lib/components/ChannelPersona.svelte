@@ -48,6 +48,6 @@
 {/if}
 
 <style>
-  .channel-persona { display: grid; gap: var(--space-1); max-width: 24rem; margin-block: var(--space-3); font-weight: 600; font-size: var(--text-sm); }
+  .channel-persona { display: grid; gap: var(--space-1); max-width: 24rem; margin-block: var(--space-3); font-weight: 500; font-size: var(--text-sm); }
   small, p { font-weight: 400; font-size: var(--text-xs); color: var(--text-3); margin: 0; }
 </style>

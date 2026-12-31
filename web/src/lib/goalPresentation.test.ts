@@ -36,6 +36,13 @@ describe("goal presentation", () => {
     expect(goalButtons(goal({ allowed_actions: ["edit", "accept", "archive"] }))).toEqual(["accept", "archive"]);
   });
 
+  it("offers an interrupted goal's unfinished steps again, and Home asks for it", () => {
+    const stopped = goal({ status: "failed", allowed_actions: ["retry", "archive"] });
+    expect(goalButtons(stopped)).toEqual(["retry", "archive"]);
+    expect(homeGoalGroups([stopped]).needsYou).toEqual([stopped]);
+    expect(homeGoalGroups([goal({ status: "failed", allowed_actions: ["archive"] })]).needsYou).toEqual([]);
+  });
+
   it("groups Home by what needs the owner, what moves and what finished", () => {
     const groups = homeGoalGroups([
       goal({ goal_id: "a", status: "waiting", reason: "needs_decision" }),

@@ -288,7 +288,7 @@
   }
   .text {
     margin: 0;
-    font-weight: 650;
+    font-weight: 500;
   }
   .gone {
     margin: 0;

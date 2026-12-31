@@ -91,7 +91,7 @@
   .card-heading h3 { margin: 0; }
   .card-heading p { color: var(--text-2); margin: .3rem 0 0; font-size: var(--text-sm); }
   .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0.5rem 0; }
-  dt { color: var(--text-3); font-size: var(--text-xs); font-weight: 650; }
+  dt { color: var(--text-3); font-size: var(--text-xs); font-weight: 500; }
   dd { margin: 0.1rem 0 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
   .how summary { cursor: pointer; color: var(--text-2); font-size: var(--text-sm); margin-top: 0.5rem; }

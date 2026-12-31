@@ -613,7 +613,19 @@ describe("Build composer modes", () => {
 
     await pickMode("Run within limits");
 
-    expect(await screen.findByText(/still be proposed/i)).toBeInTheDocument();
+    // Asking first is the normal state: the composer no longer repeats it.
+    await waitFor(() => expect(screen.getByRole("button", { name: /^How much Raiker may do/ })).toBeInTheDocument());
+    expect(screen.queryByText(/still be proposed/i)).toBeNull();
+    expect(screen.queryByRole("link", { name: /change in permissions/i })).toBeNull();
+  });
+
+  it("says when a write permission is off, because the turn cannot do that part", async () => {
+    stubFetch(baseRoutes({ "GET /api/capability-gates": gates("deny") }));
+    await renderBuildWithProject();
+
+    await pickMode("Run within limits");
+
+    expect(await screen.findByText(/this turn will change nothing/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /change in permissions/i })).toBeInTheDocument();
   });
 
@@ -1448,7 +1460,7 @@ describe("the execution boundary Build names", () => {
       }),
     );
     await renderBuildWithProject();
-    await waitFor(() => expect(screen.getByText(/This computer/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Context for this turn/ })).toHaveTextContent("Alpha"));
     await fireEvent.click(screen.getByRole("button", { name: /^Context for this turn/ }));
     const inspector = await screen.findByRole("dialog", { name: "Context for this turn" });
     const labels = within(inspector)
@@ -1630,7 +1642,7 @@ it.each(["success", "failure"])("ignores a stale %s when switching conversations
 });
 
 
-it("waits for a running turn before switching to another conversation", async () => {
+it("switches away from a running turn without asking, as soon as it has a conversation to come back to", async () => {
   window.location.hash = "#/build";
   stubFetch(baseRoutes());
   const { default: ConfirmDialog } = await import("../components/ConfirmDialog.svelte");
@@ -1648,13 +1660,12 @@ it("waits for a running turn before switching to another conversation", async ()
   await waitFor(() => expect(streamPromptMock).toHaveBeenCalled());
   let allowed = false;
   const verdict = Promise.resolve(mayLeave("#/build?session=other")).then((go) => { allowed = go; return go; });
-  await fireEvent.click(await screen.findByRole("button", { name: "Open when finished" }));
+  await screen.findByRole("button", { name: "Cancel switch" });
+  expect(screen.queryByRole("button", { name: "Open when finished" })).toBeNull();
   expect(allowed).toBe(false);
-  expect(await screen.findByText("The selected conversation will open when this turn finishes.")).toBeInTheDocument();
-  emit({ kind: "final", text: "", event_type: "", payload: {}, response: finalResponse("Work finished.") });
-  finish();
+  emit({ kind: "lifecycle", text: "", event_type: "model_request_started", payload: {}, session_id: "working", response: null });
   await expect(verdict).resolves.toBe(true);
-  expect(screen.getByText("Work finished.")).toBeInTheDocument();
+  finish();
 });
 
 it("does not open an old rewind after switching conversations", async () => {

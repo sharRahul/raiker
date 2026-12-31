@@ -105,6 +105,8 @@
   let gatesRead = $state<"reading" | "read" | "failed">("reading");
   let models = $state<ModelsView | null>(null);
   let busy = $state(false);
+  /** How many pictures the request being drawn asked for. */
+  let making = $state(1);
   /** How long the last picture took; images have no tokens to count. */
   let madeIn = $state<number | null>(null);
   /** What is being made, shown on the placeholder while the provider works. */
@@ -744,8 +746,13 @@
     if (!draft.text.trim() || choice === null || busy || importing || (starterNeedsImage && selectedId === null) || block.kind !== "none") return;
     const sentDraft = draft;
     const sentText = sentDraft.text;
+    const madeFrom = variations > 1 ? asked.prompt : sentText.trim();
+    const count = making = variations;
+    const shape = size;
     busy = true;
     generatingPrompt = sentText.trim();
+    // It is in the thread now; the box is free, and comes back if this fails.
+    sentDraft.text = "";
     madeIn = null;
     const startedAt = performance.now();
     dropKeyboard();
@@ -759,14 +766,14 @@
         profile_id: choice.profileId,
         // Without "three versions of", when three are really asked for: each
         // picture would otherwise be drawn as a sheet of three.
-        prompt: variations > 1 ? asked.prompt : draft.text.trim(),
-        size,
+        prompt: madeFrom,
+        size: shape,
         model: choice.model,
         // The subject, when one is on the canvas. Its absence is what makes
         // this a plain generation rather than an edit, which is also what the
         // button has been saying.
         ...(selectedId ? { source_generation_id: selectedId } : {}),
-        ...(variations > 1 ? { variations } : {}),
+        ...(count > 1 ? { variations: count } : {}),
         ...(project ? { project_id: project.project_id } : {}),
         ...(referencesToSend(references).length > 0
           ? { references: referencesToSend(references) }
@@ -774,8 +781,8 @@
       });
       made = created.generation_id;
       madeIn = Math.round(performance.now() - startedAt);
-      if (sentDraft.text === sentText) sentDraft.text = "";
     } catch (error) {
+      if (sentDraft.text === "") sentDraft.text = sentText;
       failure =
         recoveryFailure("Image generation was not confirmed", "Your prompt is kept here; an image may already exist.", "Check image history before generating again.", error) + (error instanceof ApiError ? " " + readable(error.reasonCode ?? null) : "");
     } finally {
@@ -1022,7 +1029,7 @@
       <figure class="generating-tile" role="status" aria-live="polite" data-testid="design-generating">
         <div class="generating-shape" style={`aspect-ratio: ${generatingAspect}`}><span class="generating-sheen"></span></div>
         <figcaption>
-          <span class="generating-label">{selectedId ? "Editing the image" : variations > 1 ? `Making ${variations} images` : "Making the image"}…</span>
+          <span class="generating-label">{selectedId ? "Editing the image" : making > 1 ? `Making ${making} images` : "Making the image"}…</span>
           <span class="generating-prompt">{generatingPrompt}</span>
         </figcaption>
       </figure>
@@ -1139,7 +1146,7 @@
   <Composer
     cardClass="design-composer"
     ariaLabel="Image composer"
-    keepOpen={busy || importing || projectPickerOpen || templatesOpen || voiceActive || references.length > 0 || starterNotice !== "" || failure !== null}
+    keepOpen={importing || projectPickerOpen || templatesOpen || voiceActive || references.length > 0 || starterNotice !== "" || failure !== null}
     inputId="design-prompt"
     bind:inputEl={promptEl}
     inputLabel="Describe the image"
@@ -1364,7 +1371,7 @@
     margin: 0 0 0.35rem;
     color: var(--text-2);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .research-close {
     margin-left: auto;
@@ -1490,7 +1497,7 @@
     to { background-position: -120% 0; }
   }
   .generating-tile figcaption { display: grid; gap: 0.15rem; font-size: var(--text-sm); }
-  .generating-label { color: var(--text-2); font-weight: 600; }
+  .generating-label { color: var(--text-2); font-weight: 500; }
   .generating-prompt {
     color: var(--text-3);
     overflow: hidden;

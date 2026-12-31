@@ -116,7 +116,7 @@
 
 <style>
   .card { margin-top: var(--space-4); }
-  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 650; }
+  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 600; }
   .sub { color: var(--text-muted); margin: 0 0 var(--space-3); max-width: 62ch; }
   .row { display: flex; gap: var(--space-2); }
   .hint { color: var(--text-muted); font-size: var(--text-sm); margin: 0; }

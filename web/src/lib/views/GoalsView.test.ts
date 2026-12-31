@@ -94,6 +94,21 @@ describe("GoalsView", () => {
     await waitFor(() => expect(screen.getByText(/1 running task was stopped/)).toBeInTheDocument());
   });
 
+  it("runs a failed goal's unfinished steps again on the owner's word", async () => {
+    const failed = { ...GOAL, status: "failed", allowed_actions: ["retry", "archive"], reason: "", reason_text: "" };
+    const fetch = stubFetch({
+      "GET /api/goals": { goals: [failed], archived: [], active_profile: PROFILE },
+      "GET /api/goals/goal_1": failed,
+      "POST /api/goals/goal_1/retry": GOAL,
+    });
+    render(GoalsView);
+    await fireEvent.click(await screen.findByRole("button", { name: /Plan the trip/ }));
+    expect(await screen.findByText(/Finished steps are kept\. Raiker doesn't know/)).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Run unfinished steps again" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument());
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith("/retry"))).toHaveLength(1);
+  });
+
   it("opens a goal started from Chat with the form filled in and asks only for what is missing", async () => {
     requestGoalDraft({ title: "Plan my week", objective: "Plan my week with gym on Tuesdays", fromTitle: "Week planning", projectId: null });
     stubFetch({ "GET /api/goals": { goals: [], archived: [], active_profile: PROFILE } });

@@ -613,7 +613,7 @@
   }
   .kv dt {
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-3);
   }
   .kv dd {
@@ -650,7 +650,7 @@
   .machine-card { grid-column: 1 / -1; }
   .machine-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .machine-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: var(--space-4) var(--space-6); margin-top: var(--space-3); }
-  .machine-sub { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); margin: 0 0 0.5rem; }
+  .machine-sub { font-size: var(--text-xs); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); margin: 0 0 0.5rem; }
   .machine-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
   .machine-list li {
     display: grid;
@@ -670,7 +670,7 @@
   .machine-passing { margin-top: 0.4rem; }
   .machine-passing summary { cursor: pointer; font-size: var(--text-sm); color: var(--text-2); min-height: var(--control-compact); padding: 0.3rem 0; }
   .recovery details { border-top: 1px solid var(--border); padding: 0.4rem 0; }
-  .recovery summary { cursor: pointer; font-weight: 600; font-size: var(--text-sm); min-height: var(--control-compact); padding: 0.3rem 0; }
+  .recovery summary { cursor: pointer; font-weight: 500; font-size: var(--text-sm); min-height: var(--control-compact); padding: 0.3rem 0; }
   .recovery summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
   .recovery-terms { display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: 0.25rem 0.75rem; margin: 0.4rem 0 0; font-size: var(--text-sm); }
   .recovery-terms dt { color: var(--text-3); }

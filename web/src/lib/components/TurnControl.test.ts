@@ -12,7 +12,6 @@ import RunSendButton from "./RunSendButton.svelte";
 import FollowUpPills from "./FollowUpPills.svelte";
 import { CONTINUE_PROMPT, RunningTurn, elapsedLabel, steersRead } from "../runningTurn.svelte";
 import type { StreamEvent } from "../apiTypes";
-import type { ToolCallRow } from "../chatPresentation";
 import { stubFetch } from "../test-helpers";
 
 afterEach(() => {
@@ -135,11 +134,6 @@ describe("RunningTurn", () => {
 });
 
 describe("TurnControl", () => {
-  const steps: ToolCallRow[] = [
-    { actionId: "a1", toolName: "read_file", family: "file-read", label: "Read file", action: "notes.md", state: "success", reasons: [] },
-    { actionId: "a2", toolName: "web_search", family: "web", label: "Search the web", action: "", state: "running", reasons: [] },
-  ];
-
   it("says what the turn is doing to a screen reader only, since the conversation shows it", () => {
     const control = turnFor("sess_1");
     control.startedAt = Date.now() - 42_000;
@@ -154,18 +148,6 @@ describe("TurnControl", () => {
     expect(screen.getByRole("status")).toHaveClass("sr-only");
     expect(screen.getByRole("status")).toHaveTextContent("Working…");
     expect(screen.queryByRole("button", { name: /step/ })).toBeNull();
-  });
-
-  it("opens a step drawer that says each state in words", async () => {
-    render(TurnControl, { control: turnFor("sess_1"), steps });
-    const toggle = screen.getByRole("button", { name: /2 steps/ });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    const drawer = screen.getByRole("list", { name: "Steps in this turn" });
-    expect(drawer).toHaveTextContent("Read file · notes.md");
-    expect(drawer).toHaveTextContent("Done");
-    expect(drawer).toHaveTextContent("Running");
   });
 
   it("reports a requested stop and its failure", async () => {

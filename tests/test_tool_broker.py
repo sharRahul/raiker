@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -192,6 +193,33 @@ def test_create_document_generates_and_attaches_without_approval(
             "source": "generated",
         }
     ]
+
+
+def test_create_document_never_replaces_a_file_the_owner_made_or_changed(tmp_path: Path) -> None:
+    """It runs without asking, so it may only add a file or renew its own."""
+    broker = _broker(tmp_path)
+
+    def create(text: str) -> Any:
+        action = validate_tool_call(ToolCallProposal(
+            call_id="call_document", tool_name="create_document",
+            arguments={"path": "report.md", "text": text},
+        ))
+        return broker.execute(action, session_id=new_id("sess_"), turn_id=new_id("turn_"))[0]
+
+    report = tmp_path / "report.md"
+    report.write_text("mine", encoding="utf-8")
+    refused = create("theirs")
+    assert refused.status == "failed"
+    assert refused.error is not None and refused.error["type"] == "document_already_exists"
+    assert report.read_text(encoding="utf-8") == "mine"
+
+    report.unlink()
+    assert create("first").status == "success"
+    assert create("second").status == "success"
+    assert report.read_text(encoding="utf-8") == "second"
+    report.write_text("second, edited by the owner", encoding="utf-8")
+    assert create("third").status == "failed"
+    assert report.read_text(encoding="utf-8") == "second, edited by the owner"
 
 
 def test_run_command_returns_feedback_only_for_exact_active_session_grant(

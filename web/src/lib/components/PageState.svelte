@@ -67,14 +67,14 @@
     border-color: transparent;
     padding: var(--space-3) 0;
   }
-  .state.quiet strong { color: var(--text-2); font-weight: 600; }
+  .state.quiet strong { color: var(--text-2); font-weight: 500; }
   /* The skeleton form carries its own heading, so the border would be a second
      frame around a block that is already shaped like the content it replaces. */
   .state.skeletal {
     border-color: transparent;
     padding: var(--space-3) 0;
   }
-  .state.skeletal strong { color: var(--text-3); font-size: var(--text-sm); font-weight: 600; }
+  .state.skeletal strong { color: var(--text-3); font-size: var(--text-sm); font-weight: 500; }
   .skeleton-rows { margin-top: var(--space-3); }
   .dot {
     width: 0.55rem;

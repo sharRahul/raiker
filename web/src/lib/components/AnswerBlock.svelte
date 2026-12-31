@@ -186,19 +186,19 @@
     font: inherit;
     font-size: var(--text-xs);
     color: inherit;
-    background: none;
+    background: transparent;
     border: 1px solid transparent;
     border-radius: var(--r-sm);
     padding: 0.15rem 0.45rem;
     cursor: pointer;
-    min-height: 1.6rem;
+    min-height: var(--control-min-h);
   }
   .tool.icon { display: inline-flex; align-items: center; gap: 0.25rem; }
   .tool:disabled { opacity: 0.6; cursor: progress; }
   .tool:hover,
-  .segmented button:hover { border-color: var(--border); color: var(--text-1); }
-  .tool[aria-pressed="true"] { color: var(--text-1); border-color: var(--border); }
-  .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-sm); }
+  .segmented button:hover { background: var(--control-fill-hover); color: var(--text-1); }
+  .tool[aria-pressed="true"] { background: var(--accent-soft); color: var(--text-1); }
+  .segmented { display: inline-flex; border: 1px solid transparent; border-radius: var(--r-sm); }
   .segmented button { border-radius: 0; }
   .segmented button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
   .tool:focus-visible,

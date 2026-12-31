@@ -414,7 +414,7 @@
   }
   .scope strong { color: var(--text-1); }
   .link {
-    background: none; border: 0; padding: 0; font: inherit; font-weight: 650;
+    background: none; border: 0; padding: 0; font: inherit; font-weight: 500;
     color: var(--accent); cursor: pointer; text-decoration: underline;
   }
   .list-card {
@@ -436,7 +436,7 @@
   }
   .risk {
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 500;
     border-radius: var(--r-pill);
     padding: 0.05rem 0.5rem;
     border: 1px solid var(--neutral-border);

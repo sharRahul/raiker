@@ -83,6 +83,10 @@ const GUIDANCE: Record<string, Omit<ProviderErrorGuidance, "code">> = {
     message: "The provider accepted your key but will not run this model for Raiker.",
     fix: "Some models are offered only to apps on the provider's own list. Choose another model — your key is fine.",
   },
+  vault_keystore_unavailable: {
+    message: "This computer's key store did not let Raiker unlock your saved sign-ins.",
+    fix: "Restart Raiker and choose Allow when the computer asks. Nothing saved has been changed.",
+  },
   connector_vault_key_unset: {
     message: "There is no encryption key yet, so Raiker cannot encrypt the credential you just entered.",
     fix: "Open Settings → Security & Login, select Generate key, confirm your password and save. Then connect the provider again.",

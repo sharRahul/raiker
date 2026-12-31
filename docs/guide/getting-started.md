@@ -375,7 +375,8 @@ the model step, keeping every choice you already made.
 
 **Unlock Raiker** is the action on the lock screen, and the only one you need.
 Beneath it: **Create a User Account**, which adds another account to *this*
-Raiker, **Forgot password?**, and **Use or create another instance**.
+Raiker, **Forgot password?**, and **Use or create another instance**. The last one is not
+shown on a phone or tablet.
 
 That last one is a different thing from the first, and the screen now says so
 before you take it: a separate instance has its own workspace, its own models and

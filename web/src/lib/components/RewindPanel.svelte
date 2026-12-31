@@ -246,12 +246,12 @@
     align-items: center;
     gap: var(--space-2);
     margin: 0;
-    font-weight: 600;
+    font-weight: 500;
   }
   .part {
     margin: var(--space-3) 0 var(--space-1);
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
   }
   .restore-actions {
     display: flex;
@@ -270,7 +270,7 @@
     color: var(--text-2);
   }
   .impact strong {
-    font-size: var(--text-base);
+    font-size: var(--text-md);
     font-variant-numeric: tabular-nums;
   }
   .affected {
@@ -303,7 +303,7 @@
   .escalation {
     color: var(--danger);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .undo-facts h3 {
     margin: 0 0 0.3rem;
@@ -322,7 +322,7 @@
     align-items: center;
     gap: 0.5rem;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
   }
   .handoff {
     margin: 0;

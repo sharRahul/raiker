@@ -1785,16 +1785,16 @@ class RuntimeOrchestrator:
                     task_root = root.path
                 elif root.path is not None and not root.missing:
                     read_root = root.path
-        authority = self._task_tree_authority(envelope, owner, authority, task_root)
-        if read_root is not None and hasattr(authority, "read_root"):
-            authority.read_root = read_root
-        if (envelope.prompt.metadata.get("surface") == "build" and store is not None
-                and hasattr(authority, "repository_subpath")):
+        repository = None
+        if envelope.prompt.metadata.get("surface") == "build" and store is not None:
             from raiker.control.build_target import load_turn_target
 
             target = load_turn_target(store, owner_principal_id=owner, turn_id=envelope.turn_id)
             if target and target["repo_kind"] == "local" and target["state"] == "ready":
-                authority.repository_subpath = Path(target["folder"])
+                repository = Path(self.workspace_root) / str(target["folder"])
+        authority = self._task_tree_authority(envelope, owner, authority, task_root, repository)
+        if read_root is not None and hasattr(authority, "read_root"):
+            authority.read_root = read_root
         self.tool_broker.path_authority = authority
         engine = getattr(self.tool_broker, "policy_engine", None)
         if engine is not None:
@@ -1986,7 +1986,8 @@ class RuntimeOrchestrator:
             return []
 
     def _task_tree_authority(
-        self, envelope: PromptEnvelope, owner: str, authority: Any, task_root: Path | None
+        self, envelope: PromptEnvelope, owner: str, authority: Any, task_root: Path | None,
+        repository: Path | None = None,
     ) -> Any:
         """*authority* routed through this session's task copy.
 
@@ -2001,7 +2002,9 @@ class RuntimeOrchestrator:
             from raiker.execution.task_tree import TaskTree, wrap_authority
 
             registry = task_workspace_registry(self.workspace_root)
-            registry.bind(owner, envelope.session_id, task_root or self.workspace_root)
+            registry.bind(
+                owner, envelope.session_id, task_root or self.workspace_root, repository=repository
+            )
             tree = TaskTree(registry, owner, envelope.session_id)
         except Exception:  # noqa: BLE001 — no registry means no copy to route to
             return authority

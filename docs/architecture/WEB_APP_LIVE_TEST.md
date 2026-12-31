@@ -1,5 +1,41 @@
 # Web App Live Test — model backends
 
+## Result — 2026-12-31 packaged macOS journeys, composer, layout and streaming
+
+The packaged app on macOS with its own test workspace, and Safari on the iPhone 18 Pro simulator.
+`qwen3.5:9b-mlx` ran the journeys and streaming; `qwen3.5:4b` ran RT-MACJ-11. The screenshots were
+inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-MACJ-01 | T-01: set up a new workspace and ask a first question | A useful answer from a local model | Pass, first answer after 95 s |
+| RT-MACJ-02 | T-03: end the host in the middle of a goal's step, then open the app again | State is kept, nothing is sent, and the goal can finish | Pass after a fix. Before, the step could not be tried again. |
+| RT-MACJ-03 | T-04: correct one memory, forget another, and ask in a new chat | The new chat uses the corrected fact and not the forgotten one | Pass |
+| RT-MACJ-04 | T-08: read an issue, branch, fix, test, review, Apply and commit in a throwaway repository | One commit on its own branch; `main` and the remote unchanged | Partial: passed up to the commit. The push and pull request were not run. |
+| RT-MACJ-05 | Send in Chat, Build and Tasks | The composer returns to one line | Pass after a fix |
+| RT-MACJ-06 | Open another chat while an answer started from Home runs | No question; both answers finish | Pass after a fix. Before, it asked you to wait or stop it. |
+| RT-MACJ-07 | Watch a heading, table, steps and code stream | No raw marks, and the view stays at the end | Pass after a fix: 1,943 samples, none with raw marks |
+| RT-MACJ-08 | Room under the composer on Mac, iPad and iPhone sizes | 16 px | Pass after a fix. Before, 40 px. |
+| RT-MACJ-09 | Text weight on 27 pages | Semi-bold only on titles and the main action | Pass after a fix |
+| RT-MACJ-10 | Resize the real window to 820, 1000, 1280 and 1700 px wide on seven pages | Each page refits, with nothing cut off and no gap | Pass |
+| RT-MACJ-11 | A four-step plan in Chat | The plan sits just above the composer while the answer runs and after it | Pass. The 4B model answered all four parts but ticked none of them. |
+| RT-MACJ-12 | iPhone: sign in, send, stream, and open a Build conversation | A round Stop, a header on two lines, and a document card that fits | Pass after two fixes |
+| RT-MACJ-13 | Text size in Chat and Build | 14.4 px for answers, messages and the composer | Pass after a fix. Before, 16 px. |
+| RT-MACJ-14 | Every dropdown on 33 pages | One shape: one height (32 px since RT-MACJ-25), 8 px corners, no border, the same arrow | Pass after a fix |
+| RT-MACJ-15 | Reopen a chat with an unfinished plan | The plan is above the composer again | Pass after a fix |
+| RT-MACJ-16 | Hosted assistant subscription with the PATH an app opened from the Dock gets | Signed in, models listed, one reply | Pass after a fix. The first reply was refused because the usage limit was reached; one came back after it reset. |
+| RT-MACJ-17 | Memory map with 30 records, 1280 and 402 px | No names until one is hovered, focused or tapped | Pass after a fix |
+| RT-MACJ-18 | Refuse the Keychain request | macOS is not asked again until Raiker restarts | Pass in unit tests only; the pop-up itself was not repeated |
+| RT-MACJ-19 | Sign in, then open Models and Diagnostics, with a saved sign-in that cannot be unlocked | Both open; that provider reads as not connected | Pass after a fix |
+| RT-MACJ-20 | Memory map with a relationship recorded twice | Lines are drawn, the records spread out and the count is right | Pass after a fix |
+| RT-MACJ-21 | Sign-in page on iPhone and iPad | New raven with no background; no "another instance" option | Pass after a fix |
+| RT-MACJ-22 | Memory map controls at 1280, 820 and 402 px | One bar in the bottom right corner with refresh, Fit and zoom | Pass after a fix |
+| RT-MACJ-23 | Home on the Mac, iPad and iPhone | Same card, heading, row and spacing in every section | Pass after a fix |
+| RT-MACJ-24 | Build's Terminal with no command, and with nine | It fills its tab; the status, command list, output and folded details do not overlap | Pass after a fix on the Mac, and at 402 px wide; not opened on an iPhone |
+| RT-MACJ-25 | Buttons and dropdowns on 40 pages, 1280 px wide | 32 px high with no border; 44 px on iPhone and iPad | Pass after a fix. The composer's own controls, STOP and choice cards differ on purpose |
+
+Not run: sending in Design, a signed app, and a real iPhone or iPad.
+
 ## Result — 2026-12-31 the Raiker Raven on every surface
 
 Chrome on the Mac, Safari on iPhone 18 Pro and iPad Pro 11-inch simulators, and the desktop shell on

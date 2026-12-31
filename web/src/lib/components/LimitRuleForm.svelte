@@ -112,8 +112,8 @@
         </select>
       </label>
     </div>
-    <label class="check"><input type="checkbox" bind:checked={form.sensitiveAsks} /> Sensitive content still asks</label>
-    <label class="check"><input type="checkbox" checked={!form.attachments} onchange={(event) => form && (form.attachments = !event.currentTarget.checked)} /> Attachments still ask</label>
+    <label class="check"><input class="switch-input" type="checkbox" bind:checked={form.sensitiveAsks} /> Sensitive content still asks</label>
+    <label class="check"><input class="switch-input" type="checkbox" checked={!form.attachments} onchange={(event) => form && (form.attachments = !event.currentTarget.checked)} /> Attachments still ask</label>
     {#if problem}<p class="note" role="alert">{problem}</p>{/if}
     <div class="actions">
       <button type="button" class="btn btn-sm" onclick={oncancel} disabled={busy}>Back</button>
@@ -125,9 +125,9 @@
 <style>
   .limit-rule { display: grid; gap: 0.55rem; padding-top: 0.2rem; }
   fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; align-items: center; }
-  legend { font-size: var(--text-sm); font-weight: 600; color: var(--text-1); margin-bottom: 0.25rem; }
+  legend { font-size: var(--text-sm); font-weight: 500; color: var(--text-1); margin-bottom: 0.25rem; }
   .choice, .check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--text-sm); color: var(--text-1); }
-  .field { display: grid; gap: 0.25rem; font-size: var(--text-sm); font-weight: 600; color: var(--text-1); }
+  .field { display: grid; gap: 0.25rem; font-size: var(--text-sm); font-weight: 500; color: var(--text-1); }
   .row { display: flex; flex-wrap: wrap; gap: 0.8rem; }
   .small { min-width: 9rem; }
   .inline { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 400; }

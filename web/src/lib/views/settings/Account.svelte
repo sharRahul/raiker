@@ -285,7 +285,7 @@
     gap:.3rem;
     max-width:34rem;
     margin-top:var(--space-5);
-    font-weight:650;
+    font-weight:500;
   }
   label small { color:var(--text-2); font-weight:400; }
   .settings-input { width:100%; min-height:44px; padding:0 .8rem; border:1px solid var(--border-strong); border-radius:var(--r-md); background:var(--surface); color:var(--text-1); font:inherit; box-sizing:border-box; }

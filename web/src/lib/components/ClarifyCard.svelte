@@ -269,12 +269,12 @@
 <style>
   .clarify{margin-top:var(--space-3);padding:var(--approval-pad);border:1px solid var(--approval-edge);border-radius:var(--approval-radius);background:var(--approval-bg);display:grid;gap:var(--space-3);width:680px;max-width:100%;box-sizing:border-box}
   header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);font-size:var(--text-xs)}
-  .status{font-weight:650;color:var(--text-3)}
+  .status{font-weight:500;color:var(--text-3)}
   .status.waiting{color:var(--approval-attention)}
   .count,.header{font-size:var(--text-xs);color:var(--text-3);margin:0}
   .steps{display:flex;gap:var(--space-1);overflow-x:auto;scrollbar-width:none}
   .step{display:inline-flex;gap:.3rem;align-items:center;padding:.3rem .65rem;min-height:2rem;border:1px solid transparent;border-radius:var(--r-sm);background:none;color:var(--text-2);font:inherit;font-size:var(--text-xs);white-space:nowrap;cursor:pointer}
-  .step[aria-current]{border-color:var(--border);background:var(--sunken);color:var(--text-1);font-weight:600}
+  .step[aria-current]{border-color:var(--border);background:var(--sunken);color:var(--text-1);font-weight:500}
   .question{margin:0;font-weight:600;color:var(--text-1);overflow-wrap:anywhere}
   .preview{margin:var(--space-2) 0 0;padding:var(--space-2);max-height:14rem;overflow:auto;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--sunken);font-family:var(--font-mono);font-size:var(--text-xs);white-space:pre-wrap;color:var(--text-1)}
   .own{display:flex;align-items:center;gap:var(--space-3);margin-top:calc(var(--space-1) - var(--space-3));padding:0 .65rem;min-height:2.5rem;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface)}

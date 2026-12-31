@@ -92,7 +92,7 @@
 
 <style>
   .board { border-radius: var(--r-lg); }
-  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+  .card-head { display: flex; align-items: center; min-height: 2rem; justify-content: space-between; gap: var(--space-3); }
   .card-head h3 { margin: 0; }
   .card-head a { font-size: var(--text-sm); }
   ul { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
@@ -104,10 +104,11 @@
     align-items: center;
     gap: var(--space-2) var(--space-3);
     border-top: 1px solid var(--border);
-    padding: var(--row-y) 0;
+    padding: var(--space-3) 0;
   }
+  li:last-child { padding-bottom: 0; }
   .row-main { display: grid; gap: var(--space-1); min-width: 0; }
-  .row-title { color: var(--text-1); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+  .row-title { color: var(--text-1); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
   .row-title:hover { text-decoration: underline; }
   .row-main span { color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
   .row-meta { grid-column: 1; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-2); color: var(--text-3); font-size: var(--text-xs); }

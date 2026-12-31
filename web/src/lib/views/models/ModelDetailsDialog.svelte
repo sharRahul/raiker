@@ -330,7 +330,7 @@
   .details-grid dt {
     color: var(--text-3);
     font-size: var(--text-xs);
-    font-weight: 700;
+    font-weight: 500;
   }
   .details-grid dd {
     color: var(--text-2);

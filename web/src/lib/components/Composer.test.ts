@@ -92,14 +92,27 @@ describe("resting and open", () => {
     expect(form()).not.toHaveClass("resting");
   });
 
-  it("stays open for work in progress and rests when a turn ends", async () => {
+  it("stays open for work in progress, and rests while a turn runs and when it ends", async () => {
     const { rerender } = render(ComposerFixture, { keepOpen: true });
     expect(form()).not.toHaveClass("resting");
     screen.getByLabelText("Prompt").focus();
     await rerender({ keepOpen: false, turnActive: true });
-    expect(form()).not.toHaveClass("resting");
+    expect(form()).toHaveClass("resting", "working");
     await rerender({ keepOpen: false, turnActive: false });
     expect(form()).toHaveClass("resting");
+  });
+
+  it("rests once the message is sent, but not when the owner clears the box", async () => {
+    const { rerender } = render(ComposerFixture);
+    const prompt = screen.getByLabelText("Prompt");
+    await press(prompt);
+    await fireEvent.input(prompt, { target: { value: "Fix it" } });
+    await fireEvent.input(prompt, { target: { value: "" } });
+    expect(form()).not.toHaveClass("resting");
+    await fireEvent.input(prompt, { target: { value: "Fix it" } });
+    await rerender({ value: "" });
+    expect(form()).toHaveClass("resting");
+    expect(document.activeElement).toBe(prompt);
   });
 
   it("does not fold up on someone who clicked in while the answer was written", async () => {

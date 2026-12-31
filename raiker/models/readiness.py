@@ -555,6 +555,13 @@ def classify_provider_failure(
         return _workspace_failure(label, error)
     if isinstance(error, ProviderQuotaExhaustedError):
         return _quota_failure(label)
+    if isinstance(error, ProviderRateLimitError) and str(error) == "provider_subscription_limit_reached":
+        return ReadinessFailure(
+            ModelReadinessState.UNREACHABLE,
+            "provider_subscription_limit_reached",
+            f"{label} has reached its usage limit.",
+            "It resets by itself. Until then, choose another model.",
+        )
     retry_after = getattr(error, "retry_after_seconds", None)
     if isinstance(error, ProviderRateLimitError) and isinstance(retry_after, int | float) and retry_after > 0:
         # MD-5 — the provider said when; the owner is told, and Raiker does

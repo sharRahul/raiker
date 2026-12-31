@@ -618,7 +618,7 @@ asks*; it never turns a permission on.
 
 | Posture | What it sets |
 |---|---|
-| **Ask first** | Every permission to **Ask me**. |
+| **Ask first** | Every permission to **Ask me**. Creating a document you asked for in a chat does not ask: it adds a new file, attaches it to the chat, and never replaces a file you made or changed. |
 | **Work in the sandbox** | File writes, patches, checkpoint restore, shell commands, processes and task management to **Allow**. Only local task drafts qualify as internal preparation; scheduling or starting them is excluded. Everything else, including git push, memory, messages and anything that leaves this machine, to **Ask me**. Offered only after the command sandbox's probe measures every mandatory observation enforced; installation alone is insufficient. |
 | **Read-only** | Anything that changes files, memory or git, runs a program, sends a message, installs a plugin, generates an image or exports telemetry to **Never**; everything else to **Ask me**. |
 

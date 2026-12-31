@@ -127,7 +127,7 @@
      wider than the window and pushed Send out of reach. */
   .row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-3)}
   .send-to{display:flex;align-items:center;white-space:nowrap;min-width:0;gap:var(--space-2);font-size:var(--text-xs);color:var(--text-3)}
-  .send-to select{max-width:min(16rem,100%);min-width:0;font:inherit;font-size:var(--text-sm);color:var(--text-1);background:var(--sunken);border:1px solid var(--border);border-radius:var(--r-sm);padding:.15rem .4rem}
+  .send-to select { max-width:min(16rem,100%); min-width:0; }
   .hint{margin-left:auto;font-size:var(--text-xs);color:var(--text-3)}
   /* The same pill every composer has. */
   .row :global(.send){min-width:0;height:2.25rem;padding:0 .95rem;border-radius:var(--r-pill);gap:.35rem;-webkit-app-region:no-drag}

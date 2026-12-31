@@ -145,7 +145,7 @@
 
   {#if takesKey && profile.environment_credential_env}
     <label class="check">
-      <input type="checkbox" bind:checked={useEnvironment} />
+      <input class="switch-input" type="checkbox" bind:checked={useEnvironment} />
       <span>
         Use the key from <code>{profile.environment_credential_env}</code>
         <small>(already set where Raiker runs; it stays there)</small>
@@ -165,7 +165,7 @@
         </label>
         <!-- BUG-349 (D3) — a cloud metadata address is refused whatever this says. -->
         <label class="check">
-          <input type="checkbox" bind:checked={allowLinkLocal} data-testid="allow-link-local" />
+          <input class="switch-input" type="checkbox" bind:checked={allowLinkLocal} data-testid="allow-link-local" />
           <span>
             Allow a link-local address
             <small>(169.254.x.x or fe80::, only for a server you own on a direct cable)</small>
@@ -245,7 +245,7 @@
   .connect, .advanced { display: grid; gap: var(--space-3); }
   p { margin: 0; }
   .field { display: grid; gap: 0.3rem; }
-  .field-label { font-size: var(--text-sm); font-weight: 600; }
+  .field-label { font-size: var(--text-sm); font-weight: 500; }
   .field-label small, .field > small, .check small { color: var(--text-3); font-size: var(--text-xs); font-weight: 400; }
   .key-label { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
   .key-label a { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 24px; font-size: var(--text-sm); }
@@ -264,6 +264,6 @@
   .actions { display: flex; gap: var(--space-2); }
   .error { color: var(--danger); font-size: var(--text-sm); }
   .signin-guidance { display: grid; gap: 0.3rem; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); font-size: var(--text-sm); }
-  .message { font-weight: 600; }
+  .message { font-weight: 500; }
   .code { color: var(--text-3); font-size: var(--text-xs); }
 </style>

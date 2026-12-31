@@ -356,10 +356,10 @@
   .source-pair { display: grid; grid-template-columns: 1fr 1fr; }
   .source { padding: var(--space-3); min-width: 0; }
   .source + .source { border-left: 1px solid var(--border); background: color-mix(in srgb, var(--sunken) 55%, transparent); }
-  .source-label { margin: 0 0 .45rem; color: var(--text-3); font-size: var(--text-2xs); font-weight: 750; }
+  .source-label { margin: 0 0 .45rem; color: var(--text-3); font-size: var(--text-2xs); font-weight: 500; }
   .source > strong { font-size: var(--text-xl); letter-spacing: -.02em; }
   .source > p:not(.source-label) { margin: .25rem 0 0; color: var(--text-2); font-size: var(--text-sm); }
-  .cost { color: var(--text-1) !important; font-weight: 650; }
+  .cost { color: var(--text-1) !important; font-weight: 500; }
   .quiet { line-height: 1.45; }
   .native-metric { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: .2rem .4rem; margin: 0 0 .45rem; }
   .native-metric small { grid-column: 1 / -1; color: var(--text-3); text-transform: capitalize; }

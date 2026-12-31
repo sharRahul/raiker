@@ -233,7 +233,7 @@
     <fieldset class="tools">
       <legend>Tools</legend>
       <label class="check">
-        <input type="checkbox" bind:checked={limitTools} />
+        <input class="switch-input" type="checkbox" bind:checked={limitTools} />
         Only some tools
       </label>
       {#if limitTools}
@@ -283,12 +283,12 @@
     border-top: 1px solid var(--border);
   }
   .persona-row:first-child { border-top: none; }
-  .persona-name { display: flex; align-items: center; gap: var(--space-2); font-weight: 650; font-size: var(--text-sm); overflow-wrap: anywhere; }
+  .persona-name { display: flex; align-items: center; gap: var(--space-2); font-weight: 500; font-size: var(--text-sm); overflow-wrap: anywhere; }
   .persona-detail { display: grid; gap: 0.1rem; color: var(--text-2); font-size: var(--text-sm); min-width: 0; }
   .persona-detail > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .persona-tools { color: var(--text-3); font-size: var(--text-xs); }
   .actions { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
-  label { display: grid; gap: 0.3rem; margin-top: var(--space-4); font-weight: 650; }
+  label { display: grid; gap: 0.3rem; margin-top: var(--space-4); font-weight: 500; }
   label:first-child { margin-top: 0; }
   label small, .tools small { color: var(--text-2); font-weight: 400; font-size: var(--text-xs); }
   .optional { color: var(--text-3); font-weight: 400; }
@@ -300,7 +300,7 @@
   .settings-input.instructions { padding: 0.6rem 0.8rem; min-height: 8rem; resize: vertical; line-height: 1.5; }
   .settings-input:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
   .tools { border: 0; padding: 0; margin: var(--space-4) 0 0; display: grid; gap: var(--space-2); }
-  .tools legend { font-weight: 650; padding: 0; margin-bottom: var(--space-1); }
+  .tools legend { font-weight: 500; padding: 0; margin-bottom: var(--space-1); }
   .check { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 400; }
   .colors { display: flex; flex-wrap: wrap; gap: var(--space-3); }
   .families { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-2); padding-left: var(--space-5); }

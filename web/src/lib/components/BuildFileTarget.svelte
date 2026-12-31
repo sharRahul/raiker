@@ -1,10 +1,11 @@
 <!--
-  Above Build's composer: which file the request means and where edits go.
+  In Build's composer: a warning when the file a request names is ambiguous.
 
   The conversation's project and the selected repository can be different
-  folders that each hold a README.md. This states the folder that would receive
-  edits and, once the draft names a file, that file's resolved path, as the
-  server resolves it. It is a statement: the turn's own path rules still decide.
+  folders that each hold a README.md. When the draft names such a file, this
+  says which one the turn means, as the server resolves it. Otherwise it shows
+  nothing: the header already names the repository. It is a statement: the
+  turn's own path rules still decide.
 -->
 <script lang="ts">
   import { api } from "../api";
@@ -15,7 +16,6 @@
     draft,
     openPath = null,
     folder,
-    project = null,
     projectId = null,
     revision = 0,
   }: {
@@ -23,7 +23,6 @@
     /** The file open in the side pane, used when the draft names none. */
     openPath?: string | null;
     folder: string;
-    project?: string | null;
     projectId?: string | null;
     revision?: number;
   } = $props();
@@ -51,26 +50,19 @@
   const place = $derived(folder === "." ? "the workspace folder" : folder);
 </script>
 
-<div class="file-target" data-testid="build-file-target">
-  <p>
-    <span>Edits go to <code>{place}</code></span>
-    {#if project}<span>Conversation in {project}</span>{/if}
-    {#if target?.path}
-      <span>{target.exists ? "File" : "No file yet at"} <code>{target.path}</code></span>
-    {/if}
-  </p>
-  {#if target?.path && target.others.length > 0}
+{#if target?.path && target.others.length > 0}
+  <div class="file-target" data-testid="build-file-target">
     <p class="mismatch" role="status">
+      {target.exists ? "This turn means" : "No file yet at"} <code>{target.path}</code>.
       {target.exists ? "Another file has this name" : "The file with this name is elsewhere"}:
       {#each target.others as other (other.path)}<code>{other.path}</code> ({other.where === "project" ? "the project's folder" : "the workspace folder"}). {/each}
-      This turn works in <code>{place}</code>.
+      Edits go to <code>{place}</code>.
     </p>
-  {/if}
-</div>
+  </div>
+{/if}
 
 <style>
-  .file-target { font-size: var(--text-xs); color: var(--text-3); display: grid; gap: var(--space-1); }
-  p { margin: 0; display: flex; flex-wrap: wrap; gap: 0.2rem var(--space-3); }
+  .file-target { font-size: var(--text-xs); }
   code { overflow-wrap: anywhere; color: var(--text-2); }
-  .mismatch { display: block; color: var(--text-1); padding: var(--space-2); border: 1px solid var(--warn-border); border-radius: var(--r-sm); background: var(--warn-soft); }
+  .mismatch { margin: 0; color: var(--text-1); padding: var(--space-2); border: 1px solid var(--warn-border); border-radius: var(--r-sm); background: var(--warn-soft); }
 </style>

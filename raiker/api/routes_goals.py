@@ -247,7 +247,7 @@ async def _act(request: Request, goal_id: str, action: str, base_revision: int) 
         getattr(coordinator, action)(owner, goal_id, base_revision)
     except GoalError as exc:
         raise _goal_refusal(exc) from None
-    if action in {"start", "resume"}:
+    if action in {"start", "resume", "retry"}:
         wakeup = getattr(request.app.state, "scheduler_wakeup", None)
         if wakeup is not None:
             wakeup.request()
@@ -279,6 +279,13 @@ async def pause_goal(goal_id: str, body: GoalActionRequest, request: Request) ->
 async def resume_goal(goal_id: str, body: GoalActionRequest, request: Request) -> dict[str, Any]:
     """Continue only after owner, profile, model chain and budget are rechecked."""
     answer = await _act(request, goal_id, "resume", body.base_revision)
+    return serialize_dto(answer)
+
+
+@router.post("/api/goals/{goal_id}/retry")
+async def retry_goal(goal_id: str, body: GoalActionRequest, request: Request) -> dict[str, Any]:
+    """The owner asks for the steps that did not finish again; finished steps are kept."""
+    answer = await _act(request, goal_id, "retry", body.base_revision)
     return serialize_dto(answer)
 
 

@@ -334,15 +334,16 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   .head-row > .head-actions { flex:none; }
   .head-actions { display:flex; align-items:center; gap:var(--space-3); }
   .views { display:flex; gap:.3rem; }
-  .chip { padding:.25rem .7rem; border:1px solid var(--border); border-radius:var(--r-pill); background:var(--surface); color:var(--text-2); font-size:var(--text-sm); cursor:pointer; }
-  .chip.on { background:var(--accent-soft); border-color:var(--accent-border); color:var(--text-1); }
+  .chip { padding:.25rem .7rem; border:1px solid transparent; border-radius:var(--r-pill); background:var(--control-fill); color:var(--text-2); font-size:var(--text-sm); cursor:pointer; }
+  .chip:not(.on):hover { background:var(--control-fill-hover); }
+  .chip.on { background:var(--accent-soft); color:var(--text-1); }
 
   /* REM-LIVE — the list. */
   .list-h { margin:0 0 var(--space-3); font-size:var(--text-base); }
   .work-table { width:100%; }
   /* A name with no spaces breaks instead of widening the table. */
   .work-table .what { overflow-wrap:anywhere; }
-  .row-title { display:block; font-weight:650; }
+  .row-title { display:block; font-weight:500; }
   .row-detail { display:block; color:var(--text-2); font-size:var(--text-xs); }
   .truth-note { display:flex; align-items:center; gap:6px; margin:var(--space-2) 0 0; color:var(--text-2); font-size:var(--text-sm); }
 
@@ -391,7 +392,7 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
   .desk[data-mood="working"] .arm.right { animation:arm-type 0.5s ease-in-out infinite; transform-origin:top center; }
   .desk[data-mood="queued"] .arm.right { animation:arm-tap 1.4s ease-in-out infinite; transform-origin:top center; }
 
-  .zzz { position:absolute; top:-6px; left:18px; color:var(--text-3); font-size:var(--text-2xs); font-weight:700; opacity:0; animation:zzz 3.6s ease-in-out infinite; }
+  .zzz { position:absolute; top:-6px; left:18px; color:var(--text-3); font-size:var(--text-2xs); font-weight:500; opacity:0; animation:zzz 3.6s ease-in-out infinite; }
   .z2 { left:26px; animation-delay:1.2s; } .z3 { left:34px; font-size:var(--text-md); animation-delay:2.4s; }
   .sweat { position:absolute; top:2px; right:4px; width:5px; height:7px; background:var(--scene-sweat); border-radius:50% 50% 50% 50% / 60% 60% 40% 40%; animation:sweat 1.8s ease-in infinite; opacity:0; }
   .motion-lines { position:absolute; top:14px; right:-4px; display:flex; flex-direction:column; gap:3px; }

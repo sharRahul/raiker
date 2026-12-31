@@ -190,7 +190,7 @@
     color: var(--text-2);
     font: inherit;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
     padding: 0.38rem 0.85rem;
     cursor: pointer;
     transition: background 120ms var(--ease), color 120ms var(--ease);

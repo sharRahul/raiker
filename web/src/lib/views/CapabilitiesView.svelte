@@ -1221,7 +1221,7 @@
     color: var(--text-2);
     font: inherit;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
     cursor: pointer;
   }
@@ -1244,7 +1244,7 @@
   .category-review {
     color: var(--warn-text);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .rail-divider {
     height: 1px;
@@ -1324,7 +1324,7 @@
   .goal-unknown :global(svg),.goal-automatic :global(svg) { color:var(--warn,var(--text-3)); }
   .goal-sentence { flex:1; min-width:0; color:var(--text-1); font-size:var(--text-sm); }
   .goal-never .goal-sentence { color:var(--text-2); }
-  .permission-summary > summary { cursor: pointer; font-weight: 600; }
+  .permission-summary > summary { cursor: pointer; font-weight: 500; }
   .permission-summary > section { margin-top: var(--space-3); }
   .posture {
     display: grid;
@@ -1333,11 +1333,11 @@
   .posture-line {
     margin: 0;
     color: var(--text-1);
-    font-size: var(--text-base);
+    font-size: var(--text-md);
   }
   .chip-count {
     font-variant-numeric: tabular-nums;
-    font-weight: 700;
+    font-weight: 500;
     margin-right: 0.3rem;
   }
   .approval-mode-panel {
@@ -1388,7 +1388,7 @@
     flex-wrap: wrap;
   }
   .cap-label {
-    font-weight: 600;
+    font-weight: 500;
   }
   .family-summary {
     margin: 0 0 var(--space-3);
@@ -1415,7 +1415,7 @@
   .posture-option.active { border-color: var(--text-2); }
   .posture-option:has(input:disabled) { cursor: not-allowed; opacity: 0.7; }
   .posture-option input { grid-row: span 2; align-self: start; margin-top: 0.2rem; }
-  .posture-name { font-weight: 600; font-size: var(--text-sm); }
+  .posture-name { font-weight: 500; font-size: var(--text-sm); }
   .posture-summary { color: var(--text-2); font-size: var(--text-xs); }
   .posture-list { font-size: var(--text-xs); color: var(--text-2); margin-top: 0.3rem; }
   .posture-list summary { cursor: pointer; }
@@ -1531,7 +1531,7 @@
     margin-bottom: var(--space-3);
   }
   .bulk-count {
-    font-weight: 700;
+    font-weight: 500;
     color: var(--accent);
     font-size: var(--text-sm);
   }
@@ -1586,7 +1586,7 @@
     align-items: center;
     gap: 0.4rem;
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-3);
     cursor: pointer;
   }
@@ -1598,7 +1598,7 @@
     cursor: pointer;
     color: var(--text-2);
     font-size: var(--text-md);
-    font-weight: 650;
+    font-weight: 500;
   }
   .not-decided-lead {
     margin: var(--space-3) 0 0;
@@ -1634,7 +1634,7 @@
   }
   .cap-reality {
     font-size: var(--text-2xs);
-    font-weight: 700;
+    font-weight: 500;
     color: var(--text-3);
     border: 1px solid var(--border);
     border-radius: var(--r-sm);

@@ -388,15 +388,15 @@
   /* A segmented control, not two links: the pair reads as one choice
      with a current value. Sentence case and no tracking (the uppercase rule). */
   .modes{display:flex;gap:2px;padding:2px;margin-left:var(--space-3);border:1px solid var(--border);border-radius:var(--r-pill);background:var(--sunken)}
-  .modes .mode{display:inline-flex;align-items:center;gap:.3rem;padding:.24rem .7rem;border-radius:var(--r-pill);font-size:var(--text-sm);font-weight:600;color:var(--text-2);text-decoration:none;white-space:nowrap;transition:background var(--motion-fast) var(--ease),color var(--motion-fast) var(--ease)}
+  .modes .mode{display:inline-flex;align-items:center;gap:.3rem;padding:.24rem .7rem;border-radius:var(--r-pill);font-size:var(--text-sm);font-weight:500;color:var(--text-2);text-decoration:none;white-space:nowrap;transition:background var(--motion-fast) var(--ease),color var(--motion-fast) var(--ease)}
   .modes .mode:hover{color:var(--text-1);text-decoration:none}
   .modes .mode.active{background:var(--raised);color:var(--text-1);box-shadow:var(--shadow-1)}
   /* The sidebar being open is the usual state, not a pressed button. */
   .topbar .navigation-toggle[aria-expanded="true"]:not(:hover){background:transparent}
   /* 2026-12-30 — one square for every icon in the bar, close enough to read as
      one group. The words are the names and the tooltips. */
-  .topbar :global(.btn.icon-only){width:2.25rem;height:2.25rem;padding:0;border-radius:var(--r-md);color:var(--text-2)}
-  .topbar :global(.btn.icon-only:hover),.topbar :global(.btn.icon-only[aria-expanded="true"]:not(.navigation-toggle)){color:var(--text-1);background:var(--sunken)}
+  .topbar :global(.btn.icon-only){width:var(--control-min-h);height:var(--control-min-h);padding:0;border-radius:var(--r-md);color:var(--text-2)}
+  .topbar :global(.btn.icon-only:hover),.topbar :global(.btn.icon-only[aria-expanded="true"]:not(.navigation-toggle)){color:var(--text-1);background:var(--control-fill-hover)}
   /* The resting state is neutral. Colour arrives only when something
      is actually waiting on the owner, which is what makes it mean anything. */
   /* Colour because something is actually wrong, and words beside it so the
@@ -446,7 +446,6 @@
     .runtime-cluster { gap: 0; margin-right: .25rem; }
     /* Four controls, so each is a full thumb wide. */
     .navigation-reveal-zone { width: 44px; height: 44px; }
-    .topbar :global(.btn.icon-only) { width: 2.75rem; height: 2.75rem; }
     .unread-count { top: 2px; right: 2px; }
   }
   /* The narrowest phones: each icon gives 4px of width, not height, so the

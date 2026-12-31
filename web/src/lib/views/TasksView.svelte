@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { oneLine } from "../designReferences";
   import { liveFeed, watchTopic } from "../liveTopics.svelte";
   import { flashOnChange } from "../flashOnChange";
   import { announceNoticeSubjectViewed } from "../noticeDestination";
@@ -350,7 +351,7 @@
   // "failed" is never the whole story the owner gets.
   function outcome(task: TaskView): string | null {
     if (["queued", "running", "continuing", "paused"].includes(task.status)) return null;
-    return task.summary?.trim() || "No reason was recorded for this outcome.";
+    return oneLine(task.summary ?? "") || "No reason was recorded for this outcome.";
   }
 
   function flatten(
@@ -1484,11 +1485,11 @@
   /* UX-TASK-03 — Schedule and Organisation are two groups, each a grid of its
      own short fields, so four of them do not become four full-width rows. */
   .detail-group{display:grid;gap:var(--space-3);grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));margin:0;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--r-sm);min-width:0}
-  .detail-group legend{padding:0 .35rem;color:var(--text-3);font-size:var(--text-xs);font-weight:650;}
+  .detail-group legend{padding:0 .35rem;color:var(--text-3);font-size:var(--text-xs);font-weight:500;}
   /* Starts at the top: labels in one row share its height, and a shorter one must
      not spread its box to fill it. */
   .task-details label{align-content:start;color:var(--text-2);display:grid;font-size:var(--text-sm);gap:.35rem}
-  .task-details label :is(.input,.select){width:100%;height:2.5rem;min-height:0;box-sizing:border-box}
+  .task-details label :is(.input,.select) { width:100%; }
   .parent-toggle,.method{align-self:end;justify-self:start}
   .preview-empty{grid-column:1/-1;margin:0;color:var(--warn,var(--text-2));font-size:var(--text-sm)}
   .zone{color:var(--text-3);font-size:var(--text-xs)}
@@ -1517,9 +1518,10 @@
   .templates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:var(--space-2);width:min(100%,34rem);margin:var(--space-5) auto 0}
   /* One column for the list and the composer under it, as in Chat and on Home.
      The board keeps the page's width for its columns. */
-  .tasks:not(.board) > :global(:not(header, .task-dock, .templates)){width:min(100%,47.5rem);margin-inline:auto}
-  .template{display:flex;text-align:left;align-items:center;gap:.4rem;min-height:2.25rem;padding:0 .85rem;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text-1);font-size:var(--text-sm);font-weight:400;cursor:pointer}
-  .template:hover{border-color:var(--accent-border);background:var(--accent-soft)}
+  .tasks:not(.board) > :global(:not(header, .task-dock, .templates)){width:100%}
+  .template{display:flex;text-align:left;align-items:center;gap:.4rem;padding:var(--space-2) var(--space-3);border:1px solid transparent;border-radius:var(--r-md);background:var(--control-fill);color:var(--text-1);font-size:var(--text-sm);font-weight:400;cursor:pointer}
+  .template :global(svg){flex:none}
+  .template:hover{background:var(--control-fill-hover)}
   .template:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
   .project-choice{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;margin:0 0 var(--space-2)}
   .project-choice label{color:var(--text-2);font-size:var(--text-sm)}

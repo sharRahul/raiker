@@ -305,7 +305,7 @@
     gap: 0.4rem;
     font: inherit;
     font-size: var(--text-sm);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     color: var(--text-2);
     background: transparent;

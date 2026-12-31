@@ -179,7 +179,7 @@
 
   <label class="toggle">
     <input
-      type="checkbox"
+      class="switch-input" type="checkbox"
       checked={inApp}
       onchange={(e) => save({ "notification.in_app": e.currentTarget.checked })}
     />
@@ -190,7 +190,7 @@
   </p>
 
   <label class="toggle">
-    <input type="checkbox" checked={desktop} onchange={(e) => toggleDesktop(e.currentTarget.checked)} />
+    <input class="switch-input" type="checkbox" checked={desktop} onchange={(e) => toggleDesktop(e.currentTarget.checked)} />
     Alert me outside Raiker
   </label>
   <p use:explain class="sub detail">
@@ -209,7 +209,7 @@
   </p>
   <label class="toggle">
     <input
-      type="checkbox"
+      class="switch-input" type="checkbox"
       checked={quietOn}
       onchange={(e) => save({ [`${QUIET}enabled`]: e.currentTarget.checked })}
     />
@@ -255,7 +255,7 @@
     </p>
     <label class="toggle">
       <input
-        type="checkbox"
+        class="switch-input" type="checkbox"
         checked={criticalInApp}
         onchange={(e) => save({ [`${QUIET}critical_in_app`]: e.currentTarget.checked })}
       />
@@ -263,7 +263,7 @@
     </label>
     <label class="toggle">
       <input
-        type="checkbox"
+        class="switch-input" type="checkbox"
         checked={criticalDesktop}
         onchange={(e) => save({ [`${QUIET}critical_desktop`]: e.currentTarget.checked })}
       />
@@ -284,7 +284,7 @@
     {#each categories as item (item.category)}
       <label class="toggle">
         <input
-          type="checkbox"
+          class="switch-input" type="checkbox"
           checked={item.on}
           onchange={(e) => save({ [`notification.interrupt.${item.category}`]: e.currentTarget.checked })}
         />

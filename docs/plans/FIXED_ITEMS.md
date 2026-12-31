@@ -1,5 +1,90 @@
 # Fixed items
 
+## Lighter text, a slim composer and steadier answers — 2026-12-31
+
+- **Almost everything was bold.** About 390 rules used weights from 550 to 850, and a `strong` inside
+  a semi-bold line turned black. There are now three weights: 400 for text, 500 for labels and
+  controls, 600 for titles and the main action. The bold inside an answer is unchanged. A test holds
+  it (`app.css`, `textWeight.test.ts`).
+- **A hosted assistant subscription failed when Raiker was opened from the Dock.** Its sign-in client
+  needs Node, which that short PATH lacks. Raiker now adds the usual install folders.
+- **A spent subscription allowance read as a failed connection.** Raiker now says the usage limit was
+  reached and that it resets by itself, and keeps the limits the subscription reported.
+- **Dropdowns had many shapes.** 15 components drew their own box. Every dropdown now takes one
+  soft fill, height, corner and arrow from `app.css`, with no border; Build's folder picker too. A test stops a page adding its own (`textWeight.test.ts`).
+- **Buttons on one page had up to six heights, some outlined and some not.** Buttons, dropdowns and fields
+  share one height from `--control-min-h`: 32 px on a computer, 44 px on a phone or a touch screen. No
+  button has a border; its fill says it can be pressed. The border returns for people who ask their
+  system for more contrast (`app.css`, `appCss.test.ts`).
+- **Build's Terminal was a box inside a box, with a small output area.** It now fills its tab: one status
+  line, a dropdown when there are several commands, the output, and the explanations folded below
+  (`CommandOutputPane.svelte`, `BuildArtifactPane.svelte`).
+- **On/off settings were drawn five ways, or as tick boxes.** They all use the Memory pill, without a
+  border (`.switch-input`).
+- **The Memory map was covered in text.** A record's name now appears only when it is
+  hovered, focused or tapped, and long details are folded. **Always show names** in the map's settings
+  brings them all back (`BrainView.svelte`).
+- **One slow or dropped check locked the app until a reload.** The sign-in page now tries again by itself,
+  unless the session has ended (`App.svelte`).
+- **Home mixed three card styles, two heading sizes and four row formats**, and left a hole beside a long
+  list. Every section is now the same card, and every row has its action on the right
+  (`WorkbenchView.svelte`).
+- **The Memory map drew no lines and stayed in a clump** when two records were related the same way twice.
+  The repeated key stopped the drawing (`BrainView.svelte`).
+- **The Memory map's live box was large and lopsided, most of all on a phone.** Refresh and its live dot now sit
+  in the zoom bar, and a message shows only when the map is out of date (`BrainView.svelte`).
+- **The sign-in page offered another instance on phones and tablets**, where it cannot be started
+  (`LoginView.svelte`).
+- **macOS asked for the saved provider key again and again after a Deny.** Every read went back to the
+  Keychain. One answer, allowed or denied, now lasts until Raiker restarts (`raiker/auth/os_keystore.py`).
+- **One provider sign-in that could not be unlocked broke Models and Diagnostics.** Both pages failed with a
+  server error. The sign-in page loads Diagnostics, so it stayed locked with "Raiker could not be
+  checked". That provider now shows as not connected, saving over a locked key is still refused, and
+  Diagnostics no longer decides whether the workspace opens (`App.svelte`, `connections.py`, `connector_ecosystem.py`, `routes_dashboard.py`).
+- **A saved plan was missing when a conversation was reopened** (`ChatView.svelte`, `BuildView.svelte`).
+- **Chat text was 16 px and the page default 15 px, beside 13 to 14 px elsewhere.** Answers, messages,
+  the composer and page text are all 14.4 px, and **Chat text size** now covers Build too
+  (`app.css`, `ChatView.svelte`, `BuildView.svelte`).
+- **Pages sat in a narrow column with empty sides.** Home, Chat, Build, Work, Design, Settings and
+  the rest use the whole window. Only paragraphs keep a line length (`app.css`, `Markdown.svelte`).
+- **The plan was at the top of Chat and Build**, away from what you were reading. It is just above
+  the composer, scrolls inside itself when long, and folds when it is finished
+  (`PlanChecklist.svelte`, `ChatView.svelte`, `BuildView.svelte`).
+- **The composer stayed tall after a message was sent.** It goes back to one line in Chat, Build,
+  Design and Tasks as soon as you send, and stays slim while the answer runs (`Composer.svelte`).
+- **Build's composer repeated what the header already said.** The project, branch and model test
+  details left it (`BuildView.svelte`, `TurnControl.svelte`, `ModelEvidence.svelte`).
+- **Opening another conversation while an answer ran asked you to wait or stop it.** The answer now
+  carries on and you can go anywhere. Only an incognito conversation still asks
+  (`conversationNavigation.svelte.ts`, `ChatView.svelte`, `BuildView.svelte`).
+- **Half-written formatting showed while an answer streamed**, such as `**` or the first line of a
+  table. It is held back until it makes sense (`markdown.ts`, `Markdown.svelte`).
+- **An answer could stop following its own end**, and Build pulled you down while you read. Both now
+  follow until you scroll up, then offer **Jump to latest** (`followEnd.svelte.ts`).
+- **There was too much empty space around the composer.** The space below went from 40 to 16 px.
+- **On a phone, a created document's name was squeezed beside its buttons**, and Stop was an oval.
+  The buttons go under the name, and Stop is round (`ChatView.svelte`, `Composer.svelte`).
+- **Finished tasks previewed raw table marks.** The line reads as words (`designReferences.ts`,
+  `TasksView.svelte`).
+- **Sources repeated**, and failed web steps showed codes. Repeats are grouped with a count, and the
+  reason is in words (`SourceChips.svelte`, `chatPresentation.ts`).
+
+## What the packaged macOS journeys found — 2026-12-31
+
+- **A goal stopped by a restart could not be continued.** A step that was interrupted can be tried
+  again (`goals/lifecycle.py`, `goals/coordinator.py`, `routes_goals.py`, `GoalsView.svelte`).
+- **The installed app could not run commands in Build.** Its command runner's recorded fingerprint
+  did not match the runner that shipped (`desktop_build.py`, `electron-builder.yml`).
+- **A path that began with the selected repository's folder was read from the wrong place**
+  (`workspaces.py`, `task_tree.py`, `orchestrator.py`).
+- **Create document could replace a file you already had.** It now picks another name
+  (`document_generation.py`).
+- **Committing before Apply to project failed without saying why.** The model is told the changes are
+  not in the project yet (`tools/git.py`, `tier1_git.py`).
+- **A Git command inside Build's copy failed over and over**, as the copy has no Git history. The
+  model is told so, and a repeated step is listed once with a count (`tier2_shell.py`,
+  `conversation_history.py`).
+
 ## The Raiker Raven shows everywhere — 2026-12-31
 
 - **A Chrome tab always showed the navy icon**, whatever the theme or the choice in Personalisation.

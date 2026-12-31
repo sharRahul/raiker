@@ -68,7 +68,7 @@ it("shows the authoritative environment, redacted output, and immutable receipt"
   expect(await screen.findByText(/Immutable receipt/)).toBeInTheDocument();
   expect(screen.getByText("local_strict")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Run" })).not.toBeInTheDocument();
-  expect(screen.getByText(/Commands start through the governed agent path/i)).toBeInTheDocument();
+  expect(screen.getByText(/Raiker runs commands here once you allow them/i)).toBeInTheDocument();
 });
 
 it("refreshes when reopened after an approval ran while Build was hidden", async () => {
@@ -154,4 +154,11 @@ it("selects the new session's run instead of retaining a stale run id", async ()
 
   await view.rerender({ sessionId: "sess_2", visible: true });
   expect(await screen.findByText("git --version")).toBeInTheDocument();
+});
+
+it("fills its tab without a second heading", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ environments: [], runs: [] }) }) as Response));
+  render(CommandOutputPane, { sessionId: "sess_1", fill: true });
+  expect(await screen.findByText("When Raiker runs a command, its output appears here.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Terminal/ })).toBeNull();
 });

@@ -200,7 +200,7 @@
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
   li { display: grid; grid-template-columns: 3.5rem 1fr; gap: 0.15rem 0.5rem; align-items: baseline; padding: 0.45rem 0.55rem; border: 1px solid var(--border); border-radius: var(--r-sm); font-size: var(--text-sm); }
   li > :not(.state) { grid-column: 2; }
-  .state { grid-row: span 3; font-size: var(--text-xs); font-weight: 650; color: var(--text-3); }
+  .state { grid-row: span 3; font-size: var(--text-xs); font-weight: 500; color: var(--text-3); }
   li[data-state="fail"] .state { color: var(--danger, var(--warn)); }
   li[data-state="warn"] .state { color: var(--warn); }
   li[data-state="pass"] .state { color: var(--success, var(--text-2)); }

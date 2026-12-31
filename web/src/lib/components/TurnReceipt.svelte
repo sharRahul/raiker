@@ -74,6 +74,6 @@
   .receipt[open] summary::before{transform:rotate(90deg)}
   .receipt summary:hover{color:var(--text-2)}
   dl{display:grid;grid-template-columns:max-content 1fr;gap:.2rem var(--space-3);margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--sunken)}
-  dt{font-weight:600;color:var(--text-2)}
+  dt{font-weight:500;color:var(--text-2)}
   dd{margin:0;color:var(--text-2)}
 </style>

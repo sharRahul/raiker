@@ -157,8 +157,8 @@
     padding: var(--space-1) var(--space-2); border: 0; border-bottom: 2px solid transparent;
     background: none; color: var(--text-2); font: inherit; font-size: var(--text-sm); cursor: pointer;
   }
-  .tabs button[aria-selected="true"] { color: var(--text-1); border-bottom-color: var(--accent); font-weight: 600; }
-  .single-tab { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+  .tabs button[aria-selected="true"] { color: var(--text-1); border-bottom-color: var(--accent); font-weight: 500; }
+  .single-tab { margin: 0; font-size: var(--text-sm); font-weight: 500; color: var(--text-2); }
   .items { list-style: none; margin: 0; padding: 0; display: grid; }
   .items li { display: grid; gap: 0.1rem; padding: var(--space-2) 0; border-top: 1px solid var(--border); min-width: 0; }
   .items li:first-child { border-top: 0; }

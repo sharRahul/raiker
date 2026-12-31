@@ -368,7 +368,7 @@
   h3 {
     margin: 0;
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 600;
     color: var(--text-1);
   }
   .model-review {
@@ -379,7 +379,7 @@
   h4 {
     margin: 0;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text-1);
   }
   .fingerprint {
@@ -419,7 +419,7 @@
   }
   .title {
     color: var(--text-1);
-    font-weight: 600;
+    font-weight: 500;
   }
   .title code {
     font-family: var(--font-mono);
@@ -455,7 +455,7 @@
   .resolved p {
     margin: 0;
     color: var(--ok);
-    font-weight: 600;
+    font-weight: 500;
   }
   .resolved ul {
     margin: 0.2rem 0 0;

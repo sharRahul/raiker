@@ -1111,7 +1111,7 @@
 {/if}
 
 <style>
-  .held { align-self: center; font-size: var(--text-sm); color: var(--text-1); font-weight: 600; }
+  .held { align-self: center; font-size: var(--text-sm); color: var(--text-1); font-weight: 500; }
   /* A fact that did not earn a badge still reads on the row, at one
      quiet weight, so the badges beside it keep meaning something. */
   .row-fact { color: var(--text-3); font-size: var(--text-xs); white-space: nowrap; }
@@ -1128,7 +1128,7 @@
   }
   .effect-capability {
     color: var(--text-1);
-    font-weight: 650;
+    font-weight: 500;
   }
   .effect-executes {
     color: var(--text-2);
@@ -1172,13 +1172,14 @@
   .filter-btn {
     font: inherit;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
     text-transform: capitalize;
     color: var(--text-2);
     background: transparent;
     border: none;
     border-radius: var(--r-pill);
-    padding: 0.25rem 0.85rem;
+    min-height: calc(var(--control-min-h) - 4px);
+    padding: 0.1rem 0.85rem;
     cursor: pointer;
   }
   .filter-btn.active {
@@ -1284,7 +1285,7 @@
   }
   .meta dt {
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-3);
   }
   .meta dd {

@@ -27,4 +27,15 @@ describe("ModelEvidence", () => {
     await fireEvent.pointerDown(document.body);
     expect(panel.open).toBe(false);
   });
+
+  it("in the composer speaks only about a model that failed part of its test", async () => {
+    const read = vi.spyOn(api, "modelCapabilityCheck").mockResolvedValue(check({}));
+    const untested = render(Host, { problemOnly: true });
+    await waitFor(() => expect(read).toHaveBeenCalled());
+    expect(screen.queryByTestId("model-evidence-problem")).toBeNull();
+    untested.unmount();
+    read.mockResolvedValue(check({ tested: true, reachable: true, chat: true, direct_read: false, native_tools: "failed" }));
+    render(Host, { problemOnly: true });
+    expect(await screen.findByTestId("model-evidence-problem")).toHaveTextContent("Chat only");
+  });
 });

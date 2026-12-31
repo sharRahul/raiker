@@ -20,8 +20,8 @@
   .copy { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; font-size: var(--text-xs); }
   .copy :global(strong) { color: var(--text-1); }
   .copy :global(.draft) { color: var(--text-3); }
-  .readiness-strip > :global(:is(button, a)) { border: 1px solid var(--accent-border); border-radius: var(--r-pill); padding: .3rem .62rem; background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--text-xs); font-weight: 750; text-decoration: none; white-space: nowrap; cursor: pointer; }
-  .readiness-strip > :global(:is(button, a):hover) { background: var(--accent-soft); }
+  .readiness-strip > :global(:is(button, a)) { border: 1px solid transparent; border-radius: var(--r-pill); display: inline-flex; align-items: center; padding: 0 .62rem; min-height: var(--control-min-h); background: var(--control-fill); color: var(--text-1); font: inherit; font-size: var(--text-xs); font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  .readiness-strip > :global(:is(button, a):hover) { background: var(--control-fill-hover); }
   @media (max-width: 63.9rem) {
     .readiness-strip { gap: .45rem; padding: .45rem .5rem; }
     .copy :global(span) { display: none; }

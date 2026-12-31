@@ -68,7 +68,7 @@
     margin-right: auto;
     color: var(--text-2);
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
   }
   .beside-body {
     flex: 1;

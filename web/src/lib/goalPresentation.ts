@@ -97,13 +97,14 @@ export const ACTION_LABELS: Record<string, string> = {
   start: "Start",
   pause: "Pause",
   resume: "Resume",
+  retry: "Run unfinished steps again",
   stop: "Stop goal",
   archive: "Archive",
 };
 
 /** The buttons a goal's state offers, in the order they are drawn. `edit` and `confirm` are drawn in place. */
 export function goalButtons(goal: Pick<GoalView, "allowed_actions">): string[] {
-  return ["accept", "start", "resume", "pause", "stop", "archive"].filter((a) => goal.allowed_actions.includes(a));
+  return ["accept", "start", "resume", "retry", "pause", "stop", "archive"].filter((a) => goal.allowed_actions.includes(a));
 }
 
 /** "1 of 2 steps finished" — counts, never a percentage the server did not measure. */
@@ -118,7 +119,8 @@ const NEEDS_YOU = new Set(["needs_decision", "needs_answer", "profile_blocks_mod
  * Home's three questions: what needs me, what is moving, what finished.
  *
  * A goal needs the owner when its state offers an owner-only next step
- * (accept, start, resume, confirm on a partial result) or when it waits on a
+ * (accept, start, resume, running unfinished steps again, confirm on a
+ * partial result) or when it waits on a
  * decision, an answer or a Settings change. Drafts the owner is still writing
  * are not listed on Home.
  */
@@ -128,7 +130,7 @@ export function homeGoalGroups(goals: GoalView[]): { needsYou: GoalView[]; movin
   const finished: GoalView[] = [];
   for (const goal of goals) {
     if (goal.status === "draft" || goal.status === "archived") continue;
-    if (goal.status === "ready" || goal.status === "paused" || goal.status === "partial" || NEEDS_YOU.has(goal.reason)) {
+    if (goal.status === "ready" || goal.status === "paused" || goal.status === "partial" || goal.allowed_actions.includes("retry") || NEEDS_YOU.has(goal.reason)) {
       needsYou.push(goal);
     } else if (goal.status === "running" || goal.status === "waiting") {
       moving.push(goal);

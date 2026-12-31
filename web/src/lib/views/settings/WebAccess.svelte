@@ -383,7 +383,7 @@
   .effective strong { color: var(--text-1); }
   .fixed-card summary {
     display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3);
-    cursor: pointer; font-size: var(--text-lg); font-weight: 600;
+    cursor: pointer; font-size: var(--text-lg); font-weight: 500;
   }
   .fixed-card[open] summary { margin-bottom: var(--space-3); }
   .read-only { color: var(--text-3); font-size: var(--text-xs); font-weight: 400; }

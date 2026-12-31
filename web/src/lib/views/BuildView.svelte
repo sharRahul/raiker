@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { FollowEnd } from "../followEnd.svelte";
   import { menuKeys } from "../menuKeys";
   import { popoverFit } from "../popoverFit";
   import { settle, softClamp } from "../gesture";
@@ -480,6 +481,9 @@
 
   async function loadHistory(id: string, rejoin = true) {
     const request = ++historyRequest;
+    // The checklist belongs to the conversation being opened, not the last one.
+    if (rejoin) plan = null;
+    void loadPlan();
     historyError = null;
     historyLoading = true;
     sources.reset();
@@ -525,6 +529,7 @@
       // chips, sources and recall; holding the loading line through them left
       // "Loading conversation…" above a conversation that had already drawn.
       historyLoading = false;
+      if (anchoredTurnId === null || anchoredTurnId === "") void scrollToEnd(true);
       if (rejoin) void rejoinLiveTurn(id, request, detail.turns.findLast((turn) => turn.status === "running")?.turn_id);
       void restorePausedTurns(id);
       await restoreAttachmentChips(id);
@@ -719,9 +724,11 @@
   /** True until the first standing-permissions read answers, either way. */
   let standingPending = $state(true);
   const standingNote = $derived(standingPostureNote(mode, standingModes, standingPending));
+  // Asking first is the normal state, and each question says so when it comes.
+  // The composer speaks only when something is off or could not be read.
   const standingNeedsAttention = $derived(
     standingModes === null || BUILD_WRITE_CAPABILITIES.some(
-      (capability) => !["allow", "auto"].includes(standingModes?.[capability] ?? ""),
+      (capability) => !["allow", "auto", "ask"].includes(standingModes?.[capability] ?? ""),
     ),
   );
 
@@ -932,17 +939,19 @@
   let planCollapsed = $state(false);
 
   async function loadPlan() {
-    if (sessionId === null) {
+    const id = sessionId;
+    if (id === null) {
       plan = null;
       return;
     }
     try {
-      const stored = await api.sessionPlan(sessionId);
+      const stored = await api.sessionPlan(id);
+      if (sessionId !== id) return;
       plan = hasSteps(stored) ? stored : null;
     } catch {
       // A plan is context, never a precondition: failing to read one leaves
       // the workspace exactly as usable as it was before B6.
-      plan = null;
+      if (sessionId === id) plan = null;
     }
   }
 
@@ -997,6 +1006,10 @@
     const running = [...turns].reverse().find((turn) => turn.streaming);
     return running ? toolActivity(running.events) : [];
   });
+  /** Git steps finished so far: a new branch shows in the header at once, not when the turn ends. */
+  const gitStepsDone = $derived(
+    runningSteps.filter((step) => step.toolName.startsWith("git_") && step.state === "success").length,
+  );
   let runningEvents: StreamEvent[] = [];
   $effect(() => {
     runningTurn.sessionId = sessionId;
@@ -1174,15 +1187,21 @@
    * after each of them. A response older than the latest request is dropped.
    */
   let boundary = $state<ExecutionBoundaryView | null>(null);
+  /** Set once a read has failed; before that the answer is only on its way. */
+  let boundaryFailed = $state(false);
   let boundaryRequest = 0;
 
   async function loadBoundary() {
     const request = ++boundaryRequest;
     try {
       const answer = await api.buildBoundary(projectId || null);
-      if (request === boundaryRequest) boundary = answer;
+      if (request !== boundaryRequest) return;
+      boundary = answer;
+      boundaryFailed = false;
     } catch {
-      if (request === boundaryRequest) boundary = null;
+      if (request !== boundaryRequest) return;
+      boundary = null;
+      boundaryFailed = true;
     }
   }
 
@@ -1256,9 +1275,10 @@
     ...(boundary?.works_in
       ? [
           {
+            // No short form for this, the repository or the sandbox: the
+            // header above already names all three.
             label: "Works in",
             value: boundary.works_in,
-            short: boundary.works_in,
           },
         ]
       : []),
@@ -1270,7 +1290,6 @@
               boundary.writable_root !== null
                 ? `${boundary.repo_label} — may write in ${boundary.writable_root}`
                 : boundary.repo_label,
-            short: boundary.repo_label,
           },
         ]
       : []),
@@ -1279,7 +1298,7 @@
           {
             label: "Runs on",
             value: `${boundary.environment_name}${boundary.environment_available ? "" : " — setup required"}`,
-            short: boundary.environment_name,
+            short: activeRepo === null ? boundary.environment_name : undefined,
             href: "#/settings?tab=advanced&kind=runtime",
             action: "Change",
           },
@@ -1334,6 +1353,14 @@
     ...instructionFact,
   ]);
   let projectNotice = $state<string | null>(null);
+  /** What the filing will be, said only until the chat exists to be filed. */
+  const FILING_PENDING = [
+    "This chat will stay outside every project.",
+    "This chat will be filed there as soon as it starts.",
+  ];
+  const shownNotice = $derived(
+    sessionId !== null && projectNotice !== null && FILING_PENDING.includes(projectNotice) ? null : projectNotice,
+  );
 
   // ── Approvals raised by this conversation ────────────────────────────
 
@@ -2388,11 +2415,13 @@
     () => {},
   );
 
-  async function scrollToEnd() {
-    await tick();
-    // Guarded: jsdom has no scrollTo implementation.
-    if (typeof scrollEl?.scrollTo === "function") scrollEl.scrollTo({ top: scrollEl.scrollHeight });
-  }
+  // As in Chat: following the answer stops when the owner scrolls up to read.
+  // Build used to pull them back down with every word.
+  const follow = new FollowEnd();
+  $effect(() => {
+    follow.live = streaming;
+  });
+  const scrollToEnd = (force = false) => follow.toEnd(force);
 
   // The list arrives after the turn has ended and scrolled, so a new decision
   // would otherwise open with its answers below the fold.
@@ -2416,7 +2445,8 @@
     await tick();
     anchorNotice = revealTurn(scrollEl, turnId) ? null : "That exchange is not in this conversation.";
     forgetTurnInRoute();
-    if (anchorNotice !== null) void scrollToEnd();
+    if (anchorNotice === null) follow.release();
+    else void scrollToEnd(true);
   }
 
   // The anchor is honoured whenever it changes and the transcript is ready to
@@ -2438,7 +2468,7 @@
   const conversationNavigation = new ConversationNavigation("build", () => streaming && sessionId === null, () => sessionId);
   onMount(conversationNavigation.register);
   $effect(() => {
-    if (!streaming) conversationNavigation.complete();
+    if (!streaming || sessionId !== null) conversationNavigation.complete();
   });
 
   let consumedNewConversation: string | null = null;
@@ -2512,9 +2542,7 @@
     const target = value === "" ? null : value;
     if (sessionId === null) {
       projectNotice =
-        target === null
-          ? "This chat will stay outside every project."
-          : "This chat will be filed there as soon as it starts.";
+        FILING_PENDING[target === null ? 0 : 1];
       return;
     }
     await moveSession(target);
@@ -2806,7 +2834,7 @@
         {:else}
           <!-- BR-D02 — the branch, commit and execution placement a turn here
                is bound to, from the server's own target description. -->
-          <BuildTargetChip repoId={activeRepo?.repo_id ?? null} revision={workingTreeRevision} />
+          <BuildTargetChip repoId={activeRepo?.repo_id ?? null} revision={workingTreeRevision + gitStepsDone} />
         {/if}
       </div>
 
@@ -2916,7 +2944,7 @@
       </div>
     </header>
 
-    {#if projectNotice}<p class="line-notice" role="status">{projectNotice}</p>{/if}
+    {#if shownNotice}<p class="line-notice" role="status">{shownNotice}</p>{/if}
     <!-- MEM-08 — said only when a link named an exchange this conversation
          does not hold; landing is shown by the highlight, not by text. -->
     {#if anchorNotice}<p class="line-notice" role="status">{anchorNotice}</p>{/if}
@@ -2929,41 +2957,9 @@
       />
     {/if}
 
-    {#if plan !== null}
-      <!-- B6 — the plan sits above the transcript rather than inside a turn:
-           it is the conversation's spine, not one turn's output, and it has to
-           stay visible while the thread scrolls under it. -->
-      <div class="plan-slot">
-        <PlanChecklist {plan} bind:collapsed={planCollapsed} />
-        {#if offerPlanApproval(mode, plan, streaming)}
-          <section class="plan-approval" aria-label="Approve this plan">
-            <p><strong>Go ahead with this plan?</strong> Nothing has changed yet.</p>
-            {#if replanning}
-              <TellInstead id="replan" label="What should change in the plan?" send="Keep planning"
-                onsend={(text) => answerPlan("plan", text)} oncancel={() => (replanning = false)} />
-            {:else}
-              <ChoiceList
-                label="Go ahead with this plan?"
-                choices={[
-                  { id: "edit", label: "Yes, and ask me before each change" },
-                  { id: "auto", label: "Yes, and work within my limits", detail: "Follows your standing permissions." },
-                  { id: "plan", label: "No, keep planning and tell Raiker what to change" },
-                ]}
-                onpick={(id) => {
-                  if (id === "edit") answerPlan("edit", APPROVED_PLAN_PROMPT);
-                  else if (id === "auto") answerPlan("auto", APPROVED_PLAN_WITHIN_LIMITS_PROMPT);
-                  else replanning = true;
-                }}
-              />
-            {/if}
-          </section>
-        {/if}
-      </div>
-    {/if}
-
-    <div class="thread" bind:this={scrollEl}>
+    <div class="thread" bind:this={scrollEl} {@attach follow.attach} onscroll={follow.onscroll}>
       {#if conversationNavigation.pending}
-      <p class="navigation-wait" role="status">The selected conversation will open when this turn finishes.
+      <p class="navigation-wait" role="status">Opening the other conversation…
         <button type="button" class="btn btn-ghost btn-sm" onclick={conversationNavigation.cancel}>Cancel switch</button>
       </p>
     {/if}
@@ -3074,7 +3070,7 @@
                  and nothing at all when it produced none. -->
             <ReasoningBlock
               text={reasoning}
-              streaming={turn.streaming}
+              streaming={turn.streaming && answer === ""}
               notKeptChars={turn.reasoningChars ?? 0}
             />
 
@@ -3132,7 +3128,7 @@
                 <a class="btn btn-sm" href={turn.refusal.href}>{turn.refusal.action}</a>
               </div>
             {/if}
-            <TurnStatusLine events={turn.events} streaming={turn.streaming} />
+            {#if !turn.streaming || answer === ""}<TurnStatusLine events={turn.events} streaming={turn.streaming} />{/if}
             {#if answer !== "" && !(turn.response?.status === "needs_approval" && turn.response.approval)}
               <div class="answer">
                 <!-- C6 — `[s1]` becomes a chip only when this turn's ledger has
@@ -3148,7 +3144,12 @@
                   streaming={turn.streaming}
                 />
               </div>
-              {#if !turn.streaming}
+              {#if turn.streaming}
+              <!-- Work that carries on after some words is said under them, where
+                   the reader is, not above what they have already read. -->
+              <TurnStatusLine events={turn.events} streaming={true} />
+            {/if}
+            {#if !turn.streaming}
                 <!-- Parity with Chat: the same glyph, the same behaviour, so a
                      response reads the same way in either conversation. -->
                 <div class="response-actions">
@@ -3289,7 +3290,6 @@
                   label: row.label,
                   lines: row.events.map(summarizeEvent),
                 }))}
-                initiallyOpen={turn.streaming}
               />
               </div>
             {/if}
@@ -3303,6 +3303,14 @@
       {#if pauseNotice}<p class="line-notice" role="status">{pauseNotice}</p>{/if}
 
     </div>
+
+    {#if !follow.following && turns.length > 0}
+      <div class="jump-slot">
+        <button type="button" class="btn btn-soft btn-sm jump-latest" onclick={() => void scrollToEnd(true)}>
+          <Icon name="chevron-down" size="sm" />Jump to latest
+        </button>
+      </div>
+    {/if}
 
     <!-- The artifact zone. Expanded, the governed terminal used to
          stack between the transcript and the composer and eat the
@@ -3334,7 +3342,7 @@
             {boundary.refusal.summary}
             <a class="link-button" href={boundary.refusal.action_href}>{boundary.refusal.action_label}</a>
           </p>
-        {:else if projectReady && boundary === null}
+        {:else if projectReady && boundary === null && boundaryFailed}
           <p class="project-boundary" role="status">Project: {selectedProject?.name} · Folder details unavailable</p>
         {/if}
     </div>
@@ -3346,6 +3354,37 @@
         <button type="button" class="btn btn-ghost btn-sm" onclick={() => (notSent = null)}>Dismiss</button>
       </p>
   {/if}
+    {#if plan !== null}
+      <!-- B6 — the plan sits on the composer rather than inside a turn: it is
+           the conversation's spine, not one turn's output, and it has to stay in
+           view while an answer runs. -->
+      <div class="plan-slot">
+        <PlanChecklist {plan} bind:collapsed={planCollapsed} />
+        {#if offerPlanApproval(mode, plan, streaming)}
+          <section class="plan-approval" aria-label="Approve this plan">
+            <p><strong>Go ahead with this plan?</strong> Nothing has changed yet.</p>
+            {#if replanning}
+              <TellInstead id="replan" label="What should change in the plan?" send="Keep planning"
+                onsend={(text) => answerPlan("plan", text)} oncancel={() => (replanning = false)} />
+            {:else}
+              <ChoiceList
+                label="Go ahead with this plan?"
+                choices={[
+                  { id: "edit", label: "Yes, and ask me before each change" },
+                  { id: "auto", label: "Yes, and work within my limits", detail: "Follows your standing permissions." },
+                  { id: "plan", label: "No, keep planning and tell Raiker what to change" },
+                ]}
+                onpick={(id) => {
+                  if (id === "edit") answerPlan("edit", APPROVED_PLAN_PROMPT);
+                  else if (id === "auto") answerPlan("auto", APPROVED_PLAN_WITHIN_LIMITS_PROMPT);
+                  else replanning = true;
+                }}
+              />
+            {/if}
+          </section>
+        {/if}
+      </div>
+    {/if}
   {#if !lease.held}
       <p class="lease-note" role="status">
         This conversation is open in another window, which is where it sends from. This one reads along.
@@ -3416,15 +3455,17 @@
             draft={draft.text}
             openPath={previewPath}
             folder={activeRepo.local_subpath || "."}
-            project={selectedProject?.name ?? null}
             projectId={projectId || null}
             revision={workingTreeRevision}
           />
         {/if}
-        <!-- Above the box, not in the control bar: there it took the room the
-             context reading needs. -->
+        <!-- Only a model that failed part of its test earns a line here. The
+             test itself is in the context panel; reading the record again when
+             that panel closes picks up a test just run. -->
         {#if activeProfile !== null && activeProfile.model}
-          <ModelEvidence profileId={activeProfile.profile_id} model={activeProfile.model} disabled={streaming} />
+          {#key contextOpen}
+            <ModelEvidence profileId={activeProfile.profile_id} model={activeProfile.model} disabled={streaming} problemOnly />
+          {/key}
         {/if}
 
         {#if shortcutsOpen}
@@ -3503,7 +3544,7 @@
       {/snippet}
 
       {#snippet turn()}
-        <TurnControl control={runningTurn} activity={workingLine(runningSteps)} steps={runningSteps} />
+        <TurnControl control={runningTurn} activity={workingLine(runningSteps)} />
       {/snippet}
 
       {#snippet left()}
@@ -3548,6 +3589,9 @@
                 usage={contextUsage}
                 inline={true}
               />
+              {#if activeProfile !== null && activeProfile.model}
+                <ModelEvidence profileId={activeProfile.profile_id} model={activeProfile.model} disabled={streaming} inline />
+              {/if}
             {/snippet}
             </ComposerContext>
             <!-- UX-2 — the same order as Chat: what you bring, tools, context,
@@ -3865,19 +3909,20 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    border: 1px solid var(--border);
-    border-radius: var(--r-pill);
-    background: var(--surface);
-    color: var(--text-1);
-    font: inherit;
-    font-size: var(--text-sm);
-    font-weight: 650;
-    padding: 0.3rem 0.7rem;
+    font-weight: 500;
     cursor: pointer;
     max-width: 22rem;
+    /* The shared dropdown box, as every select has. */
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    background: var(--control-fill);
+    color: var(--text-1);
+    font-size: var(--text-sm);
+    padding: 0.2rem calc(var(--control-x) * 0.76);
+    min-height: var(--control-min-h);
   }
   .repo-button:hover {
-    border-color: var(--accent-border);
+    background: var(--control-fill-hover);
   }
   .repo-button:focus-visible {
     outline: 2px solid var(--focus-ring);
@@ -3945,7 +3990,7 @@
     gap: 0.4rem;
     margin: 0;
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--warn);
   }
   .parked.continuing {
@@ -3985,7 +4030,7 @@
   .plan-approval strong { color: var(--text-1); }
   .plan-slot {
     flex: 0 0 auto;
-    margin-bottom: var(--space-3);
+    margin-bottom: var(--space-2);
   }
   .thread {
     flex: 1;
@@ -4005,7 +4050,8 @@
     position: sticky;
     bottom: 0;
     z-index: 1;
-    flex: 0 0 var(--space-5);
+    flex: 0 0 var(--space-4);
+    margin-top: calc(-1 * var(--space-4));
     background: linear-gradient(transparent, var(--bg));
     pointer-events: none;
   }
@@ -4017,6 +4063,7 @@
     margin-inline: auto;
   }
   .turn {
+    font-size: calc(var(--text-md) * var(--chat-text-scale, 1));
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -4039,7 +4086,7 @@
   .mode-label {
     display: inline-block;
     font-size: var(--text-2xs);
-    font-weight: 700;
+    font-weight: 500;
     opacity: 0.85;
     margin-bottom: 0.25rem;
   }
@@ -4050,9 +4097,13 @@
     flex-direction: column;
     gap: 0.35rem;
   }
+  .from-raiker > .btn { align-self: flex-start; }
   /* FIXED-1438 — Build's answer is page text, as Chat's is (FIXED-1423); the
      owner's request keeps its bubble, which is what tells the voices apart. */
   .answer {
+    /* A long line of code scrolls in its own box; it does not widen the answer
+       past the column. */
+    max-width: 100%;
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -4074,7 +4125,7 @@
     margin: 0;
     color: var(--text-3);
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
   }
   .pulse {
     width: 8px;
@@ -4122,7 +4173,7 @@
   }
   .decision-title {
     font-size: var(--text-md);
-    font-weight: 650;
+    font-weight: 500;
   }
   .decision-subject {
     margin: 0.35rem 0;
@@ -4175,8 +4226,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: var(--control-min-h);
+    height: var(--control-min-h);
     background: transparent;
     border: 1px solid transparent;
     border-radius: var(--r-sm);
@@ -4184,7 +4235,7 @@
     cursor: pointer;
     padding: 0;
   }
-  .copy-message:hover { color: var(--text-1); border-color: var(--border); }
+  .copy-message:hover { color: var(--text-1); background: var(--control-fill-hover); }
   .copy-message.copied { color: var(--ok); }
   .line-notice {
     margin: 0;
@@ -4253,7 +4304,7 @@
       transition: transform var(--motion-shell) var(--ease-shell);
     }
     .build-header { align-items: center; gap: var(--space-2); }
-    .repo-button { max-width: 100%; min-height: 2.75rem; padding-inline: .6rem; }
+    .repo-button { max-width: 100%; padding-inline: .6rem; }
     .header-actions { width: 100%; flex-wrap: nowrap; justify-content: flex-end; }
     .thread :global(.empty-body) { display: none; }
     .thread :global(.empty) { padding-block: var(--space-5); }
@@ -4265,12 +4316,30 @@
   /* A phone held upright: with the side panels' buttons gone, the repository
      and the conversation's actions share one row. */
   @media (max-width: 40rem) {
-    .build-header { flex-wrap: nowrap; }
-    .repo-slot { flex: 1 1 auto; }
+    /* The repository and the buttons share the first row; where the work runs
+       has the second to itself. Beside them it broke a branch name into five. */
+    .repo-slot { display: contents; }
+    .repo-button { min-width: 0; margin-right: auto; }
+    .build-header :global(.target-chip) { order: 1; flex: 1 0 100%; }
+    .build-header :global(.target-chip .summary) { max-width: 55%; white-space: nowrap; }
     .header-actions { width: auto; flex: none; }
-    .header-actions .btn { min-width: 2.75rem; min-height: 2.75rem; }
+    .header-actions .btn { min-width: 2.75rem; }
   }
   .composer-status { width: min(100%, var(--conversation-measure)); margin: 0 auto; }
+  /* Nothing to say leaves no gap above the composer either. */
+  .composer-status:not(:has(*)) { display: none; }
+  .jump-slot { position: relative; height: 0; margin-bottom: calc(-1 * var(--space-3)); display: flex; justify-content: center; z-index: 2; }
+  .jump-latest {
+    position: absolute;
+    bottom: var(--space-2);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    box-shadow: var(--shadow-1);
+  }
+  /* It lies over the answer, so its tint sits on a solid ground. */
+  .jump-slot .jump-latest,
+  .jump-slot .jump-latest:hover:not(:disabled) { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface); }
   .retry-of { margin: 0.2rem 0 0; font-size: var(--text-xs); color: var(--text-3); text-align: right; }
   .retry-link {
     border: 0; background: none; padding: 0; font: inherit; color: var(--accent);
@@ -4280,7 +4349,7 @@
   .turn-meta {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-1) var(--space-3);
     margin-top: var(--space-1);
     transition: opacity var(--motion-fast, 120ms) var(--ease, ease);
@@ -4306,7 +4375,7 @@
     font-size: var(--text-sm);
   }
   .refusal-line p { margin: 0; flex: 1 1 20rem; }
-  .refusal-line strong { font-weight: 650; }
+  .refusal-line strong { font-weight: 500; }
   .lease-note {
     display: flex;
     flex-wrap: wrap;
@@ -4333,19 +4402,20 @@
     gap: var(--space-2);
     width: 100%;
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    color: var(--text-2);
+    border: 1px solid transparent;
+    border-radius: var(--r-md);
+    background: var(--control-fill);
+    color: var(--text-1);
     font: inherit;
     font-size: var(--text-sm);
     text-align: left;
     cursor: pointer;
     transition: border-color 120ms ease, color 120ms ease;
   }
+  .build-starter :global(svg) { flex: none; }
   .build-starter:hover,
   .build-starter:focus-visible {
-    border-color: var(--accent-border);
+    background: var(--control-fill-hover);
     color: var(--text-1);
   }
   .prompt-pins { display: flex; flex-wrap: wrap; gap: 0.4rem; }

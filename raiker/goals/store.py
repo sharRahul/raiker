@@ -252,6 +252,17 @@ def active_goals(store: Any) -> list[tuple[str, str]]:
     return [(str(r["owner_principal_id"]), str(r["goal_id"])) for r in rows]
 
 
+def dispatched_task_ids(store: Any, *, owner: str, goal_id: str) -> list[str]:
+    """Every task the goal ever filed for a step, including attempts since replaced."""
+    with store.connect() as connection:
+        rows = connection.execute(
+            "SELECT detail_json FROM goal_events WHERE goal_id = ? AND owner_principal_id = ? "
+            "AND kind = 'goal_step_started'",
+            (goal_id, owner),
+        ).fetchall()
+    return [str(task_id) for r in rows if (task_id := json.loads(r["detail_json"] or "{}").get("task_id"))]
+
+
 def goal_for_task(store: Any, task_id: str) -> tuple[str, str, str] | None:
     """``(owner, goal_id, step_id)`` of the goal step whose task this is."""
     with store.connect() as connection:

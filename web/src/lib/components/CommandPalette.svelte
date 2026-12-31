@@ -389,7 +389,7 @@
     border: 0;
     background: transparent;
     color: var(--text-1);
-    font-size: var(--text-base);
+    font-size: var(--text-md);
     outline: none;
   }
   .search kbd {
@@ -448,7 +448,7 @@
     margin: var(--space-2) var(--space-2) 0.15rem;
     color: var(--text-3);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .row {
     display: grid;
@@ -469,7 +469,7 @@
     color: var(--accent);
   }
   .row-label {
-    font-weight: 600;
+    font-weight: 500;
   }
   .row-hint {
     color: var(--text-3);

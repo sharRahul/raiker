@@ -883,6 +883,8 @@ describe("ChatView streaming transcript", () => {
     const thread = container.querySelector(".thread") as HTMLElement;
     Object.defineProperty(thread, "scrollHeight", { configurable: true, value: 2000 });
     Object.defineProperty(thread, "clientHeight", { configurable: true, value: 400 });
+    thread.scrollTop = 1600;
+    await fireEvent.scroll(thread);
     thread.scrollTop = 200;
     await fireEvent.scroll(thread);
     const jump = await screen.findByRole("button", { name: "Jump to latest" });
@@ -1943,7 +1945,7 @@ it.each(["success", "failure"])("ignores a stale %s when switching conversations
 });
 
 
-it("waits for a running turn before switching to another conversation", async () => {
+it("switches away from a running turn without asking, as soon as it has a conversation to come back to", async () => {
   window.location.hash = "#/new-chat";
   stubFetch(MODELS_ROUTE);
   const { default: ConfirmDialog } = await import("../components/ConfirmDialog.svelte");
@@ -1961,13 +1963,12 @@ it("waits for a running turn before switching to another conversation", async ()
   await waitFor(() => expect(streamPromptMock).toHaveBeenCalled());
   let allowed = false;
   const verdict = Promise.resolve(mayLeave("#/new-chat?session=other")).then((go) => { allowed = go; return go; });
-  await fireEvent.click(await screen.findByRole("button", { name: "Open when finished" }));
+  await screen.findByRole("button", { name: "Cancel switch" });
+  expect(screen.queryByRole("button", { name: "Open when finished" })).toBeNull();
   expect(allowed).toBe(false);
-  expect(await screen.findByText("The selected conversation will open when this turn finishes.")).toBeInTheDocument();
-  emit({ kind: "final", text: "", event_type: "", payload: {}, response: finalResponse("Work finished.") });
-  finish();
+  emit({ kind: "lifecycle", text: "", event_type: "model_request_started", payload: {}, session_id: "working", response: null });
   await expect(verdict).resolves.toBe(true);
-  expect(screen.getByText("Work finished.")).toBeInTheDocument();
+  finish();
 });
 
 
@@ -1989,7 +1990,7 @@ it("starts a Home handoff in a fresh conversation after the active turn finishes
   await fireEvent.input(prompt, { target: { value: "Unsent follow-up" } });
   handOffToChat("Separate Home task", [{ kind: "path", label: "brief.md", detail: "brief.md", path: "brief.md" }], undefined, "standard");
   expect(prompt).toHaveValue("Unsent follow-up");
-  expect(await screen.findByText("Your new chat will start when this turn finishes.")).toBeInTheDocument();
+  expect(await screen.findByText("Your new chat is about to start.")).toBeInTheDocument();
   emit({ kind: "final", text: "", event_type: "", payload: {}, response: finalResponse("Original work finished.") });
   finish();
   await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(2));
@@ -1998,6 +1999,46 @@ it("starts a Home handoff in a fresh conversation after the active turn finishes
   expect(sent.session_id ?? null).toBeNull();
   expect(screen.queryByText("Original work")).not.toBeInTheDocument();
   expect(takeHomeDraft()).toMatchObject({ text: "Unsent follow-up" });
+});
+
+it("lets another conversation open while a chat started on Home is still answering", async () => {
+  window.location.hash = "#/new-chat";
+  stubFetch(MODELS_ROUTE);
+  const { mayLeave } = await import("../leaveGuard");
+  let finish!: () => void;
+  let emit!: (event: StreamEvent) => void;
+  streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
+    emit = onEvent;
+    await new Promise<void>((resolve) => { finish = resolve; });
+  });
+  render(ChatView);
+  handOffToChat("Say hello");
+  await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(1));
+  emit({ kind: "lifecycle", text: "", event_type: "model_request_started", payload: {}, session_id: "from-home", response: null });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(mayLeave("#/new-chat?session=other")).toBe(true);
+  finish();
+});
+
+it("starts a Home message at once while another chat is still answering", async () => {
+  stubFetch(MODELS_ROUTE);
+  const finish: (() => void)[] = [];
+  let emit!: (event: StreamEvent) => void;
+  streamPromptMock.mockImplementation(async (_body: unknown, onEvent: (event: StreamEvent) => void) => {
+    emit = onEvent;
+    await new Promise<void>((resolve) => { finish.push(resolve); });
+  });
+  render(ChatView);
+  await fireEvent.input(screen.getByLabelText("Prompt"), { target: { value: "Original work" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(1));
+  emit({ kind: "lifecycle", text: "", event_type: "model_request_started", payload: {}, session_id: "first", response: null });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  handOffToChat("Separate Home task");
+  await waitFor(() => expect(streamPromptMock).toHaveBeenCalledTimes(2));
+  expect((streamPromptMock.mock.calls[1][0] as Record<string, unknown>).session_id ?? null).toBeNull();
+  expect(screen.queryByText("Original work")).not.toBeInTheDocument();
+  finish.forEach((end) => end());
 });
 
 it("keeps a cancelled waiting Home message as a draft with its attachments", async () => {

@@ -37,6 +37,7 @@ from urllib.parse import urlparse
 from raiker.models.exceptions import (
     ProviderConfigurationError,
     ProviderConnectionError,
+    ProviderRateLimitError,
     ProviderResponseValidationError,
     ProviderTimeoutError,
 )
@@ -141,6 +142,21 @@ def resolve_codex_command() -> tuple[str, ...]:
     return "codex", "app-server", "--stdio"
 
 
+def launcher_environment(executable: str) -> dict[str, str]:
+    """The host's environment, with Node findable for an npm-installed launcher.
+
+    npm's ``codex`` is a script that starts with ``env node``. An app opened from
+    the Dock has a PATH without Homebrew or npm, so the launcher was found and
+    then closed at once.
+    """
+    environment = dict(os.environ)
+    present = [part for part in environment.get("PATH", "").split(os.pathsep) if part]
+    extra = [str(Path(executable).parent)] if Path(executable).is_absolute() else []
+    extra += [str(directory) for directory in _launcher_directories() if directory.is_dir()]
+    environment["PATH"] = os.pathsep.join(dict.fromkeys([*present, *extra]))
+    return environment
+
+
 def _deny(message_id: Any) -> bytes:
     return (
         json.dumps(
@@ -204,6 +220,7 @@ class CodexAppServerClient:
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL,
+                env=launcher_environment(executable),
             )
         except OSError as exc:
             raise ProviderConnectionError("codex_app_server_unavailable") from exc
@@ -467,6 +484,10 @@ class CodexAppServerClient:
                         self.last_limit_windows = legacy
                     completed = params.get("turn")
                     if isinstance(completed, dict) and completed.get("status") == "failed":
+                        failure = completed.get("error")
+                        if isinstance(failure, dict) and failure.get("codexErrorInfo") == "usageLimitExceeded":
+                            # Signed in and reachable: the plan's allowance is spent until it resets.
+                            raise ProviderRateLimitError("provider_subscription_limit_reached")
                         raise ProviderConnectionError("codex_app_server_turn_failed")
                     return "".join(text)
 

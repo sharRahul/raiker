@@ -145,12 +145,14 @@ earlier turn is kept exactly as it was.
 at the top loads older ones, a page at a time, until the first turn is on
 screen. An exported transcript always holds every turn.
 
-**While a turn runs**, the composer grows a row of its own. It says what the
-turn is doing now, such as *Read file · notes.txt…*, *Waiting for your
-decision* or *Working…*, and how long it has run since you pressed
-Send. Both come from the turn's own events. Once the turn has made a call,
-**N steps** opens a list of its steps, each with its state in words: *Done*,
-*Running*, *Waiting for you*, *Failed*, *Declined* or *Refused*.
+**While a turn runs**, the conversation says what it is doing now, such as
+*Read file · notes.txt…*, *Waiting for your decision* or *Working…*, and lists
+each step it has taken with how it went. The composer does not repeat them.
+
+You can open another chat or page at any time, or start a new chat. The answer
+goes on in the background, its chat shows **Running** in **Recent chats**, and
+you can open it again to watch. An incognito chat is the exception: it is not in
+your chat list, so Raiker asks before you leave its unfinished answer.
 
 Send changes in place while the turn runs:
 
@@ -442,7 +444,7 @@ Keep, under the same rules as Memory › Suggestions, where the same proposal
 waits if you leave it; Not this turns it down.
 
 Conversation text has its own size, apart from the rest of Raiker: **Settings →
-Personalisation → Chat text size** (100% unless you choose 110%, 125% or 140%).
+Personalisation → Chat text size** (100% unless you choose 110%, 125% or 140%). It applies to Build too.
 
 Every code block in a reply carries:
 

@@ -1072,7 +1072,7 @@
   .vault-path code, .vault-card p code { overflow-wrap:anywhere; }
   .recall-mode-card > div { width:100%; }
   .recall-modes { display:grid; gap:var(--space-2); grid-template-columns:repeat(auto-fit, minmax(12rem, 1fr)); margin-top:var(--space-3); }
-  .recall-mode-opt { display:grid; gap:.2rem; text-align:left; padding:var(--space-3); border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); color:var(--text-1); font:inherit; cursor:pointer; transition:border-color var(--motion-fast) var(--ease), background var(--motion-fast) var(--ease); }
+  .recall-mode-opt { display:grid; gap:.2rem; text-align:left; padding:var(--space-3); border:1px solid transparent; border-radius:var(--r-md); background:var(--control-fill); color:var(--text-1); font:inherit; cursor:pointer; transition:border-color var(--motion-fast) var(--ease), background var(--motion-fast) var(--ease); }
   .recall-mode-opt:hover:not(:disabled) { border-color:var(--border-strong); }
   .recall-mode-opt.selected { border-color:var(--accent); background:var(--accent-soft); }
   .recall-mode-opt:disabled { cursor:default; opacity:.7; }
@@ -1108,15 +1108,15 @@
   .posture-proposes { border-color:var(--ok-border,var(--border)); }
   .posture-proposes :global(svg) { color:var(--ok,var(--text-3)); }
   .posture-denied :global(svg),.posture-unknown :global(svg) { color:var(--warn,var(--text-3)); }
-  .posture-action { flex:none; white-space:nowrap; font-weight:600; }
+  .posture-action { flex:none; white-space:nowrap; font-weight:500; }
   /* A switch that reads as one: a track the knob slides along, then its label. */
-  .switch { min-height:44px; display:inline-flex; align-items:center; gap:.55rem; border:1px solid var(--border); border-radius:var(--r-pill); padding:.25rem .8rem .25rem .55rem; background:var(--surface); color:var(--text-2); cursor:pointer; font:inherit; }
+  .switch { min-height:44px; display:inline-flex; align-items:center; gap:.55rem; border:0; border-radius:var(--r-pill); padding:.25rem .4rem; background:transparent; color:var(--text-2); cursor:pointer; font:inherit; }
   .switch span { position:relative; width:2.1rem; height:1.2rem; flex:0 0 auto; border-radius:var(--r-pill); background:var(--border-strong); transition:background .15s; }
-  .switch span::after { content:""; position:absolute; top:.15rem; left:.15rem; width:.9rem; height:.9rem; border-radius:50%; background:var(--brand-white); box-shadow:var(--shadow-1); transition:transform .15s; }
+  .switch span::after { content:""; position:absolute; top:.15rem; left:.15rem; width:.9rem; height:.9rem; border-radius:50%; background:var(--control-thumb); box-shadow:var(--shadow-1); transition:transform .15s; }
   .switch.on { color:var(--text-1); }
   .switch.on span { background:var(--accent); }
   .switch.on span::after { transform:translateX(.9rem); }
-  .switch b { font-weight:600; }
+  .switch b { font-weight:500; }
   @media (prefers-reduced-motion: reduce) { .switch span, .switch span::after { transition:none; } }
   /* UX-MEM-06 — the pipeline reads left to right on a wide window and top to
      bottom on a narrow one; a count is a link to where those records live. */
@@ -1125,11 +1125,11 @@
   .pipeline a { display:grid; gap:.1rem; color:inherit; text-decoration:none; }
   .pipeline a:hover span,.pipeline a:focus-visible span { color:var(--accent); text-decoration:underline; }
   .pipeline strong { font-size:var(--text-xl); }
-  .pipeline span { color:var(--text-2); font-size:var(--text-sm); font-weight:600; }
+  .pipeline span { color:var(--text-2); font-size:var(--text-sm); font-weight:500; }
   .pipeline p { margin:0; color:var(--text-3); font-size:var(--text-xs); }
   .retention-list { display:grid; gap:1px; margin:0; padding:0; list-style:none; overflow:hidden; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--border); }
   .retention-list li { display:flex; align-items:center; gap:var(--space-3); padding:var(--space-3); background:var(--surface); }
-  .retention-count { flex:none; min-width:2.5rem; font-size:var(--text-lg); font-weight:650; text-align:right; }
+  .retention-count { flex:none; min-width:2.5rem; font-size:var(--text-lg); font-weight:500; text-align:right; }
   .retention-text { display:grid; gap:.1rem; flex:1; min-width:0; }
   .retention-text small { color:var(--text-3); font-size:var(--text-xs); }
   /* UX-MEM-08 — one row per record in the file, its status beside it. */

@@ -658,6 +658,9 @@ token or sign-in secret.
   is never polled from a portal and never estimated, so a provider that reports
   nothing shows nothing. The figures appear on the provider card and in
   **Diagnostics → Activity**.
+* **When the plan's usage limit is reached, Raiker says so** instead of
+  showing a connection fault. The provider resets it, so try again later or
+  choose another model. You do not need to sign in again.
 
 ---
 

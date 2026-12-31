@@ -31,6 +31,8 @@ async function readyModel(page: Page): Promise<RegExp> {
   await keepModelAvailable(page, row, MODEL);
   await page.goto(`${BASE}/#/build`);
   await chooseModelForTurn(page, label, "Build composer");
+  // The model's test is in the context panel, beside the model it describes.
+  await page.getByRole("button", { name: /^Context for this turn/ }).click();
   const evidence = page.getByTestId("model-evidence");
   await evidence.locator("summary").click();
   await evidence.getByRole("button", { name: "Test this model" }).click();

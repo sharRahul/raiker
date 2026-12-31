@@ -169,6 +169,7 @@ from raiker.api.wire.sessions import (
     TaskReceipt,
     TurnReceipt,
 )
+from raiker.auth.os_keystore import KeystoreUnavailableError
 from raiker.auth.vault_key_file import ensure_vault_key
 from raiker.control.dashboard import DashboardService
 from raiker.control.dashboard_parts.attention import AttentionFeedView
@@ -3711,7 +3712,10 @@ async def set_model_connection(
     # go and generate one before they may save an API key is friction with no
     # security benefit — the key would be identical either way. Provision it on
     # demand; Settings keeps the controls to view, rotate, and clear it.
-    ensure_vault_key(request.app.state.workspace_root)  # type: ignore[attr-defined]
+    try:
+        ensure_vault_key(request.app.state.workspace_root)  # type: ignore[attr-defined]
+    except KeystoreUnavailableError as exc:
+        raise HTTPException(status_code=503, detail={"reason_code": str(exc)}) from exc
     try:
         # GCR-02 — `validate`, not `create`: saving a connection asks whether the
         # values would run, and the answer needs no client. Built as a provider,

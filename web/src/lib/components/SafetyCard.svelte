@@ -508,9 +508,9 @@
   .status {
     margin-left: auto;
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
   }
-  .ask { margin: 0; font-weight: 600; color: var(--text-1); overflow-wrap: anywhere; }
+  .ask { margin: 0; font-weight: 500; color: var(--text-1); overflow-wrap: anywhere; }
   .subject {
     margin: 0;
     padding: var(--space-2) var(--space-3);

@@ -303,7 +303,7 @@
         </select>
       </label>
       <label class="row check">
-        <input type="checkbox" checked={settings.english_only} disabled={busy !== null}
+        <input class="switch-input" type="checkbox" checked={settings.english_only} disabled={busy !== null}
           onchange={(e) => save({ english_only: (e.currentTarget as HTMLInputElement).checked })} />
         <span>English only (faster and more accurate for English)</span>
       </label>
@@ -332,7 +332,7 @@
     <section class="settings-card" aria-labelledby="voice-conversation-heading">
       <div class="card-heading"><h3 id="voice-conversation-heading">Conversation</h3></div>
       <label class="row check">
-        <input type="checkbox" checked={settings.conversation.labs_hands_free} disabled={busy !== null}
+        <input class="switch-input" type="checkbox" checked={settings.conversation.labs_hands_free} disabled={busy !== null}
           onchange={(e) => save({ conversation: { labs_hands_free: (e.currentTarget as HTMLInputElement).checked } })} />
         <span>Hands-free conversation <span class="badge">Preview</span><span class="meta">Raiker listens for the end of your sentence instead of waiting for you to release the button.</span></span>
       </label>
@@ -344,12 +344,12 @@
         <span class="meta">{settings.conversation.end_silence_ms} ms of silence</span>
       </label>
       <label class="row check">
-        <input type="checkbox" checked={settings.conversation.barge_in} disabled={busy !== null}
+        <input class="switch-input" type="checkbox" checked={settings.conversation.barge_in} disabled={busy !== null}
           onchange={(e) => save({ conversation: { barge_in: (e.currentTarget as HTMLInputElement).checked } })} />
         <span>Interrupt Raiker when I speak</span>
       </label>
       <label class="row check">
-        <input type="checkbox" checked={settings.conversation.speak_tool_progress} disabled={busy !== null}
+        <input class="switch-input" type="checkbox" checked={settings.conversation.speak_tool_progress} disabled={busy !== null}
           onchange={(e) => save({ conversation: { speak_tool_progress: (e.currentTarget as HTMLInputElement).checked } })} />
         <span>Say what Raiker is doing when a step takes a while</span>
       </label>

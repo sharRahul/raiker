@@ -15,7 +15,7 @@ operation answers with, and whether OpenAPI describes it (OPT-01/OPT-02 —
 Provider-specific subscription operations are counted below. Their exact paths
 and types are available in the generated OpenAPI document.
 
-**641 operations: 618 verified, 0 eligible, 0 deferred, 23 special.**
+**642 operations: 619 verified, 0 eligible, 0 deferred, 23 special.**
 
 | Method | Path | Request | Response | Status | Why |
 |---|---|---|---|---|---|
@@ -262,6 +262,7 @@ and types are available in the generated OpenAPI document.
 | POST | `/api/goals/{goal_id}/pause` | GoalActionRequest | GoalView | verified | _act |
 | PUT | `/api/goals/{goal_id}/plan` | UpdateGoalPlanRequest | GoalView | verified | _view |
 | POST | `/api/goals/{goal_id}/resume` | GoalActionRequest | GoalView | verified | _act |
+| POST | `/api/goals/{goal_id}/retry` | GoalActionRequest | GoalView | verified | _act |
 | POST | `/api/goals/{goal_id}/start` | GoalActionRequest | GoalView | verified | _act |
 | POST | `/api/goals/{goal_id}/stop` | GoalActionRequest | GoalStopped | verified | declared GoalStopped |
 | GET | `/api/guide` |  | GuideIndex | verified | declared GuideIndex |

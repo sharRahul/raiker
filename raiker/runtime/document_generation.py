@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import csv
+import hashlib
 import io
 import os
 import tempfile
@@ -107,6 +108,18 @@ def _pdf(text: str) -> bytes:
     return bytes(output)
 
 
+def _made_by_raiker(store: SQLiteStore, target: Path, principal_id: str) -> bool:
+    """Whether *target* still holds exactly what Raiker generated for this owner."""
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    return bool(store._rows(
+        """
+        SELECT 1 FROM session_attachment_refs r JOIN attachments a ON a.attachment_id = r.attachment_id
+        WHERE r.owner_principal_id = ? AND r.source = 'generated' AND a.sha256 = ? LIMIT 1
+        """,
+        (principal_id, digest),
+    ))
+
+
 def generate_document(
     workspace_root: str | Path, store: SQLiteStore, *, path: str, text: str,
     session_id: str, turn_id: str, principal_id: str,
@@ -116,6 +129,18 @@ def generate_document(
     media_type = MEDIA_TYPES.get(suffix)
     if media_type is None:
         return {"status": "failed", "error": {"type": "unsupported_document_format"}}
+    # Creating a document does not ask first, so it may add a file or renew one
+    # Raiker made, and never replace the owner's work: that is an edit, and an
+    # edit asks.
+    if target.exists() and not (target.is_file() and _made_by_raiker(store, target, principal_id)):
+        return {
+            "status": "failed",
+            "error": {
+                "type": "document_already_exists",
+                "path": path,
+                "message": "A different file already has this name. Choose another name, or change the file with write_file.",
+            },
+        }
     data = (
         text.encode("utf-8") if suffix in {".md", ".markdown"}
         else _docx(text) if suffix == ".docx"

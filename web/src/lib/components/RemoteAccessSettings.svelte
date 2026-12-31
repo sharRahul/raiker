@@ -461,7 +461,7 @@
 <style>
   /* FIXED-1404 — card titles at the size every other Settings card uses; they
      were the browser's h2, larger than the section's own heading above them. */
-  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 650; }
+  .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 600; }
   .setting-row {
     display: grid;
     /* FIXED-1391 — a fixed action column, so values line up down the page

@@ -567,7 +567,6 @@
     grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr);
     gap: var(--space-6);
     align-items: start;
-    max-width: 78rem;
   }
   .section-rail {
     display: flex;
@@ -600,7 +599,7 @@
   .rail-item.active {
     background: var(--accent-soft);
     color: var(--accent);
-    font-weight: 600;
+    font-weight: 500;
   }
   .section-body {
     min-width: 0;
@@ -613,7 +612,7 @@
   /* A navigation group label, which the finding names as a place
      for sentence case. Caps at 2xs with .09em tracking was four typographic
      devices doing the job of one. */
-  .rail-group { margin: var(--space-2) var(--space-3); color: var(--text-3); font-size: var(--text-xs); font-weight: 650; }
+  .rail-group { margin: var(--space-2) var(--space-3); color: var(--text-3); font-size: var(--text-xs); font-weight: 500; }
   .dirty-dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--warning); }
   .save-bar { position: sticky; bottom: var(--space-3); z-index: var(--z-raised); width: 100%; margin-top: var(--space-5); padding: var(--space-3) var(--space-4); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border: 1px solid var(--accent-border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-2); }
   .save-bar div { display: flex; gap: var(--space-2); }

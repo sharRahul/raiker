@@ -386,7 +386,7 @@
     gap: 0.3rem;
     color: var(--accent);
     font-size: var(--text-2xs);
-    font-weight: 700;
+    font-weight: 500;
   }
   .source-note { margin: 0; font-size: var(--text-sm); }
   .source-excerpt {
@@ -424,7 +424,7 @@
   /* First row of a spreadsheet is nearly always a header; weight it without
      claiming a semantic <th> the file never actually declared. */
   tr:first-child td {
-    font-weight: 600;
+    font-weight: 500;
     background: var(--neutral-soft);
   }
   .pdf-frame {

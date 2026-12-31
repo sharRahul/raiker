@@ -162,7 +162,7 @@
     color: var(--text-3);
     font: inherit;
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
     letter-spacing: 0.02em;
     cursor: pointer;
     padding: 0;

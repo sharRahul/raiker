@@ -1200,12 +1200,12 @@
           {/each}
         </div>
         <label class="posture-choice chat-setup">
-          <input type="checkbox" bind:checked={fileEditing} disabled={busy} />
+          <input class="switch-input" type="checkbox" bind:checked={fileEditing} disabled={busy} />
           <span><strong>Let Raiker edit files in this project</strong> — it asks before every change,
             and you can undo from a checkpoint. Commands, the network and git keep their own settings.</span>
         </label>
         <label class="posture-choice chat-setup">
-          <input type="checkbox" bind:checked={chatSetup} disabled={busy} />
+          <input class="switch-input" type="checkbox" bind:checked={chatSetup} disabled={busy} />
           <span><strong>Set up for Chat</strong> — turn on what everyday chat needs on this computer:
             memory, notes, tasks, reminders and saving files it makes. Reading the web and running
             commands stay off; turn them on in Permissions, where each asks you to confirm.</span>
@@ -1376,13 +1376,13 @@
   .first-task textarea:focus { outline: none; }
   .first-task .actions { justify-content: space-between; }
   .starters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); max-width: 40rem; }
-  .starter { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--neutral-border); border-radius: var(--r-md); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; }
-  .starter:hover:not(:disabled) { border-color: var(--accent-border); }
-  .setup-brand { display: flex; align-items: center; gap: .6rem; color: var(--text-1); font-size: var(--text-sm); font-weight: 750; }
+  .starter { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid transparent; border-radius: var(--r-md); background: var(--control-fill); color: var(--text-1); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; }
+  .starter:hover:not(:disabled) { background: var(--control-fill-hover); }
+  .setup-brand { display: flex; align-items: center; gap: .6rem; color: var(--text-1); font-size: var(--text-sm); font-weight: 600; }
   /* Scoped to the rail: the check and goal lists below are lists too. */
   .stage-rail { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; }
   .stage-rail li { display: grid; gap: .45rem; min-width: 0; color: var(--text-3); }
-  .stage-rail li strong { color: inherit; font-size: var(--text-xs); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stage-rail li strong { color: inherit; font-size: var(--text-xs); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .seg { display: block; height: 4px; border-radius: 4px; background: var(--neutral-border); transition: background .3s ease; }
   .stage-rail li.done .seg { background: var(--accent); }
   .stage-rail li.active .seg { background: linear-gradient(90deg, var(--accent), var(--brand)); }
@@ -1395,7 +1395,7 @@
   .eyebrow { margin: 0 0 .4rem; font-family: var(--font-mono); }
   h1 { margin: 0; color: var(--text-1); font-size: clamp(1.7rem, 4vw, 2.6rem); }
   strong { color: var(--text-1); } span { font-size: var(--text-sm); line-height: 1.45; }
-  .picked { margin: 0; color: var(--accent); font-size: var(--text-sm); font-weight: 650; }
+  .picked { margin: 0; color: var(--accent); font-size: var(--text-sm); font-weight: 500; }
   .note { margin: 0; color: var(--text-3); font-size: var(--text-sm); line-height: 1.5; max-width: 45rem; }
   /* Recommended is one sentence with a reason, not a card competing with the
      matrix below it: the point is that most owners need read no further. */
@@ -1417,8 +1417,9 @@
   .optional { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
   label { display: grid; gap: var(--space-2); max-width: 36rem; color: var(--text-1); } input { padding: .75rem .9rem; border: 1px solid var(--neutral-border); border-radius: var(--r-md); background: var(--surface); color: var(--text-1); }
   .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: 0; } .summary div { padding: var(--space-3); border: 1px solid var(--neutral-border); border-radius: var(--r-md); background: var(--sunken); } dt { color: var(--text-3); font-family: var(--font-mono); font-size: var(--text-2xs); } dd { margin: .35rem 0 0; color: var(--text-1); }
-  .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; } .quiet, .primary { width: max-content; border-radius: var(--r-pill); padding: .55rem .9rem; font: inherit; font-size: var(--text-sm); font-weight: 750; cursor: pointer; text-decoration: none; }
-  .quiet { border: 1px solid var(--neutral-border); background: var(--surface); color: var(--text-2); } .primary { border: 1px solid var(--action); background: var(--action); color: var(--action-text); } .error { color: var(--danger); }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; } .quiet, .primary { width: max-content; border-radius: var(--r-pill); padding: 0 .9rem; font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; text-decoration: none;  min-height: var(--control-min-h);} .primary { font-weight: 600; }
+  .quiet { display: inline-flex; align-items: center; border: 1px solid transparent; min-height: var(--control-min-h); background: var(--control-fill); color: var(--text-2); }
+  .quiet:hover:not(:disabled) { background: var(--control-fill-hover); } .primary { border: 1px solid var(--action); background: var(--action); color: var(--action-text); } .error { color: var(--danger); }
   /* DIST-05/06 — check rows say their state in words, with colour as a second
      cue. Flat rows on one surface rather than a card per check: a dozen boxed
      rows read as a dozen problems even when every one of them passed. */
@@ -1432,7 +1433,7 @@
   .check-state { grid-column: 3; grid-row: 1; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-3); }
   .check.warn .check-state { color: var(--warning); } .check.fail .check-state { color: var(--danger); }
   .check-detail, .check-remedy { grid-column: 2 / 4; color: var(--text-3); }
-  .check-remedy { color: var(--text-1); font-weight: 600; }
+  .check-remedy { color: var(--text-1); font-weight: 500; }
   .path { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
   .continue-hint { margin-left: auto; color: var(--text-2); font-size: var(--text-sm); align-self: center; }
 </style>

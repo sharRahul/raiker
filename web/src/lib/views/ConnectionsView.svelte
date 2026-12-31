@@ -651,7 +651,7 @@
     min-width: 0;
   }
   .row-name {
-    font-weight: 650;
+    font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -722,7 +722,7 @@
     min-width: 6.5rem;
     color: var(--text-2);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .effect[data-effect="changes"] {
     color: var(--warn-text, var(--warn));

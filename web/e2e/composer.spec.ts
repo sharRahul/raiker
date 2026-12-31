@@ -1461,11 +1461,11 @@ test("composer context is concise and detailed usage is available on demand", as
   await trigger.click();
   const panel = page.getByRole("dialog", { name: "Context for this turn" });
   await expect(panel).not.toContainText("undefined");
-  const details = panel.locator("details");
+  const details = panel.locator("details.inspector-detail");
   await expect(details).not.toHaveAttribute("open", "");
   await expect(panel.getByRole("region", { name: "Context window and cost details" })).toBeHidden();
   await capture(page, join(shots, "composer-context-quiet.png"));
-  await details.locator("summary").click();
+  await details.locator("> summary").first().click();
   await expect(panel.getByRole("region", { name: "Context window and cost details" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
@@ -2118,4 +2118,40 @@ test("a waiting decision comes before an offer on a phone, and the message box s
   expect(await top(".brief-slot")).toBeGreaterThan(at);
   await expect(page.locator(".workbench .start")).toBeInViewport({ ratio: 0.9 });
   expect(await top(".workbench .start")).toBeGreaterThan(at);
+});
+
+test("the Memory map names a record only when it is pointed at, focused or tapped", async ({ page }) => {
+  await readyHost(page);
+  const names = ["Raiker release plan for the spring launch", "Weekend itinerary", "Compare clay and slate roof tiles", "Priya", "Dentist appointment", "Tile calculator"];
+  const nodes = Array.from({ length: 30 }, (_, index) => ({ node_id: `memory:${index}`, node_type: ["memory", "session", "task", "entity"][index % 4], label: `${names[index % names.length]} ${index}`, status: "completed", detail: "A long note about price, delivery and samples. ".repeat(12), progress_percent: null, is_real: true }));
+  const edges = nodes.slice(1).map((node, index) => ({ source: node.node_id, target: `memory:${index % 5}`, relationship: "related_to", is_active: true }));
+  edges.push({ ...edges[0] }); // the same relationship, recorded twice
+  await page.route("**/api/brain", route => route.fulfill({ json: { generated_at: "2026-12-31T09:00:00Z", edges, nodes } }));
+  for (const [width, height] of [[1280, 820], [820, 1180], [402, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("http://127.0.0.1:8765/#/memory?tab=map");
+    await expect(page.getByRole("application")).toBeVisible();
+    await page.waitForTimeout(1500);
+    await expect(page.locator(".node-label")).toHaveCount(0);
+    await expect(page.locator(".graph-stage line:not(.particle)")).toHaveCount(30);
+    await expect(page.getByRole("button", { name: /^30 records/ })).toBeVisible();
+    if (width > 900) {
+      await page.locator(".graph-node .node-circle").nth(8).hover({ force: true });
+      await expect(page.locator(".node-label")).toHaveText([/tiles 8$/]);
+      await page.screenshot({ path: `../output/playwright/memory-map-${width}-hover.png` });
+      await page.mouse.move(5, 5);
+      await expect(page.locator(".node-label")).toHaveCount(0);
+    }
+    await expect(page.locator(".graph-meta")).toHaveCount(0);
+    const bar = (await page.locator(".viewport-controls").boundingBox())!;
+    expect(Math.round(width - bar.x - bar.width)).toBe(16);
+    expect(Math.round(height - bar.y - bar.height)).toBeLessThanOrEqual(17);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `../output/playwright/memory-map-${width}.png` });
+    await page.locator(".graph-node").nth(8).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("complementary", { name: "Record inspector" })).toBeVisible();
+    await page.screenshot({ path: `../output/playwright/memory-map-${width}-open.png` });
+    await page.getByRole("button", { name: "Close inspector" }).click();
+  }
 });

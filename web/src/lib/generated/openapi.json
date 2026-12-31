@@ -54078,6 +54078,56 @@
         "summary": "Resume Goal"
       }
     },
+    "/api/goals/{goal_id}/retry": {
+      "post": {
+        "description": "The owner asks for the steps that did not finish again; finished steps are kept.",
+        "operationId": "retry_goal_api_goals__goal_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "title": "Goal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Goal"
+      }
+    },
     "/api/goals/{goal_id}/start": {
       "post": {
         "description": "The owner's intent to run: the first due steps are filed as ordinary tasks.",

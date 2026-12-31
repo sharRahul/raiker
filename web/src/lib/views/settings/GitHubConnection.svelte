@@ -709,7 +709,7 @@
         <input id="app-callback" class="input" autocomplete="off" bind:value={appCallback} placeholder="https://raiker.example/api/github/callback" />
         <label class="field-label" for="app-key">Private key file</label>
         <input id="app-key" class="input" autocomplete="off" bind:value={appKeyPath} placeholder="/etc/raiker/github-app.pem" />
-        <label class="check"><input type="checkbox" bind:checked={appWebhooks} /> Receive webhooks</label>
+        <label class="check"><input class="switch-input" type="checkbox" bind:checked={appWebhooks} /> Receive webhooks</label>
         <div class="actions">
           <button class="btn btn-primary" type="submit" disabled={busy || !appClientId.trim()}>Save</button>
           <button class="btn" type="button" onclick={validateApp} disabled={busy}>Validate</button>
@@ -765,6 +765,6 @@
   .risks { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
   .risks th, .risks td { text-align: left; padding: 0.3rem var(--space-2); border-bottom: 1px solid var(--border); }
   .risks th { color: var(--text-3); font-weight: 500; font-size: var(--text-xs); }
-  .advanced summary { cursor: pointer; font-weight: 600; }
+  .advanced summary { cursor: pointer; font-weight: 500; }
   .advanced[open] summary { margin-bottom: var(--space-3); }
 </style>

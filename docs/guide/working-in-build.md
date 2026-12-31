@@ -493,8 +493,7 @@ the button becomes **Resume**, which lets the same processes carry on from
 where they stopped. A command left paused for 30 minutes is stopped and
 reported, so it never holds the sandbox. Commands in the native Windows
 sandbox account cannot be frozen yet; they finish first and the turn parks
-after them. The running row, its step list and the follow-up pills
-work as in Chat; see [Working in Chat](working-in-chat.md).
+after them. The follow-up pills work as in Chat; see [Working in Chat](working-in-chat.md).
 
 **Stopping a turn** keeps its record. A Build turn you stop is closed as
 **Stopped** at its next safe boundary; the target it started on stays recorded,
@@ -550,7 +549,8 @@ stall the approved commit — so this reports your signing, not its own.
 
 ### What the chosen model can do
 
-Above the message box, Build shows the last result of testing that exact model:
+Open the context line under the message box (the project's name) to see the last
+result of testing that exact model:
 **Not tested**, **Chat only**, **Direct reads only**, **Tools verified** or **Not
 reachable**. Open it and choose **Test this model**: Raiker writes a random value
 to a temporary file and checks four things separately — the model answers, it
@@ -562,14 +562,31 @@ of your files are touched.
 - *Not reachable* keeps the earlier results and says they are from the last time
   the model answered.
 - The result informs you. It never blocks a model and never permits anything.
+- The composer itself mentions the model only when its last test found something
+  it could not do.
+
+### Reading while it works
+
+When a turn has several steps, its **Plan** sits just above the composer, in Chat
+too. It shows what is done and what is next. Press **Plan** to fold it to one line;
+a finished plan folds itself.
+
+Build follows an answer to its end until you scroll up. **Jump to latest** then
+appears, and takes you back down. You can open another conversation or page while
+an answer runs: it carries on, and is there when you come back.
+
+Files and pages used more than once are listed once under **Sources**, with a count.
 
 ### Which file a turn means
 
-Above the composer, Build names the folder that would receive edits and the
-project that holds the conversation. When your message names a file, it adds the
-file's full path in the workspace. If another folder in play has a file of the
-same name — two READMEs, say — it warns you before you run. An approval whose
-file is outside the selected repository says so on the card.
+The repository named at the top of Build is the one a turn works in. A path that
+starts with its folder, such as `app/stats.py`, always means the file in that
+repository, for reading, editing, running tests and Git. Any other path belongs
+to the project's own folder, or to the workspace when the project has none.
+
+If your message names a file that another folder in play also has — two READMEs,
+say — the composer says which one the turn means before you run. An approval
+whose file is outside the selected repository says so on the card.
 
 ## Reading the repository
 

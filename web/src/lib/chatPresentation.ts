@@ -78,6 +78,13 @@ const WEB_REFUSALS: Record<string, string> = {
   web_host_not_public: "it points inside your own network",
   web_host_unresolved: "that name does not resolve",
   web_url_invalid: "not a web address",
+  web_url_not_https: "not a secure (https) address",
+  web_fetch_failed: "the page did not load",
+  web_too_many_redirects: "the page kept redirecting",
+  web_search_failed: "the search did not work",
+  web_search_bad_response: "the search gave an answer Raiker could not read",
+  web_search_no_results_in_domains: "nothing found on the sites it asked for",
+  web_egress_blocked: "web access is blocked here",
 };
 
 /**
@@ -89,13 +96,23 @@ const POLICY_REFUSALS: Record<string, string> = {
   denied_by_decision_mode: "set to Never in Permissions",
   path_outside_workspace: "outside the workspace",
   protected_path: "a protected folder",
+  not_found: "it does not exist",
 };
 const SILENT_REASONS = new Set(["runtime_protection_preserved"]);
+
+function httpWords(status: string): string {
+  if (status === "401" || status === "403") return `the site does not allow it (${status})`;
+  if (status === "404" || status === "410") return `the page is not there (${status})`;
+  if (status === "429") return "the site asked to slow down (429)";
+  return `the site answered with an error (${status})`;
+}
 
 export function reasonWords(code: string): string {
   const family = code.split(":")[0];
   const exit = /^exit_code:(-?\d+)$/.exec(code);
   if (exit !== null) return `the command finished with exit code ${exit[1]}`;
+  const http = /^web_http_error:(\d+)$/.exec(code);
+  if (http !== null) return httpWords(http[1]);
   return WEB_REFUSALS[family] ?? POLICY_REFUSALS[family] ?? code;
 }
 
@@ -257,8 +274,14 @@ export function hasRunningTool(rows: ToolCallRow[]): boolean {
  */
 export function collectReasoning(events: StreamEvent[]): string {
   let text = "";
+  // Thinking again after a step is a new thought: without the break the two ran
+  // together as "…this comparison.The search…".
+  let stepped = false;
   for (const event of events) {
+    if (event.kind === "tool") stepped = true;
     if (event.kind !== "reasoning_delta" || event.text.length === 0) continue;
+    if (stepped && text !== "") text = `${text.trimEnd()}\n\n`;
+    stepped = false;
     text += event.text;
   }
   return text;

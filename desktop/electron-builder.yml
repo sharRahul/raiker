@@ -45,6 +45,11 @@ mac:
   gatekeeperAssess: false
   entitlements: build-resources/entitlements.mac.plist
   entitlementsInherit: build-resources/entitlements.mac.plist
+  # The command runner is used only when it matches the fingerprint recorded
+  # beside it. Signing it again changes it, and then no command can run. The
+  # app's own seal still covers the file. A build signed with an Apple
+  # certificate has to sign the runner before its fingerprint is recorded.
+  signIgnore: ["/raiker-command-runner$"]
   # raiker/app/macos_minimum.py; the build refuses anything inside that needs more.
   minimumSystemVersion: "26.0"
   extendInfo:
@@ -113,7 +118,7 @@ msi:
   upgradeCode: 6F3B2A18-9C42-4E7D-9E52-2B4F1C8A7D30
 
 linux:
-  icon: ../raiker/assets/raiker-icon.png
+  icon: build-resources/linux-icons
   executableName: raiker
   syncDesktopName: true
   category: Utility

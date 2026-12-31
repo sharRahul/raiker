@@ -577,18 +577,19 @@
     display: inline-flex;
     align-items: center;
     gap: 0.42rem;
-    border: 1px solid var(--neutral-border);
+    min-height: var(--control-min-h);
+    border: 1px solid transparent;
     border-radius: var(--r-pill);
     padding: 0.22rem 0.46rem;
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-2);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     cursor: pointer;
   }
   .model-trigger:hover:not(:disabled) {
     color: var(--text-1);
-    border-color: var(--accent-border);
+    background: var(--control-fill-hover);
   }
   .model-trigger:disabled {
     opacity: 0.62;
@@ -627,7 +628,7 @@
     padding: 0.3rem 0.48rem 0.24rem;
     color: var(--text-1);
     font-size: var(--text-xs);
-    font-weight: 800;
+    font-weight: 500;
     letter-spacing: 0.03em;
   }
   .model-provider-header :global(.provider-logo) {
@@ -692,7 +693,7 @@
     flex: none;
     color: var(--warn);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   .decision-detail {
     margin: 0;
@@ -725,19 +726,18 @@
     color: var(--text-2);
   }
   .setup-action {
-    border: 1px solid var(--warn-border, var(--neutral-border));
+    border: 1px solid transparent;
     border-radius: var(--r-pill);
     padding: 0.2rem 0.48rem;
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-1);
     font: inherit;
     font-size: var(--text-2xs);
-    font-weight: 750;
+    font-weight: 500;
     cursor: pointer;
   }
   .setup-action:hover {
-    border-color: var(--accent-border);
-    background: var(--accent-soft);
+    background: var(--control-fill-hover);
   }
   /* The effort reads as the model's qualifier rather than a second value, so it
      sits in the trigger at the muted weight the reference composers use. */
@@ -818,20 +818,20 @@
   }
   .switch {
     flex: none;
-    width: 3rem;
-    height: 1.75rem;
+    width: 2.1rem;
+    height: 1.2rem;
     border-radius: var(--r-pill);
-    background: var(--neutral-border);
+    background: var(--border-strong);
     position: relative;
     transition: background var(--motion-fast) var(--ease);
   }
   .switch::after {
     content: "";
     position: absolute;
-    top: 0.1875rem;
-    left: 0.1875rem;
-    width: 1.375rem;
-    height: 1.375rem;
+    top: 0.15rem;
+    left: 0.15rem;
+    width: 0.9rem;
+    height: 0.9rem;
     border-radius: 50%;
     background: var(--control-thumb);
     transition: transform var(--motion-fast) var(--ease);
@@ -840,7 +840,7 @@
     background: var(--accent);
   }
   .switch[data-on="true"]::after {
-    transform: translateX(1.25rem);
+    transform: translateX(0.9rem);
   }
   @media (prefers-reduced-motion: reduce) {
     .switch,
@@ -866,14 +866,14 @@
     font-size: var(--text-xs);
     color: var(--text-3);
   }
-  .default-line strong { color: var(--text-1); font-weight: 650; }
+  .default-line strong { color: var(--text-1); font-weight: 500; }
   .reset-default {
     margin-left: auto;
     border: 0;
     background: transparent;
     color: var(--accent);
     font: inherit;
-    font-weight: 650;
+    font-weight: 500;
     cursor: pointer;
     padding: 0;
   }

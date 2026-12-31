@@ -336,7 +336,7 @@
     opacity: 0.7;
   }
   .option-name {
-    font-weight: 650;
+    font-weight: 500;
   }
   .option-mark {
     display: inline-flex;
@@ -347,7 +347,7 @@
     margin-left: var(--space-2);
     color: var(--text-3);
     font-size: var(--text-xs);
-    font-weight: 550;
+    font-weight: 500;
   }
   .option-description {
     color: var(--text-2);

@@ -286,7 +286,7 @@
     margin: 0;
   }
   figcaption {
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-1);
     margin-bottom: var(--space-2);
   }
@@ -350,5 +350,5 @@
   .dot { fill: var(--chart-1); stroke: var(--surface); stroke-width: 1.5; }
   /* A share printed on its own segment, in the surface colour so it reads on
      every series colour from the ramp, in either theme. */
-  .share { fill: var(--text-inverse); font-size: 11px; font-weight: 650; }
+  .share { fill: var(--text-inverse); font-size: 11px; font-weight: 500; }
 </style>

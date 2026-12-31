@@ -363,8 +363,17 @@ describe("App shell", () => {
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(/raiker could not be checked/i);
     });
-    expect(screen.queryByRole("navigation", { name: /primary/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /all navigation/i })).not.toBeInTheDocument();
     expect(screen.getByText(/I cannot reach Raiker/i)).toBeInTheDocument();
+  });
+
+  it("opens the workspace by itself once a failed check passes", async () => {
+    stubFetch({ "POST /api/auth/login": BOOTSTRAP_ROUTES["POST /api/auth/login"] });
+    render(App);
+    await signIn();
+    await screen.findByText(/raiker could not be checked/i);
+    stubFetch(BOOTSTRAP_ROUTES);
+    expect(await screen.findByRole("navigation", { name: /all navigation/i }, { timeout: 4000 })).toBeInTheDocument();
   });
 });
 

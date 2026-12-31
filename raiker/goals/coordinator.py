@@ -45,6 +45,7 @@ from raiker.goals.lifecycle import (
     REASONS,
     RECORD_VALIDATORS,
     SETTLED_STATES,
+    STEP_RETRYABLE,
     STEP_SETTLED,
     allowed_actions,
     step_from_task,
@@ -113,12 +114,14 @@ class GoalCoordinator:
         """
         from raiker.tasks.cost_limit import resolve_price
 
+        # A step run again has a new task; what its earlier one cost still counts.
+        task_ids = {str(step["task_id"]) for step in goal["steps"] if step.get("task_id")}
+        task_ids.update(goal_store.dispatched_task_ids(self.store, owner=owner, goal_id=str(goal["goal_id"])))
         sessions: list[str] = []
-        for step in goal["steps"]:
-            if step.get("task_id"):
-                task = self.store.load_task(str(step["task_id"]))
-                if task is not None:
-                    sessions.append(task.run_session_id)
+        for task_id in sorted(task_ids):
+            task = self.store.load_task(task_id)
+            if task is not None and task.run_session_id not in sessions:
+                sessions.append(task.run_session_id)
         if not sessions:
             return Spend(Decimal(0), [], [])
         marks = ",".join("?" * len(sessions))
@@ -186,7 +189,7 @@ class GoalCoordinator:
             "project_id": goal.get("project_id"), "model_profile": goal.get("model_profile"),
             "model": goal.get("model"), "status": status, "reason": goal["reason"],
             "reason_text": REASONS.get(str(goal["reason"]), ""), "reason_detail": goal["reason_detail"],
-            "revision": int(goal["revision"]), "allowed_actions": allowed_actions(status),
+            "revision": int(goal["revision"]), "allowed_actions": allowed_actions(status, (s["state"] for s in goal["steps"])),
             "created_at": goal["created_at"], "updated_at": goal["updated_at"],
             "accepted_at": goal.get("accepted_at"), "settled_at": goal.get("settled_at"),
             "criteria": criteria, "steps": steps,
@@ -216,7 +219,7 @@ class GoalCoordinator:
     # ── owner actions ────────────────────────────────────────────────────
 
     def _require_action(self, goal: dict[str, Any], action: str) -> None:
-        if action not in allowed_actions(str(goal["status"])):
+        if action not in allowed_actions(str(goal["status"]), (s["state"] for s in goal["steps"])):
             raise GoalError("goal_action_not_allowed", f"{action}:{goal['status']}")
 
     def accept(self, owner: str, goal_id: str, base_revision: int) -> None:
@@ -305,6 +308,38 @@ class GoalCoordinator:
                 raise GoalError("goal_revision_stale")
         reached = self._interrupt(owner, self._goal(owner, goal_id), "resume", "Goal resumed")
         self._event(owner, goal_id, "goal_resumed", {"steps_resumed": reached})
+        self.advance(owner, goal_id)
+
+    def retry(self, owner: str, goal_id: str, base_revision: int) -> None:
+        """Failed or partial → running: file the steps that did not finish again.
+
+        Only the owner asks for this: what an interrupted step did before it
+        stopped is not known, so nothing reruns on its own. Finished steps, their
+        evidence and the owner's confirmations are kept, and the profile, model
+        chain and budget are rechecked first, as for Resume.
+        """
+        goal = self._goal(owner, goal_id)
+        self._require_action(goal, "retry")
+        again = [str(s["step_id"]) for s in goal["steps"] if s["state"] in STEP_RETRYABLE]
+        due = {**goal, "steps": [
+            {**s, "state": "pending"} if s["state"] in STEP_RETRYABLE else s for s in goal["steps"]
+        ]}
+        blocker = self._revalidate(owner, due, repin=True)
+        if blocker is not None:
+            raise GoalError(*blocker)
+        with self.store.connect() as connection:
+            if not goal_store.transition(
+                connection, owner=owner, goal_id=goal_id, base_revision=base_revision,
+                from_states=("failed", "partial"), to_state="running", settled_at=None,
+            ):
+                raise GoalError("goal_revision_stale")
+            for step_id in again:
+                connection.execute(
+                    "UPDATE goal_steps SET state = 'pending', reason = '', task_id = NULL, updated_at = ? "
+                    "WHERE goal_id = ? AND step_id = ?",
+                    (utc_now(), goal_id, step_id),
+                )
+        self._event(owner, goal_id, "goal_retried", {"steps": len(again)})
         self.advance(owner, goal_id)
 
     def stop(self, owner: str, goal_id: str, base_revision: int) -> dict[str, int]:

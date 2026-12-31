@@ -167,10 +167,10 @@
           {#if editing === profile.profile_id}
             <form class="edit" onsubmit={(e) => save(profile, e)}>
               <label>Name <input bind:value={draft.name} maxlength="60" required /></label>
-              <label class="inline"><input type="checkbox" bind:checked={draft.allow_local} /> Models on this machine</label>
-              <label class="inline"><input type="checkbox" bind:checked={draft.allow_hosted} /> Hosted models</label>
+              <label class="inline"><input class="switch-input" type="checkbox" bind:checked={draft.allow_local} /> Models on this machine</label>
+              <label class="inline"><input class="switch-input" type="checkbox" bind:checked={draft.allow_hosted} /> Hosted models</label>
               <label>Only these providers (comma-separated, empty for any) <input bind:value={draft.providers} placeholder="anthropic, ollama" /></label>
-              <label class="inline"><input type="checkbox" bind:checked={draft.memory_to_hosted} disabled={!draft.allow_hosted} /> Personal memory may go to a hosted model</label>
+              <label class="inline"><input class="switch-input" type="checkbox" bind:checked={draft.memory_to_hosted} disabled={!draft.allow_hosted} /> Personal memory may go to a hosted model</label>
               <label>Step runs per goal <input type="number" min="1" max="100" bind:value={draft.max_step_runs} /></label>
               <label>Cost limit per goal, USD (empty for none) <input inputmode="decimal" bind:value={draft.max_cost_usd} /></label>
               <div class="actions">
@@ -240,5 +240,5 @@
   .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .muted { color: var(--text-2); }
   .small { font-size: var(--text-sm); }
-  .notice { margin: 0; font-weight: 600; }
+  .notice { margin: 0; font-weight: 500; }
 </style>

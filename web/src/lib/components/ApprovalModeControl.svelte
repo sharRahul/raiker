@@ -150,7 +150,7 @@
 <style>
   .approval-mode-control { position: relative; display: flex; align-items: center; gap: .35rem; }
   .approval-trigger, .approval-choice { font: inherit; }
-  .approval-trigger { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--neutral-border); background: var(--surface); color: var(--text-2); font-size: var(--text-xs); font-weight: 600; padding: .2rem .45rem; border-radius: var(--r-pill); cursor: pointer; }
+  .approval-trigger { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--neutral-border); background: var(--surface); color: var(--text-2); font-size: var(--text-xs); font-weight: 500; padding: .2rem .45rem; border-radius: var(--r-pill); cursor: pointer; }
   .approval-trigger:hover { border-color: var(--accent-border); color: var(--text-1); }
   /* Opens **upward**. This control lives in the composer bar, which is pinned to
      the bottom of the viewport in both Chat and Build, so a menu dropped below
@@ -163,7 +163,7 @@
   .approval-menu.down { --menu-origin: top left; bottom: auto; top: calc(100% + .3rem); box-shadow: var(--shadow-2); }
   .approval-choice { width: 100%; display: grid; grid-template-columns: 1rem 1fr 1rem; align-items: start; gap: .45rem; padding: .4rem .45rem; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-2); text-align: left; cursor: pointer; }
   .choice-copy { display: grid; gap: .1rem; min-width: 0; }
-  .choice-label { font-weight: 600; }
+  .choice-label { font-weight: 500; }
   .choice-detail { color: var(--text-3); font-size: var(--text-xs); line-height: 1.35; }
   .approval-choice:hover:not(:disabled) .choice-detail { color: var(--text-2); }
   .approval-choice:hover:not(:disabled) { background: var(--surface-raised); color: var(--text-1); }

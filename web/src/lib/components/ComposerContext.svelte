@@ -230,7 +230,7 @@
     margin: 0;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   dl {
     display: grid;

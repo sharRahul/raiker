@@ -124,7 +124,7 @@
     background: var(--surface);
     color: var(--text-2);
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     cursor: pointer;
   }
   .mode-trigger:hover:not(:disabled) {
@@ -160,7 +160,7 @@
     margin: 0.2rem 0.48rem 0.3rem;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 750;
+    font-weight: 500;
   }
   .mode-choice {
     width: 100%;

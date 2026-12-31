@@ -28,7 +28,7 @@ describe("LoginView", () => {
     expect(screen.getByRole("button", { name: "Unlock Raiker" })).toBeInTheDocument();
     // QUI-V04 — the large raven is the one labelled image; the small mark
     // beside the visible wordmark is decorative.
-    expect(screen.getByRole("img", { name: "Raiker" })).toHaveAttribute("src", "/raiker-mark.png?v=raven2");
+    expect(screen.getByRole("img", { name: "Raiker" })).toHaveAttribute("src", "/raiker-mark.png?v=raven3");
     await waitFor(() => expect(screen.getByText("I am ready when you are.")).toBeInTheDocument());
     // The greeting and the idle statement are never shown together.
     expect(screen.queryByText("Hello! I am Raiker.")).not.toBeInTheDocument();

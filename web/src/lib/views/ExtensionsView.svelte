@@ -226,7 +226,7 @@
       {:else}
         <label class="hooks-switch">
           <input
-            type="checkbox"
+            class="switch-input" type="checkbox"
             checked={hooks.disabled}
             disabled={hooksBusy}
             onchange={(event) => void setHooksDisabled(event.currentTarget.checked)}
@@ -601,7 +601,7 @@
     gap: var(--space-2);
     margin-top: var(--space-3);
     font-size: var(--text-sm);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-1);
     cursor: pointer;
   }
@@ -626,7 +626,7 @@
   }
   .hook-scope {
     font-size: var(--text-2xs);
-    font-weight: 750;
+    font-weight: 500;
     color: var(--text-3);
   }
   /* A plugin rule carries the plugin's name where the other rules carry a scope
@@ -645,7 +645,7 @@
   }
   .matcher,
   .events summary { cursor: pointer; display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
-  .events-h { font-size: var(--text-md); font-weight: 600; margin: 0; display: inline; }
+  .events-h { font-size: var(--text-md); font-weight: 500; margin: 0; display: inline; }
   /* FIXED-1399 — every card on these tabs titles at one size; three used the
      page-heading size and three the card size, side by side. */
   .card > h2:not(.sr-only) { font-size: var(--text-md); font-weight: 600; margin: 0 0 var(--space-2); }

@@ -233,7 +233,7 @@
     padding: 0;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 750;
+    font-weight: 500;
   }
   .search {
     min-height: 30px;
@@ -261,16 +261,16 @@
      coloured button on every line would compete with all of them at once. */
   .use {
     flex: none;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-pill);
     padding: 0.1rem 0.5rem;
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-2);
     font: inherit;
     font-size: var(--text-2xs);
     cursor: pointer;
   }
-  .use:hover { border-color: var(--accent-border); color: var(--accent); }
+  .use:hover { background: var(--control-fill-hover); color: var(--accent); }
   .use.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
   .recommended { max-height: none; gap: 0.25rem; }
   .rec { padding: 0.25rem 0.1rem; }
@@ -310,36 +310,33 @@
     left: 0.1rem;
     opacity: 0;
     margin: 0;
-    width: 1.65rem;
-    height: 0.92rem;
+    width: 2.1rem;
+    height: 1.2rem;
     cursor: pointer;
   }
   .track {
     flex: 0 0 auto;
-    width: 1.65rem;
-    height: 0.92rem;
+    width: 2.1rem;
+    height: 1.2rem;
     border-radius: var(--r-pill);
-    background: var(--sunken);
-    border: 1px solid var(--neutral-border);
+    background: var(--border-strong);
     display: inline-flex;
     align-items: center;
-    padding: 0 0.1rem;
+    padding: 0 0.15rem;
     transition: background 0.12s ease;
   }
   .knob {
-    width: 0.62rem;
-    height: 0.62rem;
+    width: 0.9rem;
+    height: 0.9rem;
     border-radius: 50%;
-    background: var(--text-3);
+    background: var(--control-thumb);
     transition: transform 0.12s ease, background 0.12s ease;
   }
   input:checked + .track {
-    background: var(--accent-soft);
-    border-color: var(--accent-border);
+    background: var(--accent);
   }
   input:checked + .track .knob {
-    transform: translateX(0.68rem);
-    background: var(--accent, var(--text-1));
+    transform: translateX(0.9rem);
   }
   input:focus-visible + .track {
     outline: 3px solid var(--focus-ring);

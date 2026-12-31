@@ -115,9 +115,9 @@ describe("subtle semantic palette", () => {
 });
 
 describe("global accessibility styles", () => {
-  it("keeps shared shell controls at 44px in a narrow window", () => {
+  it("makes every shared control 44px on a phone or a touch screen", () => {
     expect(stylesheet).toMatch(
-      /@media \(max-width: 1023px\)\s*\{\s*\.btn,\s*\.input,\s*\.select,\s*\.stop-btn\s*\{\s*min-height: 44px;/s,
+      /@media \(max-width: 767px\), \(pointer: coarse\) \{\s*:root:root \{\s*--control-min-h: 44px;/s,
     );
   });
 
@@ -154,11 +154,25 @@ describe("sliders and switch controls", () => {
     expect(themeTokens(":root[data-theme=\"dark\"]")["--control-thumb"]).toBe("#F2F4F7");
   });
 
-  it("keeps both the model and Settings switches on the shared 48×28 scale", () => {
-    expect(modelPickerStyles).toMatch(/\.switch\s*\{[^}]*width: 3rem;[^}]*height: 1\.75rem;/s);
-    expect(modelPickerStyles).toMatch(/\.switch::after\s*\{[^}]*width: 1\.375rem;[^}]*height: 1\.375rem;/s);
-    expect(stylesheet).toMatch(/\.switch-input\s*\{[^}]*inline-size: 3rem;[^}]*block-size: 1\.75rem;/s);
-    expect(stylesheet).toMatch(/\.switch-input::after\s*\{[^}]*inline-size: 1\.375rem;[^}]*block-size: 1\.375rem;/s);
+  it("draws every on/off pill at the size Memory uses, with no border", () => {
+    expect(modelPickerStyles).toMatch(/\.switch\s*\{[^}]*width: 2\.1rem;[^}]*height: 1\.2rem;/s);
+    expect(modelPickerStyles).toMatch(/\.switch::after\s*\{[^}]*width: 0\.9rem;[^}]*height: 0\.9rem;/s);
+    expect(stylesheet).toMatch(/\.switch-input\s*\{[^}]*inline-size: 2\.1rem;[^}]*block-size: 1\.2rem;[^}]*border: 0;/s);
+    expect(stylesheet).toMatch(/\.switch-input::after\s*\{[^}]*inline-size: \.9rem;[^}]*block-size: \.9rem;/s);
+  });
+
+  it("gives every button one height and no border", () => {
+    const btn = stylesheet.match(/\n\.btn \{[^}]*\}/s)?.[0] ?? "";
+    expect(btn).toContain("border: 1px solid transparent;");
+    expect(btn).toContain("min-height: var(--control-min-h);");
+    for (const variant of ["primary", "soft", "danger", "ghost"]) {
+      expect(stylesheet).not.toMatch(new RegExp(`\\.btn-${variant}[^{]*\\{[^}]*border-color`, "s"));
+    }
+    expect(stylesheet).toMatch(/\.btn-sm \{[^}]*padding-inline:[^}]*\}/s);
+  });
+
+  it("draws a dropdown as a soft fill with no border", () => {
+    expect(stylesheet).toMatch(/:where\(select\),\s*\.select \{[^}]*border-color: transparent;[^}]*background-color: var\(--control-fill\);/s);
   });
 });
 
@@ -167,9 +181,9 @@ describe("sliders and switch controls", () => {
 // that hard-codes a colour would break theme parity without any view changing.
 describe("shared design primitives", () => {
   it("defines the shared desktop canvas and twelve-column grid tokens", () => {
-    expect(stylesheet).toContain("--page-reading: 72rem");
-    expect(stylesheet).toContain("--page-workspace: 73.75rem");
-    expect(stylesheet).toContain("--page-operational: 73.75rem");
+    expect(stylesheet).toContain("--page-reading: 100%");
+    expect(stylesheet).toContain("--page-workspace: 100%");
+    expect(stylesheet).toContain("--page-operational: 100%");
     expect(stylesheet).toContain("--grid-columns: 12");
     expect(stylesheet).toContain("--grid-gap: var(--space-4)");
   });

@@ -47,6 +47,7 @@ def keyring(monkeypatch: pytest.MonkeyPatch) -> FakeKeyring:
     fake = FakeKeyring()
     monkeypatch.setenv(os_keystore.KEYSTORE_ENV, "auto")
     monkeypatch.setattr(os_keystore, "_keyring", lambda: fake)
+    monkeypatch.setattr(os_keystore, "_answers", {})
     return fake
 
 
@@ -93,6 +94,7 @@ def test_an_unreadable_protected_key_fails_closed_and_is_never_replaced(
     ensure_vault_key(tmp_path)
     reference = vault_key_path(tmp_path).read_text(encoding="ascii")
     keyring.refuse = True
+    os_keystore._answers.clear()  # a restart: nothing is remembered
     with pytest.raises(os_keystore.KeystoreUnavailableError):
         read_vault_key(tmp_path)
     with pytest.raises(os_keystore.KeystoreUnavailableError):
@@ -123,3 +125,53 @@ def test_erasing_an_instance_on_uninstall_removes_its_keystore_item(
     plan = plan_uninstall(workspace, disposition="erase", home=tmp_path, detect_source=False)
     apply_uninstall(plan, workspace, home=tmp_path)
     assert keyring.items == {}
+
+
+def test_macos_is_asked_once_whether_the_owner_allows_or_denies(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(os_keystore.sys, "platform", "darwin")
+    text = f"{os_keystore.MARKER}keyring:vault-key:abc"
+    asked: list[str] = []
+
+    def deny(account: str) -> str | None:
+        asked.append(account)
+        raise RuntimeError("denied")
+
+    monkeypatch.setattr(os_keystore, "_answers", {})
+    monkeypatch.setattr(os_keystore, "_read_keyring", deny)
+    for _ in range(3):
+        with pytest.raises(os_keystore.KeystoreUnavailableError):
+            os_keystore.unprotect(text)
+    assert len(asked) == 1
+
+    def allow(account: str) -> str | None:
+        asked.append(account)
+        return "the-key"
+
+    # A restart asks again.
+    monkeypatch.setattr(os_keystore, "_answers", {})
+    monkeypatch.setattr(os_keystore, "_read_keyring", allow)
+    assert [os_keystore.unprotect(text) for _ in range(3)] == ["the-key"] * 3
+    assert len(asked) == 2
+
+
+def test_a_locked_key_reads_as_not_connected_and_is_never_overwritten(
+    keyring: FakeKeyring, tmp_path: Path
+) -> None:
+    from raiker.models.connections import get_model_connection, put_model_connection
+    from raiker.runtime.connector_ecosystem import ConnectorVault
+    from raiker.storage.sqlite import SQLiteStore
+
+    store = SQLiteStore(tmp_path)
+    put_model_connection(store, "owner", "some-provider", {"api_key": "kept"})
+    keyring.refuse = True
+    os_keystore._answers.clear()
+    assert get_model_connection(store, "owner", "some-provider") is None
+    assert ConnectorVault(store).configured() is False
+    with pytest.raises(ValueError, match="vault_keystore_unavailable"):
+        put_model_connection(store, "owner", "some-provider", {"label": "x"})
+
+    keyring.refuse = False
+    os_keystore._answers.clear()
+    assert get_model_connection(store, "owner", "some-provider") == {"api_key": "kept"}

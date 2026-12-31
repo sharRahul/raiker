@@ -110,7 +110,7 @@
   .text { min-width: 0; }
   .lead {
     margin: 0;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text-1);
   }
   .detail {

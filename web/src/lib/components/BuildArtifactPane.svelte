@@ -355,7 +355,7 @@
       aria-labelledby="artifact-tab-terminal"
       class="panel terminal-panel"
     >
-      <CommandOutputPane {sessionId} {visible} bind:open={terminalOpen} />
+      <CommandOutputPane {sessionId} {visible} bind:open={terminalOpen} fill />
     </div>
   {:else}
     <div
@@ -413,7 +413,7 @@
     color: var(--text-2);
     font: inherit;
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
   }
@@ -425,7 +425,7 @@
   }
   .tabs button:focus-visible {
     outline: 2px solid var(--focus-ring);
-    outline-offset: 1px;
+    outline-offset: -2px;
   }
   .panel {
     flex: 1;

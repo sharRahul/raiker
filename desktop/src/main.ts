@@ -149,6 +149,7 @@ let iconTone: "light" | "dark" | undefined;
 function iconPath(): string | undefined {
   const light = iconTone === undefined ? !nativeTheme.shouldUseDarkColors : iconTone === "light";
   const candidates = [
+    ...(process.platform === "darwin" ? [join(__dirname, "..", "static", light ? "dock-light.png" : "dock-dark.png")] : []),
     ...(light ? [join(__dirname, "..", "static", "raiker-icon-light.png")] : []),
     join(process.resourcesPath ?? "", "raiker-icon.png"),
     join(__dirname, "..", "..", "raiker", "assets", "raiker-icon.png"),
@@ -561,7 +562,17 @@ function installIpc(): void {
 function makeTrayIcons(): { plain: NativeImage; waiting: NativeImage } | null {
   const path = iconPath();
   if (path === undefined) return null;
-  const plain = nativeImage.createFromPath(path).resize({ width: 32, height: 32 });
+  if (process.platform === "darwin") {
+    // Electron loads the adjacent @2x representation. The menu title already
+    // shows the waiting count, so preserve the monochrome system tint.
+    const template = nativeImage.createFromPath(join(__dirname, "..", "static", "RavenTemplate.png"));
+    if (!template.isEmpty()) {
+      template.setTemplateImage(true);
+      return { plain: template, waiting: template };
+    }
+  }
+  const size = process.platform === "win32" ? Math.round(16 * screen.getPrimaryDisplay().scaleFactor) : 32;
+  const plain = nativeImage.createFromPath(path).resize({ width: size, height: size });
   if (plain.isEmpty()) return null;
   const { width, height } = plain.getSize();
   const waiting = nativeImage.createFromBitmap(Buffer.from(withDot(plain.toBitmap(), width, height)), { width, height });

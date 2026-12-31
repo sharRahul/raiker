@@ -23,6 +23,7 @@ function at(iso: string): string {
 /** MD-5 — why the first candidate did not answer, in a few words. */
 const FALLBACK_REASONS: Record<string, string> = {
   provider_rate_limited: "was rate-limited",
+  provider_subscription_limit_reached: "had reached its usage limit",
   provider_quota_exhausted: "had no credit left",
   provider_timeout: "timed out",
   provider_auth_failed: "rejected its key",

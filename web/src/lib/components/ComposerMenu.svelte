@@ -172,12 +172,12 @@
     padding: 0.35rem 0.45rem 0.15rem;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 600;
+    font-weight: 500;
   }
   .menu-row:hover { background: var(--sunken); }
   .menu-row.active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .row-icon { display: inline-flex; color: var(--accent); flex: none; }
-  .row-label { flex: none; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-label { flex: none; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row-detail {
     min-width: 0;
     color: var(--text-3);

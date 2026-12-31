@@ -111,7 +111,7 @@
   }
   li[data-state="blocked"] {
     color: var(--warn);
-    font-weight: 650;
+    font-weight: 500;
   }
   li + li::before {
     content: "→";

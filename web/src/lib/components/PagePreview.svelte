@@ -65,7 +65,7 @@
     <div class="tools">
       <button type="button" class="btn btn-ghost btn-sm" onclick={() => (reloads += 1)}><Icon name="refresh" size="sm" /> Reload</button>
       <button type="button" class="btn btn-ghost btn-sm" aria-pressed={narrow} onclick={() => (narrow = !narrow)}>Phone width</button>
-      <label class="note"><input type="checkbox" bind:checked={followTurns} /> Reload after each turn</label>
+      <label class="note"><input class="switch-input" type="checkbox" bind:checked={followTurns} /> Reload after each turn</label>
       {#if !desktop}<a class="btn btn-ghost btn-sm" href={open.shown} target="_blank" rel="noreferrer noopener">Open in a tab</a>{/if}
     </div>
     {#key `${open.frame} ${reloads}`}

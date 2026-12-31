@@ -194,7 +194,7 @@
         </label>
 
         <label class="check">
-          <input type="checkbox" checked={draft.allow_overcommit ?? false} onchange={(event) => change({ allow_overcommit: event.currentTarget.checked })} />
+          <input class="switch-input" type="checkbox" checked={draft.allow_overcommit ?? false} onchange={(event) => change({ allow_overcommit: event.currentTarget.checked })} />
           <span>Start even if memory looks short</span>
         </label>
       </div>
@@ -234,10 +234,10 @@
   .sub, .note { color: var(--text-3); font-size: var(--text-sm); margin: 0.15rem 0 0; }
   .note { font-size: var(--text-xs); }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
-  .field { display: grid; gap: 0.25rem; color: var(--text-3); font-size: var(--text-xs); font-weight: 650; min-width: 0; }
+  .field { display: grid; gap: 0.25rem; color: var(--text-3); font-size: var(--text-xs); font-weight: 500; min-width: 0; }
   .field.wide { max-width: 28rem; }
   .field small { color: var(--text-2); font-weight: 500; }
-  select, input[type="number"] { width: 100%; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-raised); color: var(--text-1); padding: 0.4rem 0.5rem; }
+  select, input[type="number"] { width: 100%; }
   .check { display: flex; gap: 0.45rem; align-items: center; font-size: var(--text-sm); color: var(--text-2); }
   .plan { border-top: 1px solid var(--border); padding-top: 0.55rem; display: grid; gap: 0.35rem; }
   .plan[data-verdict="insufficient_memory"] .verdict { color: var(--danger); }

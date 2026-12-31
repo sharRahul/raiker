@@ -50,7 +50,16 @@ def connection_allows_link_local(connection: dict[str, str] | None) -> bool:
 def get_model_connection(
     store: SQLiteStore, principal_id: str, profile_id: str
 ) -> dict[str, str] | None:
-    return ConnectorVault(store).get(principal_id, f"{_PREFIX}{profile_id}")
+    """The saved connection, or ``None`` when there is none that can be read.
+
+    A credential this workspace can no longer unlock (the owner refused the
+    Keychain, or the key was replaced) counts as not connected. It used to raise,
+    and the Models page and Diagnostics failed whole for one locked provider.
+    """
+    try:
+        return ConnectorVault(store).get(principal_id, f"{_PREFIX}{profile_id}")
+    except ValueError:
+        return None
 
 
 def put_model_connection(

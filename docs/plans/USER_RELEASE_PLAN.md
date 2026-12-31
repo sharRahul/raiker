@@ -1076,10 +1076,10 @@ Local evidence is retained under `output/linux-beta/` (ignored build output):
 
 | Journey | This run | Still required for acceptance |
 |---|---|---|
-| T-01 | Source-host first-run wizard passed, including Voice → Not now and truthful model-deferred state | Fresh installed candidate, permitted useful model and first-task receipt |
-| T-03 | Actual host restart drill passed with a scripted model | Calendar/preferences/draft itinerary scenario with a real model, repeated on fresh state |
-| T-04 | Forget/suppression regressions passed | Correction/forget/repeated relevant task in the installed UI with real inference and receipts |
-| T-08 | Authorized `sharRahul/raiker-test-sandbox` returns 404 to this session; previous creation attempt returned 403 | Repository access, actual bug/branch/check/push/draft-PR receipt; no merge |
+| T-01 | **Passed 2026-12-31** on a packaged macOS app with a new workspace and a local 9B model; first answer after 95 s | Repeat on the signed release candidate and on Windows |
+| T-03 | **Passed 2026-12-31 after a fix** on the packaged macOS app: the host was killed mid-step, state was kept, nothing was sent, and the step was retried to completion. Calendar facts were made up and imported to memory | A connected calendar; repeat on the release candidate |
+| T-04 | **Passed 2026-12-31** on the packaged macOS app with a local 9B model: one fact corrected, one forgotten, and a new chat used the right ones | Repeat on the release candidate |
+| T-08 | **Partly passed 2026-12-31** on the packaged macOS app: issue read, branch, fix, tests, review, Apply and commit. `main` and the remote were unchanged | Push and draft pull request on a GitHub repository made for tests; no merge |
 | T-13 | Stop, control and provider-fault regressions passed | Real goal with children/pending effects, resume revalidation, and time/cost pause receipts |
 | T-14 | Keyboard traversal and 200% zoom passed; screenshots inspected | Screen reader and three first-time evaluators; complete start/approve/stop/find/recover scenario |
 | T-15 | Native adversarial, privacy/recovery, provider socket faults and actual storage exhaustion passed | Full hostile-content/expired-provider/duplicate-trigger journey on the installed exact candidate |

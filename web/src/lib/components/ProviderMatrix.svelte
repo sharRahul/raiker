@@ -1258,7 +1258,7 @@
     color: var(--text-1);
     font: inherit;
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
     cursor: pointer;
   }
@@ -1360,7 +1360,7 @@
   }
   .pinned {
     color: var(--accent);
-    font-weight: 700;
+    font-weight: 500;
   }
   .failed {
     color: var(--danger);
@@ -1368,7 +1368,7 @@
   .running,
   .ready {
     color: var(--ok);
-    font-weight: 700;
+    font-weight: 500;
   }
   .provider-filter { margin-bottom: 0.75rem; }
   .provider-filter input { width: 100%; }

@@ -617,6 +617,23 @@ def _normalise_paths(root: Path, paths: Any) -> tuple[list[str] | None, dict[str
     return (cleaned or None), None
 
 
+def changes_not_applied(files: list[str]) -> dict[str, Any]:
+    """The error for a commit whose edits are still in the session's own copy.
+
+    Git's own "nothing to commit" sent a model looking for an edit it had
+    already made; what is missing is the owner's decision.
+    """
+    return {
+        "type": "changes_not_applied",
+        "files": files,
+        "message": (
+            "Your edits are done, but the owner has not applied them to the project yet, so there "
+            "is nothing to commit. You cannot apply them. Stop here: tell the owner which files "
+            "you changed, what is left to do, and that they need to apply the changes first."
+        ),
+    }
+
+
 def proposed_commit_snapshot(
     repo_root: str | Path, message: str, paths: Any = None
 ) -> dict[str, Any]:

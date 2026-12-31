@@ -120,7 +120,13 @@ const receipt = () => page.getByTestId("turn-receipt").last();
 
 test("each model shows what it proved, and a stopped service keeps that proof", async () => {
   const evidence = page.getByTestId("model-evidence");
+  // The test is in the context panel, beside the model it describes.
+  const openContext = async () => {
+    const trigger = page.getByRole("button", { name: /^Context for this turn/ });
+    if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
+  };
   const run = async () => {
+    await openContext();
     if (!(await evidence.evaluate((node: HTMLDetailsElement) => node.open))) await evidence.locator("summary").click();
     await evidence.getByRole("button", { name: /^Test (this model|again)$/ }).click();
     await expect(evidence.locator("summary")).not.toContainText("Testing…", { timeout: ANSWER });
@@ -131,7 +137,13 @@ test("each model shows what it proved, and a stopped service keeps that proof", 
   await expect(evidence).toContainText("Refused by the server");
   await shot("model-evidence-text-only");
 
+  // The composer itself speaks up only for a model that failed part of it.
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("model-evidence-problem")).toContainText("Direct reads only");
+
   await choose(TOOL_CALLER);
+  await expect(page.getByTestId("model-evidence-problem")).toHaveCount(0);
+  await openContext();
   await expect(evidence.locator("summary")).toContainText("Not tested");
   await run();
   await expect(evidence.locator("summary")).toContainText("Tools verified");
@@ -180,7 +192,7 @@ test("the composer names the repository's file, and the read opens that one", as
   await choose(TEXT_ONLY);
   await page.locator("#build-prompt").fill(ask("README.md"));
   const target = page.getByTestId("build-file-target");
-  await expect(target).toContainText("Edits go to demo-repo");
+  await expect(target).toContainText(/Edits go to\s+demo-repo/);
   await expect(target).toContainText("demo-repo/README.md");
   await expect(target).toContainText("Another file has this name");
   await shot("file-target");

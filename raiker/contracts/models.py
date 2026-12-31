@@ -433,6 +433,7 @@ EVENT_TYPES = {
     "goal_waiting",
     "goal_paused",
     "goal_resumed",
+    "goal_retried",
     "goal_stopped",
     "goal_archived",
     "goal_completed",

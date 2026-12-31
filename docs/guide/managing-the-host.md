@@ -348,6 +348,13 @@ tools (Ollama, LM Studio, your own llama.cpp), folders you attached to projects,
 backups you made to another drive. Removing an instance's data also removes its
 provider-key protection entry from the Keychain or Secret Service.
 
+### When macOS asks about the Keychain
+
+Raiker keeps the key that protects your provider sign-ins in the Keychain, under
+`org.raiker.desktop`. macOS may ask again after an update that is not Apple-signed.
+**Deny** leaves saved provider sign-ins locked; your conversations and memory still
+open. Raiker does not ask again until you restart it.
+
 ### From a terminal or a source checkout
 
 Start with a preview:

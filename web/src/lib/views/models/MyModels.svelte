@@ -350,7 +350,7 @@
      something from the owner is toned. */
   .state {
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-2);
     white-space: nowrap;
   }

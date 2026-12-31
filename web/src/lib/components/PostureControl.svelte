@@ -252,7 +252,7 @@
   .field-label {
     margin: 0;
     font-size: var(--text-xs);
-    font-weight: 650;
+    font-weight: 500;
     color: var(--text-1);
   }
   .field-detail {

@@ -71,7 +71,7 @@
       <span class="sr-only">Filter notes</span>
       <input type="search" bind:value={filter} placeholder="Filter by name or folder" aria-label="Filter notes" />
     </label>
-    <label class="check"><input type="checkbox" bind:checked={orphans} /> Show notes without links{unlinked ? ` (${unlinked})` : ""}</label>
+    <label class="check"><input class="switch-input" type="checkbox" bind:checked={orphans} /> Show notes without links{unlinked ? ` (${unlinked})` : ""}</label>
   </header>
   {#if problem}
     <p class="problem" role="alert">{problem}</p>
@@ -144,7 +144,7 @@
     .filter input { width: 100%; min-height: 2.75rem; }
     .check { min-height: 2.75rem; }
     .body { grid-template-columns: minmax(0, 1fr); }
-    .all { justify-self: start; min-height: 2.75rem; }
+    .all { justify-self: start; }
     .reach { fill: transparent; }
     .ranked { max-height: none; }
     .ranked li { align-items: center; padding: 0; }

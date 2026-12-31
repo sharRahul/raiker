@@ -625,7 +625,7 @@
     border-color: var(--border-strong);
     color: var(--text-2);
   }
-  .step[data-state="active"] { color: var(--text-1); font-weight: 650; }
+  .step[data-state="active"] { color: var(--text-1); font-weight: 500; }
   .step[data-state="active"] .step-number {
     border-color: var(--accent);
     color: var(--accent);
@@ -689,7 +689,7 @@
     border-radius: 13px;
     background: var(--brand-huggingface);
     color: var(--brand-black);
-    font-weight: 850;
+    font-weight: 600;
   }
   .token-card {
     display: grid;
@@ -720,7 +720,7 @@
   .search-box input {
     border: 0;
     background: transparent;
-    font-size: var(--text-base);
+    font-size: var(--text-md);
   }
   .catalogue {
     display: grid;

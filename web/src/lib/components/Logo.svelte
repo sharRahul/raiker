@@ -7,6 +7,7 @@
 
 <img
   class="logo"
+  data-raven={$iconTheme}
   src={ravenUrl($iconTheme)}
   width={size}
   height={size}

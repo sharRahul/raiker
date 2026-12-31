@@ -92,11 +92,11 @@
     align-items: baseline;
     column-gap: var(--space-3);
     width: 100%;
-    min-height: 2.5rem;
-    padding: 0.5rem 0.65rem;
-    border: 1px solid var(--border);
+    min-height: var(--control-min-h);
+    padding: 0.25rem 0.65rem;
+    border: 1px solid transparent;
     border-radius: var(--r-sm);
-    background: var(--surface);
+    background: var(--control-fill);
     color: var(--text-1);
     font: inherit;
     font-size: var(--text-sm);
@@ -107,7 +107,7 @@
   .choice:active:not(:disabled), .choice.picked { border-color: var(--accent); background: var(--accent-soft); }
   .choice:disabled { cursor: default; opacity: 0.6; }
   @media (hover: hover) {
-    .choice:hover:not(:disabled) { border-color: var(--border-strong); background: var(--accent-soft); }
+    .choice:hover:not(:disabled) { background: var(--control-fill-hover); }
   }
   .number {
     min-width: 1.35rem;
@@ -124,8 +124,5 @@
   .label { overflow-wrap: anywhere; }
   .label code { font-family: var(--font-mono); font-size: 0.92em; }
   .detail { color: var(--text-3); font-size: var(--text-xs); overflow-wrap: anywhere; }
-  .tag { padding: 0 0.35rem; border: 1px solid var(--accent); border-radius: var(--r-sm); color: var(--accent); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
-  @media (max-width: 40rem) {
-    .choice { min-height: 2.75rem; }
-  }
+  .tag { padding: 0 0.35rem; border: 1px solid var(--accent); border-radius: var(--r-sm); color: var(--accent); font-size: var(--text-xs); font-weight: 500; white-space: nowrap; }
 </style>

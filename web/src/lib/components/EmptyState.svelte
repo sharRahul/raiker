@@ -60,7 +60,7 @@
     margin-bottom: var(--space-3);
   }
   .empty-title {
-    font-weight: 650;
+    font-weight: 600;
     color: var(--text-1);
     margin: 0;
   }

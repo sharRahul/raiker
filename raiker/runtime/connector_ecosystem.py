@@ -15,6 +15,7 @@ import httpx
 from cryptography.fernet import Fernet, InvalidToken
 from typing_extensions import TypedDict
 
+from raiker.auth.os_keystore import KeystoreUnavailableError
 from raiker.auth.vault_key_file import effective_vault_key, ensure_vault_key
 from raiker.contracts.ids import new_id, utc_now
 from raiker.runtime.connector_accounts import credential_key
@@ -167,7 +168,10 @@ class ConnectorVault:
         self.store = store
 
     def configured(self) -> bool:
-        value = effective_vault_key(self.store.paths.workspace_root)
+        try:
+            value = effective_vault_key(self.store.paths.workspace_root)
+        except KeystoreUnavailableError:
+            return False
         if not value:
             return False
         try:
@@ -191,7 +195,11 @@ class ConnectorVault:
         answer; minting a fresh key there would hide a real problem behind an
         empty result.
         """
-        value = effective_vault_key(self.store.paths.workspace_root)
+        try:
+            value = effective_vault_key(self.store.paths.workspace_root)
+        except KeystoreUnavailableError as exc:
+            # Never provision here: a new key would orphan what the old one holds.
+            raise ValueError("vault_keystore_unavailable") from exc
         if not value and provision:
             value = ensure_vault_key(self.store.paths.workspace_root)
         if not value:

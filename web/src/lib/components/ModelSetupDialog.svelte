@@ -151,7 +151,7 @@
   .dialog-card { padding: 1.2rem; }
   h2 { margin: .3rem 0 .6rem; color: var(--text-1); font-size: var(--text-xl); }
   p { margin: .35rem 0; font-size: var(--text-sm); line-height: 1.5; }
-  .summary { color: var(--text-1); font-weight: 700; }
+  .summary { color: var(--text-1); font-weight: 500; }
   .preserved { color: var(--text-3); }
   details { margin-top: .85rem; border-top: 1px solid var(--border); padding-top: .65rem; font-size: var(--text-sm); }
   summary { width: max-content; color: var(--text-2); cursor: pointer; }
@@ -159,7 +159,7 @@
   dt { color: var(--text-3); } dd { margin: 0; overflow-wrap: anywhere; }
   .retry-status { color: var(--text-3); }
   .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .45rem; margin-top: 1rem; }
-  button { border-radius: var(--r-pill); padding: .42rem .72rem; font: inherit; font-size: var(--text-sm); font-weight: 750; cursor: pointer; }
+  button { border-radius: var(--r-pill); padding: .42rem .72rem; font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; }
   button:disabled { opacity: .62; cursor: wait; }
   .secondary { border: 1px solid var(--neutral-border); background: var(--surface); color: var(--text-1); }
   .primary { border: 1px solid var(--action); background: var(--action); color: var(--action-text); }

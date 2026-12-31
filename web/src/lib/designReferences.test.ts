@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_REFERENCE_TEXT_CHARS,
+  oneLine,
   plainText,
   referenceFromResearch,
   referenceSources,
@@ -62,5 +63,19 @@ describe("a research answer as a reference", () => {
     expect(referencesToSend([one, two])).toEqual([
       { name: "two", text: "second", sources: ["https://a.example"] },
     ]);
+  });
+});
+
+describe("a stored result on one line", () => {
+  it("reads a flattened table and heading as words", () => {
+    expect(oneLine("Your weekend: ## **Saturday** | Time | Activity | |------|----------| | 10:00 - 11:30 | Dentist | | 14:00 |")).toBe(
+      "Your weekend: Saturday · Time · Activity · 10:00 - 11:30 · Dentist · 14:00",
+    );
+  });
+  it("drops a divider between parts", () => {
+    expect(oneLine("Here it is: --- Hi Priya")).toBe("Here it is: Hi Priya");
+  });
+  it("leaves plain text alone", () => {
+    expect(oneLine("Hello Sam!")).toBe("Hello Sam!");
   });
 });

@@ -704,6 +704,12 @@ of finished steps; Raiker does not estimate a percentage.
   parked step's own turn from where it stopped; it is not run again.
 * **Stop** stops every step and what it delegated, and says how many steps
   had finished.
+* If a step fails, or Raiker stops while it runs, the goal says so and does
+  not run it again by itself. Open the step's task to see what it did, then
+  choose **Run unfinished steps again**. Finished steps and your confirmations
+  are kept, the profile and budget are checked first, and each run counts
+  toward the budget. **Run again** on the task itself files separate work that
+  does not count toward the goal.
 * A goal pauses on its own when its budget runs out or Settings changes its
   profile.
 

@@ -205,7 +205,7 @@
     margin: 0;
     color: var(--text-3);
     font-size: var(--text-2xs);
-    font-weight: 650;
+    font-weight: 500;
   }
   /* One track, equal segments: the same shape as the page tabs above. */
   .segmented {
@@ -214,16 +214,16 @@
     grid-auto-flow: column;
     gap: 2px;
     padding: 2px;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--r-md);
     background: var(--sunken);
   }
   .segment {
-    min-height: 30px;
+    min-height: var(--control-min-h);
     padding: 0 0.5rem;
     border: 0;
     border-radius: calc(var(--r-md) - 2px);
-    background: transparent;
+    background: var(--control-fill);
     color: var(--text-2);
     font-size: var(--text-xs);
     white-space: nowrap;
@@ -231,11 +231,12 @@
   }
   .segment:hover {
     color: var(--text-1);
+    background: var(--control-fill-hover);
   }
   .segment[aria-pressed="true"] {
     background: var(--surface);
     color: var(--text-1);
-    font-weight: 600;
+    font-weight: 500;
     box-shadow: var(--shadow-1);
   }
   .segment:focus-visible {
