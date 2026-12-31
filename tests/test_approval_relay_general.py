@@ -14,6 +14,8 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from raiker.api.sessions import ApiSessionStore
 from raiker.cli.principal_resolver import bootstrap_owner
 from raiker.events.query import EventViewer
@@ -431,3 +433,57 @@ def test_relay_denies_revoked_session(tmp_path: Path) -> None:
     assert not (ws / "r.txt").exists()
     # Denied before any claim, so the approval is still actionable later.
     assert store.load_approval("appr_1")["status"] == "pending"  # type: ignore[index]
+
+
+@pytest.mark.parametrize("selection", ["app", "other", None])
+def test_delayed_build_write_requires_the_previewed_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, selection: str | None,
+) -> None:
+    from raiker.control.build_target import record_turn_target
+    from raiker.execution.commands.backends import native
+    from raiker.execution.task_tree import TaskTree, TaskTreeAuthority
+    from raiker.execution.workspaces import TaskWorkspaceRegistry
+    from raiker.tools.filesystem import proposed_write_snapshot
+    from raiker.tools.path_authority import PathAuthority
+
+    ws = _ws(tmp_path)
+    owner = "principal_owner"
+    store = SQLiteStore(ws)
+    store.create_session("sess_a", str(ws), origin="build")
+    store.insert_turn("sess_a", "turn_a", "Write app/x.txt")
+    for folder in ("app", "other", "project/app"):
+        (ws / folder).mkdir(parents=True)
+        (ws / folder / "x.txt").write_text(folder, encoding="utf-8")
+    registry = TaskWorkspaceRegistry(tmp_path / "copies", records=tmp_path / "records")
+    monkeypatch.setattr(native, "task_workspace_registry", lambda *_a, **_kw: registry)
+    registry.bind(owner, "sess_a", ws / "project", repository=ws / "app")
+    record_turn_target(
+        store, owner_principal_id=owner, session_id="sess_a", turn_id="turn_a",
+        target={"repo_kind": "local", "state": "ready", "folder": "app"},
+    )
+    authority = TaskTreeAuthority(
+        PathAuthority(ws), TaskTree(registry, owner, "sess_a"), project_relative=True,
+    )
+    preview = proposed_write_snapshot(ws, "app/x.txt", "approved", authority=authority)
+    assert preview["before_snapshot"] == "app"
+    action = tool_action(
+        "write_file", {"path": "app/x.txt", "text": "approved"},
+        risk_level="medium", requires_approval=True, proposed_by=owner,
+    )
+    store.insert_tool_action(action, "sess_a", "turn_a", "approval_required", owner_principal_id=owner)
+    store.insert_approval("appr_a", action.action_id)
+    registry.bind(owner, "sess_a", ws / "project", repository=ws / selection if selection else None)
+    result = ApprovalExecutionRelay(ws, store).execute(_relay_action("appr_a"), _human(store))
+    approval = store.load_approval("appr_a")
+    assert approval is not None
+    if selection == "app":
+        assert result.ok, result.reason_code
+        assert approval["status"] == "executed"
+    else:
+        assert not result.ok and result.reason_code == "approval_repository_changed"
+        assert approval["status"] == "pending"
+    [(_, copy)] = registry.session_copies(owner, "sess_a")
+    assert copy.source == (ws / "app").resolve()
+    assert (copy.root / "x.txt").read_text() == ("approved" if selection == "app" else "app")
+    assert (ws / "project/app/x.txt").read_text() == "project/app"
+    assert (ws / "app/x.txt").read_text() == "app"

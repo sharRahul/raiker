@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from raiker.execution.task_tree import authority_for_action
+from raiker.execution.task_tree import TaskTreeAuthority, authority_for_action
 from raiker.runtime.executors.base import ExecutionResult
 from raiker.tools.filesystem import (
     apply_patch_content,
@@ -15,6 +15,19 @@ from raiker.tools.filesystem import (
 if TYPE_CHECKING:
     from raiker.runtime.authority.models import Principal
     from raiker.runtime.authority.router import GovernedAction
+
+
+def _file_authority(authority: Any, workspace: Path, action: GovernedAction) -> Any:
+    resolved = authority_for_action(authority, workspace, action.origin_session_id or action.session_id)
+    # Recheck the authority actually used for the write in case another turn
+    # rebound the session during policy review.
+    if action.approved_repository is not None:
+        if not isinstance(resolved, TaskTreeAuthority):
+            raise ValueError("approval_repository_changed")
+        repo = resolved.repository_subpath
+        if (str(workspace / repo) if repo is not None else "") != action.approved_repository:
+            raise ValueError("approval_repository_changed")
+    return resolved
 
 
 class FileWriteExecutor:
@@ -36,10 +49,8 @@ class FileWriteExecutor:
                 reason_code="missing_argument:path",
                 summary="File write denied: no path provided.",
             )
-        authority = authority_for_action(
-            self._authority, self._workspace_root, action.origin_session_id or action.session_id
-        )
         try:
+            authority = _file_authority(self._authority, self._workspace_root, action)
             if action.action_type == "edit_file":
                 result = replace_text_content(
                     self._workspace_root,
@@ -92,10 +103,8 @@ class PatchApplyExecutor:
     def execute(self, action: GovernedAction, principal: Principal) -> ExecutionResult:
         path_value = action.arguments.get("path")
         path = str(path_value) if path_value else None
-        authority = authority_for_action(
-            self._authority, self._workspace_root, action.origin_session_id or action.session_id
-        )
         try:
+            authority = _file_authority(self._authority, self._workspace_root, action)
             result = apply_patch_content(
                 self._workspace_root, path, str(action.arguments.get("patch", "")),
                 authority=authority,

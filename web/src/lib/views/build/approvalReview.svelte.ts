@@ -1,3 +1,4 @@
+import { repositoryChanged } from "../../reasonCodes";
 import { failure } from "../../errorCopy";
 /**
  * UX-BUILD-01 — Build's approval review, out of BuildView.
@@ -269,6 +270,8 @@ export class ApprovalReview {
         // execution back to it before asking it to continue the turn.
         this.busy = null;
         this.checkNow();
+      } else if (error instanceof ApiError && error.reasonCode === "approval_repository_changed") {
+        this.notice = `${repositoryChanged.plain} ${repositoryChanged.remediation}`;
       } else {
         this.notice =
           failure("The decision was not recorded", "The request is still waiting for you.", "Open it again and decide.", error);

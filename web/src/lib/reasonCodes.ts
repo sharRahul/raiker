@@ -9,6 +9,11 @@ interface ReasonCopy {
   remediation: string;
 }
 
+export const repositoryChanged = {
+  plain: "The Build repository changed. Nothing ran.",
+  remediation: "Decline this request and ask for a new preview in the intended repository.",
+};
+
 const REASON_CODES: Record<string, ReasonCopy> = {
   // Replacing a proposed file with the owner's own text.
   replacement_text_empty: {
@@ -382,6 +387,7 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
   brain_grant_not_found: { plain: "That folder does not exist.", remediation: "Check the path, or choose the folder with Browse." },
   brain_grant_not_a_directory: { plain: "That path is a file, not a folder.", remediation: "Choose the folder that contains it." },
   brain_grant_is_runtime_directory: { plain: "That is one of Raiker's own folders.", remediation: "Choose a folder of your own." },
+  approval_repository_changed: repositoryChanged,
   approval_not_found: { plain: "This approval no longer exists.", remediation: "Reopen Approvals to see what is still waiting." },
   approval_is_a_question: { plain: "This item is a question, not an approval.", remediation: "Answer it with one of its options." },
   approval_is_not_a_question: { plain: "This item is an approval, not a question.", remediation: "Approve or reject it instead." },

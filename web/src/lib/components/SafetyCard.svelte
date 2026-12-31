@@ -25,6 +25,7 @@
    * **Undo** while it waits. Undo (or Stop on the conversation) takes it back
    * and nothing is sent.
    */
+  import { repositoryChanged } from "../reasonCodes";
   import { onMount } from "svelte";
   import { api, ApiError, auth, getToken, setToken } from "../api";
   import type { ApprovalDetailView, ApprovalInfo } from "../apiTypes";
@@ -273,6 +274,8 @@
         expired = true;
         void readTimeLimit();
         onExpired?.(detail?.approval.action_id || approval.action_id);
+      } else if (error instanceof ApiError && error.reasonCode === "approval_repository_changed") {
+        failure = `${repositoryChanged.plain} ${repositoryChanged.remediation}`;
       } else if (error instanceof ApiError && error.reasonCode === "approval_already_resolved") {
         failure = "This was already decided somewhere else. The conversation continues from that decision.";
       } else {
