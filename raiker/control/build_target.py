@@ -462,9 +462,15 @@ def approval_repository(
 
                     surface = normalize_prompt_surface(surface)
         if surface is None:
-            if task_workspace_registry(workspace).bound_root(owner, session) is not None:
-                raise ValueError("missing turn evidence for a bound session")
-            surface = (store.load_session(session) or {}).get("origin")
+            registry = task_workspace_registry(workspace)
+            conversation = store.load_session(session)
+            # Standalone approvals can have an action scope but no conversation.
+            if not turn and conversation is None and registry.bound_root(owner, session) is None:
+                return None
+            # Ordinary Chat turns can also have a disposable task root.
+            if registry.bound_repository(owner, session) is not None:
+                raise ValueError("missing turn evidence for a bound repository")
+            surface = (conversation or {}).get("origin")
         if not surface or surface == "build":
             raise ValueError("missing Build target")
         return None

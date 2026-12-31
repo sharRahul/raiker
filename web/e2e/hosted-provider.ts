@@ -452,8 +452,13 @@ export async function connectHostedProvider(
 export async function pressCardAction(page: Page, card: Locator, name: RegExp): Promise<void> {
   const direct = card.getByRole("button", { name }).first();
   if (await direct.isVisible().catch(() => false)) {
-    await direct.click();
-    return;
+    try {
+      // Detection can move this action into More while Playwright scrolls.
+      await direct.click({ timeout: 3_000 });
+      return;
+    } catch (error) {
+      if (await direct.isVisible() || !await card.getByRole("button", { name: /More actions/ }).isVisible()) throw error;
+    }
   }
   await card.getByRole("button", { name: /More actions/ }).click();
   const item = page.getByRole("menuitem", { name }).first();
