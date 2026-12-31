@@ -9,6 +9,8 @@
   import { askConfirm } from "../confirm.svelte";
   import { onDestroy, onMount } from "svelte";
   import EmptyState from "../components/EmptyState.svelte";
+  import ComputerSetup from "../components/ComputerSetup.svelte";
+  import { onAnotherDevice } from "../phone.svelte";
   import Icon from "../components/Icon.svelte";
   import PageState from "../components/PageState.svelte";
   import ProviderLogo from "../components/ProviderLogo.svelte";
@@ -94,6 +96,7 @@
   let addCategory = $state("All");
   let changing = $state(false);
 
+  const elsewhere = onAnotherDevice();
   function openAdd(source: string | null) {
     addCategory = source === "account" ? ACCOUNT : "All";
     addSource = source === "account" ? null : source;
@@ -1257,11 +1260,16 @@
       title="Refresh connected providers"
       aria-busy={catalogueRefreshing}
     ><Icon name="refresh" size="sm" /></button>
-    <button type="button" class="btn btn-primary btn-sm" onclick={() => openAdd(null)}>
-      <Icon name="plus" size="sm" /> Add model
-    </button>
+    {#if !elsewhere}
+      <button type="button" class="btn btn-primary btn-sm" onclick={() => openAdd(null)}>
+        <Icon name="plus" size="sm" /> Add model
+      </button>
+    {/if}
   </div>
 </div>
+{#if elsewhere}
+  <ComputerSetup task="Add models and provider keys" name="Add models" onuse={() => openAdd(null)} />
+{/if}
 {#if catalogueNotice}<p class="catalogue-notice" role="status">{catalogueNotice}</p>{/if}
 
 {#if loadError}

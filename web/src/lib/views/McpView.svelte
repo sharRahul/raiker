@@ -8,6 +8,8 @@
   import { askConfirm } from "../confirm.svelte";
   import { formatTimestamp } from "../format";
   import { onMount } from "svelte";
+  import ComputerSetup from "../components/ComputerSetup.svelte";
+  import { onAnotherDevice } from "../phone.svelte";
   import Icon from "../components/Icon.svelte";
   import McpRemoteAuthPanel from "../components/McpRemoteAuthPanel.svelte";
   import { api, ApiError } from "../api";
@@ -24,6 +26,9 @@
     McpSession,
     McpToolDeclaration,
   } from "../apiTypes";
+
+  /** The computer a server runs on, as the person reading would name it. */
+  const host = onAnotherDevice() ? "the computer Raiker runs on" : "this computer";
 
   /*
    * Server templates the builder can generate, kept in sync with the backend's
@@ -206,7 +211,7 @@
       mcp_list_tools_failed: "the server did not list its tools",
       mcp_spawn_failed: "its program could not be started",
       mcp_program_not_found:
-        "its program was not found on this computer — install it, or give its full path",
+        `its program was not found on ${host} — install it, or give its full path`,
       mcp_command_not_found:
         "its program was not found inside the sandbox, which does not see your home folder — install the program outside it (for example a system Python or Node) and point the server there",
       mcp_command_not_allowlisted: "its command is not one Raiker runs",
@@ -275,7 +280,7 @@
     notice = null;
     try {
       const created = await api.createLocalMcpServer(localName.trim(), localCommand.trim(), argsFromLines(localArgs), env);
-      notice = `Added “${created.name}”. It runs as you on this computer. Choose Test to start it and review the tools it offers.`;
+      notice = `Added “${created.name}”. It runs as you on ${host}. Choose Test to start it and review the tools it offers.`;
       localName = localCommand = localArgs = localEnv = "";
       await load();
     } catch (e) {
@@ -1073,11 +1078,12 @@
 -->
 {#if (servers ?? []).length > 0}<p class="local-scope"><a href="#/connections?tab=discover&kind=connectors">Browse connectors</a> to add a service's official server in one step.</p>{/if}
 
+<ComputerSetup task="Add your own servers" name="Add your own servers">
 <section class="local" aria-labelledby="mcp-remote-h" data-testid="mcp-remote">
   <h2 id="mcp-remote-h" class="local-h">Add custom connector</h2>
   <p use:explain class="local-scope">
     A remote MCP server, reached by its URL. If it asks you to sign in, choose <strong>Connect</strong> on its card
-    and finish in your browser; the token is kept encrypted on this computer. Raiker asks you to accept each tool
+    and finish in your browser; the token is kept encrypted on {host}. Raiker asks you to accept each tool
     before it may use it. Only use connectors from developers you trust.
   </p>
   <form class="create" onsubmit={addRemote}>
@@ -1111,9 +1117,9 @@
 </section>
 
 <section class="local" aria-labelledby="mcp-local-h" data-testid="mcp-local">
-  <h2 id="mcp-local-h" class="local-h">Add a server on this computer</h2>
+  <h2 id="mcp-local-h" class="local-h">Add a server on {host}</h2>
   <p class="local-scope">
-    A server you add here runs <strong>as you, on this computer</strong>, outside the command sandbox, so it can work with your applications (Blender, a browser, Office,
+    A server you add here runs <strong>as you, on {host}</strong>, outside the command sandbox, so it can work with your applications (Blender, a browser, Office,
     your files). Raiker asks you to accept each tool it offers before Raiker may use it, asks before any action
     as your permissions say, and records every call. Add only servers you trust. A shell is never a server.
   </p>
@@ -1174,6 +1180,7 @@
     </button>
   </form>
 </details>
+</ComputerSetup>
 
 <style>
   .call-mode { display: flex; align-items: baseline; gap: 0.45rem; flex-wrap: wrap; margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-1); }

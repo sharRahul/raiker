@@ -38,10 +38,6 @@ need a published release with stable download URLs.
   computer, so **Talk to Raiker** was checked up to what it still needs.
 - **Only simulators were used.** Still to check: a real iPhone and iPad, another computer on the
   network, and Raiker running on Windows or Linux.
-- **Some pages still offer a remote device more than it needs.** Adding models, provider keys, MCP
-  servers and skills, and the Diagnostics export work from another device but suit the computer
-  better. They have not been moved or hidden.
-- **The Notes graph and canvas have no phone layout of their own.**
 - **The phone layouts have not been used from a real second device.** They were checked in a
   simulator, through an address Raiker treats as another device.
 - **Opening Raiker with the phone already on its side** can leave an empty band above the top

@@ -3,7 +3,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AllPagesDialog from "./components/AllPagesDialog.svelte";
+import ComputerSetup from "./components/ComputerSetup.svelte";
 import HostControl from "./components/HostControl.svelte";
+import NotesCanvas from "./components/NotesCanvas.svelte";
+import NotesGraph from "./components/NotesGraph.svelte";
 import Sidebar from "./components/Sidebar.svelte";
 import Topbar from "./components/Topbar.svelte";
 import { OPEN_HOST, hostSummary } from "./hostSummary.svelte";
@@ -12,6 +15,8 @@ import { pendingApprovals } from "./pendingApprovals.svelte";
 import { PHONE_QUERY } from "./phone.svelte";
 import { COMPUTER_SECTION_IDS, SETTINGS_SECTIONS, listedSections } from "./settingsSections";
 import { stubFetch } from "./test-helpers";
+import McpView from "./views/McpView.svelte";
+import SkillsView from "./views/SkillsView.svelte";
 import Backups from "./views/settings/Backups.svelte";
 import SettingsView from "./views/SettingsView.svelte";
 
@@ -154,5 +159,72 @@ describe("another device, at any size", () => {
     expect(await screen.findByRole("button", { name: "Back up now" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Make a move file" })).toBeNull();
     expect(screen.getByText(/make the move file on the computer it runs on/)).toBeInTheDocument();
+  });
+
+  it("puts long setup behind one line, and still allows it", async () => {
+    elsewhere();
+    stubFetch({ "GET /api/skills": { skills: [] } });
+    render(SkillsView);
+    expect(screen.queryByRole("button", { name: "Add a skill" })).toBeNull();
+    expect(screen.getByText("Add skills on the computer Raiker runs on.")).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Add skills on this device" }));
+    expect(screen.getByRole("button", { name: "Add a skill" })).toBeInTheDocument();
+  });
+
+  it("names the computer an MCP server runs on", async () => {
+    elsewhere();
+    stubFetch({});
+    render(McpView);
+    await fireEvent.click(await screen.findByRole("button", { name: "Add your own servers on this device" }));
+    expect(screen.getByRole("heading", { name: "Add a server on the computer Raiker runs on" })).toBeInTheDocument();
+    expect(screen.queryByText(/this computer/)).toBeNull();
+  });
+
+  it("opens setup that lives in a dialog directly", async () => {
+    elsewhere();
+    const onuse = vi.fn();
+    render(ComputerSetup, { task: "Add models", name: "Add models", onuse });
+    await fireEvent.click(screen.getByRole("button", { name: "Add models on this device" }));
+    expect(onuse).toHaveBeenCalledOnce();
+  });
+
+  it("changes nothing on the computer itself", async () => {
+    stubFetch({ "GET /api/skills": { skills: [] } });
+    render(SkillsView);
+    expect(screen.getByRole("button", { name: "Add a skill" })).toBeInTheDocument();
+    expect(screen.queryByText(/on the computer Raiker runs on/)).toBeNull();
+  });
+});
+
+describe("Notes on a phone", () => {
+  it("draws the most-connected notes and lists them all", async () => {
+    onPhone();
+    const nodes = Array.from({ length: 20 }, (_, i) => ({ path: `n${i}.md`, name: `n${i}`, links_in: i ? 0 : 19 }));
+    const edges = nodes.slice(1).map((node) => ({ source: node.path, target: "n0.md" }));
+    stubFetch({ "GET /api/notes/graph": { nodes, edges, unresolved: [] } });
+    render(NotesGraph);
+    const drawing = await screen.findByRole("group", { name: "Note graph: 16 notes and 15 links" });
+    expect(within(drawing).getAllByRole("link")).toHaveLength(16);
+    const list = screen.getByRole("list", { name: "Notes by links" });
+    expect(within(list).getAllByRole("link")).toHaveLength(8);
+    await fireEvent.click(screen.getByRole("button", { name: "Show all 20 notes" }));
+    expect(within(list).getAllByRole("link")).toHaveLength(20);
+  });
+
+  it("lets a finger pan over a card, picks it on a tap, and moves it by its handle", async () => {
+    const board = { path: "b.canvas", name: "b", mtime: 1, document: { nodes: [{ id: "a", type: "text", text: "Tiles", x: 0, y: 0, width: 240, height: 120 }], edges: [] } };
+    stubFetch({ "GET /api/notes/canvases": { canvases: [board] }, "GET /api/notes/canvas": board, "PUT /api/notes/canvas": board });
+    render(NotesCanvas);
+    const card = await screen.findByRole("group", { name: "Card: Tiles" });
+    const touch = (type: string, x: number, y: number) => Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), { pointerType: "touch", pointerId: 1 });
+    await fireEvent(card, touch("pointerdown", 10, 10));
+    await fireEvent(card, touch("pointermove", 60, 60));
+    expect(screen.queryByRole("button", { name: "Move Tiles" })).toBeNull();
+    await fireEvent.click(card);
+    const handle = screen.getByRole("button", { name: "Move Tiles" });
+    await fireEvent(handle, touch("pointerdown", 10, 10));
+    await fireEvent(handle, touch("pointermove", 110, 10));
+    await fireEvent(handle, touch("pointerup", 110, 10));
+    expect(screen.getByRole("status")).toHaveTextContent("Unsaved changes");
   });
 });

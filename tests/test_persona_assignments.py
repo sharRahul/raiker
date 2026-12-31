@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from raiker.contracts.models import AgentResponse
 from raiker.gateway.agent_gateway import AgentGateway
+from raiker.models.readiness import ModelReadinessService
 from raiker.storage.sqlite import SQLiteStore
 from raiker.tasks.scheduler import TaskScheduler
 from tests.test_channel_sender_routes import HEADERS, TELEGRAM, _update
@@ -48,8 +49,15 @@ def _narrowed(envelope: Any) -> None:
     assert envelope.prompt.metadata["persona"]["name"] == "Reader"
 
 
+@pytest.fixture()
+def routine_model(offline_default_model: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The scheduler rechecks the chosen model before submitting a routine.
+    # Use the same ready observation as the test gateway, independent of Ollama.
+    monkeypatch.setattr(ModelReadinessService, "check_selected", ModelReadinessService.require_ready_async)
+
+
 def test_every_routine_run_is_narrowed_and_its_result_waits_unopened(
-    client: TestClient, workspace: Path, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+    client: TestClient, workspace: Path, monkeypatch: pytest.MonkeyPatch, routine_model: None  # noqa: F811
 ) -> None:
     seen = _capture(monkeypatch)
     persona = client.post("/api/personas", json=READER).json()
@@ -73,7 +81,7 @@ def test_every_routine_run_is_narrowed_and_its_result_waits_unopened(
 
 
 def test_a_routine_whose_persona_is_gone_does_not_run_without_it(
-    client: TestClient, workspace: Path, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+    client: TestClient, workspace: Path, monkeypatch: pytest.MonkeyPatch, routine_model: None  # noqa: F811
 ) -> None:
     seen = _capture(monkeypatch)
     persona = client.post("/api/personas", json=READER).json()

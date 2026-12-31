@@ -205,7 +205,7 @@ def test_verbose_prints_every_line_once(tmp_path: Path) -> None:
 
 
 def test_the_live_line_never_wraps(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(setup.shutil, "get_terminal_size", lambda: os.terminal_size((40, 24)))
+    monkeypatch.setenv("COLUMNS", "40")
     terminal = _Terminal()
     progress = _progress(tmp_path, terminal)
     with progress.step("Web build"):
