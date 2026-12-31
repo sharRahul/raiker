@@ -288,28 +288,21 @@ class ApprovalExecutionRelay:
         # A later turn can rebind the same conversation before the owner
         # answers. The preview belongs to the proposing turn, not the inbox.
         approved_repository = None
-        if tool_name in self._WRITE_TOOLS and approval.get("turn_id"):
-            from raiker.control.build_target import load_turn_target
-            from raiker.execution.commands.backends.native import task_workspace_registry
+        if tool_name in self._WRITE_TOOLS:
+            from raiker.control.build_target import approval_repository
 
-            owner = str(approval.get("owner_principal_id") or principal.principal_id)
-            session = str(approval["session_id"])
-            target = load_turn_target(
-                self._store, owner_principal_id=owner, turn_id=str(approval["turn_id"])
-            )
-            if target is not None:
-                expected = None
-                if target.get("repo_kind") == "local" and target.get("state") == "ready":
-                    expected = (self._workspace_root / target["folder"]).resolve()
-                registry = task_workspace_registry(self._workspace_root)
-                if (registry.bound_root(owner, session) is None
-                        or registry.bound_repository(owner, session) != expected):
-                    return ExecutionResult(
-                        ok=False, capability=self.capability, action_id=action.action_id,
-                        reason_code="approval_repository_changed",
-                        summary="The Build repository changed. Request a new preview before approving.",
-                    )
-                approved_repository = str(expected) if expected is not None else ""
+            try:
+                approved_repository = approval_repository(
+                    self._store, self._workspace_root,
+                    owner=str(approval.get("owner_principal_id") or principal.principal_id),
+                    session=str(approval["session_id"]), turn=str(approval.get("turn_id") or ""),
+                )
+            except Exception:  # noqa: BLE001 — unavailable evidence must leave the approval pending
+                return ExecutionResult(
+                    ok=False, capability=self.capability, action_id=action.action_id,
+                    reason_code="approval_repository_changed",
+                    summary="Could not verify the original Build repository. Request a new preview.",
+                )
 
         # Single-execution: atomically claim pending → executing. The loser
         # of a race (or a re-entrant call) sees a non-pending row and stops.

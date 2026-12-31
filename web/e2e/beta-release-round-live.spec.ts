@@ -123,7 +123,7 @@ test("RT-BETA-06 — a host that cannot run commands shows it, and Run waits", a
 });
 
 function plantCopy(owner: string, session: string, mode: "changes" | "conflict"): string {
-  return execFileSync("python", ["scripts/live_task_copy_harness.py", WORKSPACE, owner, session, mode], {
+  return execFileSync(process.env.RAIKER_LIVE_PYTHON ?? "python", ["scripts/live_task_copy_harness.py", WORKSPACE, owner, session, mode], {
     cwd: REPO,
     encoding: "utf8",
   }).trim();

@@ -54,6 +54,7 @@ test("RT-QUI-16 — first launch is a setup conversation: Hello, Where should I 
     .waitFor({ state: "visible", timeout: 30_000 })
     .then(() => true)
     .catch(() => false);
+  if (process.env.RAIKER_FIXTURE_TOKEN) expect(opened).toBe(true);
   test.skip(!opened, "Setup is already complete here, so this is not a first run.");
   // The wizard mounts before its state read resolves, and says so — asking it
   // which stage it is on while it is still "Preparing your setup…" gets the
@@ -61,6 +62,7 @@ test("RT-QUI-16 — first launch is a setup conversation: Hello, Where should I 
   await expect(title).not.toHaveText(/Preparing/, { timeout: 30_000 });
   const heading = ((await title.textContent()) ?? "").trim();
   // First run is a setup conversation, and it opens on Hello.
+  if (process.env.RAIKER_FIXTURE_TOKEN) expect(heading).toMatch(/^Hi, I'm Raiker/);
   test.skip(!heading.startsWith("Hi, I'm Raiker"), `Setup resumed on "${heading}", so this is not a first run.`);
   // No Account stage after the account was created; no Welcome or
   // Permissions stage either. The progress line names real steps.

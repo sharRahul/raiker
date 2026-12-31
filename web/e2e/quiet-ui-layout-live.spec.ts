@@ -206,9 +206,17 @@ test("RT-QUI-22 — a Chat turn answers on the round's model", async ({ page }) 
   if (KEY === "") await useAnthropic(page);
   await open(page, "#/new-chat");
   if (KEY !== "") await chooseModelForTurn(page, /Haiku|claude/i);
-  await page.getByLabel("Prompt", { exact: true }).fill("Reply with exactly: LAYOUT ROUND");
+  const prompt = "Reply with exactly: LAYOUT ROUND";
+  await page.getByLabel("Prompt", { exact: true }).fill(prompt);
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator(".message-group-raiker").last()).toContainText("LAYOUT ROUND", { timeout: 180_000 });
+  await expect(page.locator(".md-live")).toHaveCount(0, { timeout: 180_000 });
+  const recent = page.getByRole("list", { name: "Recent chats" }).getByRole("link", { name: prompt }).first();
+  await expect(recent).toBeVisible();
+  await page.reload();
+  await expect(recent).toBeVisible({ timeout: 30_000 });
+  await recent.click();
+  await expect(page.locator(".message-group-raiker").last()).toContainText("LAYOUT ROUND", { timeout: 30_000 });
   await capture(page, `${SHOTS}/22-chat-answer.png`);
 });
 

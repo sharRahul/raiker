@@ -1,5 +1,30 @@
 # Web App Live Test — model backends
 
+## Simplified UI release checks (UX-6)
+
+After building the web app and installing Playwright Chromium, run
+`python scripts/live_browser_smoke.py --simplified-ui` from the repository root.
+The Web UI job runs the same command. First launch uses a fresh profile.
+A separate disposable host runs the remaining checks with setup skipped so
+the default mode and first-run choices can be tested independently.
+
+* RT-QUI-16 checks the setup conversation and the first task.
+* RT-QUI-14/15/28/61/67 and the composer test check keyboard access, zoom,
+  mode menus, the pre-send permission hint, More, Check Raiker and History.
+* RT-LIM-01 through 06 follow the bell to a waiting conversation, save and
+  revoke limits, verify the suggestion threshold and change an Outlook
+  connection preset. The fixture seeds approval records without contacting a
+  service. It has no model client for continuing a turn after approval.
+* RT-BETA-07/08/12 exercise conflict review, overwrite, apply, undo and discard
+  against files in the temporary workspace.
+
+For the model checks, run `python scripts/build_recovery.py` for controlled
+download, readiness and default selection. Run RT-QUI-22 separately on a
+disposable live host with `RAIKER_LIVE_LOCAL_PROVIDER=ollama`,
+`RAIKER_LIVE_LOCAL_MODEL=qwen3.5:4b` and the hosted key unset. Verify the answer
+and reopen the named chat after reload. Hosted account and provider-specific
+rounds require their own credentials and are outside this provider-free job.
+
 ## Result — 2026-12-31 packaged macOS journeys, composer, layout and streaming
 
 The packaged app on macOS with its own test workspace, and Safari on the iPhone 18 Pro simulator.

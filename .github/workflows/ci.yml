@@ -496,10 +496,8 @@ jobs:
         run: npm run build
       # The mocked end-to-end suite runs against the build produced by
       # the step above. It needs no credential and no network: every API call is
-      # answered from a fixture inside the spec. The `live` project, which drives
-      # a real host holding real provider keys, is deliberately not run here —
-      # CI has no key, and a suite that cannot really pass must not report that
-      # it did.
+      # answered from a fixture inside the spec. The simplified UI step selects
+      # only provider-free live cases. Hosted provider checks require credentials.
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: End-to-end (mocked)
@@ -512,6 +510,9 @@ jobs:
       - name: End-to-end (local host, no provider)
         working-directory: .
         run: python scripts/live_browser_smoke.py
+      - name: End-to-end (simplified UI on a disposable host)
+        working-directory: .
+        run: python scripts/live_browser_smoke.py --simplified-ui
       - name: End-to-end (recovery and new surfaces, stand-in models)
         working-directory: .
         run: python scripts/build_recovery.py

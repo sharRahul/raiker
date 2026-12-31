@@ -174,7 +174,8 @@ test("RT-QUI-60 — a Careful conversation is Careful on another device (QUI-P02
 test("RT-QUI-61 — Diagnostics leads with what needs attention; Recovery is named (QUI-L11)", async ({ page }) => {
   test.setTimeout(180_000);
   await start(page);
-  await open(page, "#/observe");
+  await page.getByRole("button", { name: "More pages and settings" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Diagnostics", exact: true }).click();
   await expect(page.getByRole("heading", { name: "What needs attention", level: 2 })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/^Checked /).first()).toBeVisible();
   await expect(page.getByText("What is working")).toBeVisible();
@@ -183,6 +184,11 @@ test("RT-QUI-61 — Diagnostics leads with what needs attention; Recovery is nam
   await page.getByText("What is working").click();
   await expect(page.locator(".healthy-rows dt", { hasText: "Permissions" })).toBeVisible();
   await capture(page, `${SHOTS}/61-diagnostics-overview.png`);
+  const check = page.getByRole("region", { name: "Check Raiker" });
+  await check.getByRole("button", { name: /^(Check Raiker|Check again)$/ }).click();
+  await expect(check.getByRole("list", { name: "Check results" })).toBeVisible({ timeout: 30_000 });
+  await expect(check.getByRole("button", { name: "Check again" })).toBeEnabled();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   // Item 7 — Recovery sits behind History.
   await page.getByRole("navigation", { name: "History" }).getByRole("link", { name: "History" }).click();
   await page.getByRole("navigation", { name: "History" }).getByRole("link", { name: "Recovery" }).click();

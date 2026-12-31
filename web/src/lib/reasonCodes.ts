@@ -10,7 +10,7 @@ interface ReasonCopy {
 }
 
 export const repositoryChanged = {
-  plain: "The Build repository changed. Nothing ran.",
+  plain: "Raiker could not verify the original Build repository. Nothing ran.",
   remediation: "Decline this request and ask for a new preview in the intended repository.",
 };
 

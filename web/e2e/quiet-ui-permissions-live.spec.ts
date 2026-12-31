@@ -21,7 +21,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { capture } from "./capture";
 import { settled } from "./destinations";
-import { chooseModelForTurn, enableCapability, keepModelAvailable, signInAsOwner } from "./hosted-provider";
+import { chooseModelForTurn, enableCapability, keepModelAvailable, setPermission, signInAsOwner } from "./hosted-provider";
 import { ANTHROPIC_KEY as KEY, ANTHROPIC_MODEL as MODEL, LIVE_BASE as BASE } from "./live";
 
 test.describe.configure({ mode: "serial" });
@@ -113,6 +113,19 @@ test("RT-QUI-27 — Anthropic connects through Add model and becomes the default
   await expect(review.getByText("Default", { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   await review.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toBeHidden();
+});
+
+test("UX-6 — the composer offers a permission before sending on a fresh host", async ({ page }) => {
+  await signInAsOwner(page, BASE);
+  await setPermission(page, BASE, "File writes", "Turn off", "Verify the pre-send hint");
+  await open(page, "#/new-chat");
+  const prompt = page.getByLabel("Prompt", { exact: true });
+  const hint = page.getByRole("button", { name: /^Turn on file writes/i });
+  await prompt.fill("Create a file called notes.md");
+  await expect(hint).toBeVisible();
+  await prompt.fill("Explain how a rainbow forms");
+  await expect(hint).toHaveCount(0);
+  await prompt.clear();
 });
 
 test("RT-QUI-28 — the mode chip: four modes, said in consequences, and no second control", async ({ page }) => {

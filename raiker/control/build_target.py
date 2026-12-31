@@ -428,6 +428,71 @@ def load_turn_target(store: Any, *, owner_principal_id: str, turn_id: str) -> di
     return value if isinstance(value, dict) else None
 
 
+def approval_repository(
+    store: Any, workspace: Path, *, owner: str, session: str, turn: str,
+) -> str | None:
+    """Return the verified Build folder, "" for an explicit non-local target, or None for other turns.
+
+    Unlike the display lookup, a missing or unreadable Build record must
+    never implicitly authorize a write against today's session binding.
+    """
+    from raiker.events.query import EventViewer
+    from raiker.execution.commands.backends.native import task_workspace_registry
+
+    with store.connect() as connection:
+        row = connection.execute(
+            "SELECT session_id, target_json, fingerprint FROM build_turn_targets "
+            "WHERE owner_principal_id = ? AND turn_id = ?",
+            (owner, turn),
+        ).fetchone()
+    if row is None:
+        # A conversation may move between Chat and Build. Prefer the exact
+        # turn's recorded surface, then the session origin for legacy turns.
+        surface = None
+        if turn:
+            viewer = EventViewer(store)
+            events = viewer.list_events(session_id=session, turn_id=turn, event_type="prompt_received", limit=1)
+            if events:
+                event = viewer.read_event_payload(events[0]["event_id"])
+                if not event:
+                    raise ValueError("unreadable prompt evidence")
+                surface = event["payload"].get("surface")
+                if surface is not None:
+                    from raiker.contracts.models import normalize_prompt_surface
+
+                    surface = normalize_prompt_surface(surface)
+        if surface is None:
+            if task_workspace_registry(workspace).bound_root(owner, session) is not None:
+                raise ValueError("missing turn evidence for a bound session")
+            surface = (store.load_session(session) or {}).get("origin")
+        if not surface or surface == "build":
+            raise ValueError("missing Build target")
+        return None
+
+    if row["session_id"] != session:
+        raise ValueError("wrong Build session")
+    target = json.loads(row["target_json"])
+    if not isinstance(target, dict):
+        raise ValueError("invalid Build target")
+    if target.get("fingerprint") != row["fingerprint"] or _fingerprint(target) != row["fingerprint"]:
+        raise ValueError("inconsistent Build target")
+    kind, state = target["repo_kind"], target["state"]
+    expected = None
+    if (kind, state) == ("local", "ready"):
+        folder = target["folder"]
+        if not isinstance(folder, str) or not folder.strip() or Path(folder).is_absolute():
+            raise ValueError("invalid Build folder")
+        expected = (workspace / folder).resolve(strict=True)
+        if not expected.is_dir() or not expected.is_relative_to(workspace):
+            raise ValueError("unavailable Build folder")
+    elif (kind, state) not in (("none", "no_repository"), ("github", "remote_only")):
+        raise ValueError("unavailable Build target")
+    registry = task_workspace_registry(workspace)
+    if registry.bound_root(owner, session) is None or registry.bound_repository(owner, session) != expected:
+        raise ValueError("Build repository changed")
+    return str(expected) if expected is not None else ""
+
+
 def running_turns_on_folder(
     store: Any,
     *,
