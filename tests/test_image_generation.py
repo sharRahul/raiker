@@ -23,7 +23,7 @@ from cryptography.fernet import Fernet
 from raiker.auth.vault_key_file import VAULT_KEY_ENV
 from raiker.cli.principal_resolver import bootstrap_owner
 from raiker.contracts.ids import utc_now
-from raiker.control.service import RuntimeControlService
+from raiker.control.service import ControlResult, RuntimeControlService
 from raiker.events.writer import EventLogWriter
 from raiker.models.connections import put_model_connection
 from raiker.runtime.authority import GovernedAction, GovernedActionResult, RuntimeAuthority
@@ -478,18 +478,23 @@ def test_local_image_uses_the_image_gate_and_never_the_hosted_provider(
 
     monkeypatch.setattr(local_image, "generate", draw)
     svc = RuntimeControlService(ws)
-    request = {"profile_id": local_image.PROFILE_ID, "prompt": "A blue mug", "size": "1024x1024"}
-    unsupported = svc.generate_image("principal_owner", **request, variations=2)
+    def submit(variations: int = 1) -> ControlResult:
+        return svc.generate_image(
+            "principal_owner", profile_id=local_image.PROFILE_ID, prompt="A blue mug",
+            size=local_image.DEFAULT_SIZE, variations=variations,
+        )
+
+    unsupported = submit(variations=2)
     assert not unsupported.ok
     assert unsupported.reason_code == "local_image_operation_unsupported"
     assert calls == []
 
-    generated = svc.generate_image("principal_owner", **request)
+    generated = submit()
     assert generated.ok, generated.reason_code
     assert calls == ["A blue mug"]
     assert SQLiteStore(ws).list_image_generations(owner_principal_id="principal_owner")[0]["provider"] == local_image.PROVIDER
 
     assert svc.set_capability_state(CAP, "disabled", None, "test").ok
-    denied = svc.generate_image("principal_owner", **request)
+    denied = submit()
     assert denied.reason_code == "disabled_by_capability_gate"
     assert calls == ["A blue mug"]
