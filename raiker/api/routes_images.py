@@ -34,6 +34,8 @@ from raiker.api.wire.models import (
     ImagesGenerated,
 )
 from raiker.contracts.ids import new_id
+from raiker.control.views.models import ModelProfileView
+from raiker.models.providers import stable_diffusion_cpp as local_image
 from raiker.runtime.executors.tier2_image import IMAGE_OPERATIONS, SIZED_PROVIDERS, SUPPORTED_SIZES
 from raiker.storage.sqlite import SQLiteStore
 
@@ -122,6 +124,15 @@ async def list_images(request: Request) -> dict[str, Any]:
             )
         ],
     }
+    if local_image.installed(_ws(request)):
+        answer["local_profile"] = ModelProfileView(
+            profile_id=local_image.PROFILE_ID, provider=local_image.PROVIDER,
+            model=local_image.MODEL, default_state="configured",
+            local_only=True, requires_network=False, endpoint_kind="local",
+            requires_egress_policy=False, requires_budget_policy=False, runtime_gate=None,
+            off_machine=False, selected=False, configured=True,
+            image_models=(local_image.MODEL,), model_locations={local_image.MODEL: "device"},
+        )
     return serialize_dto(answer)
 
 

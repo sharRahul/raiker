@@ -459,3 +459,37 @@ def test_a_model_the_profile_does_not_declare_is_refused(
     assert result.error is not None
     assert "image_model_not_declared" in str(result.error)
     assert not called, "an undeclared model must not reach the provider"
+
+
+def test_local_image_uses_the_image_gate_and_never_the_hosted_provider(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from raiker.models.providers import stable_diffusion_cpp as local_image
+
+    ws = _ws(tmp_path)
+    _enable(ws, connect=False)
+    calls: list[str] = []
+
+    def draw(workspace: Path, prompt: str, *, max_bytes: int) -> bytes:
+        assert workspace == ws
+        assert len(PNG) <= max_bytes
+        calls.append(prompt)
+        return PNG
+
+    monkeypatch.setattr(local_image, "generate", draw)
+    svc = RuntimeControlService(ws)
+    request = {"profile_id": local_image.PROFILE_ID, "prompt": "A blue mug", "size": "1024x1024"}
+    unsupported = svc.generate_image("principal_owner", **request, variations=2)
+    assert not unsupported.ok
+    assert unsupported.reason_code == "local_image_operation_unsupported"
+    assert calls == []
+
+    generated = svc.generate_image("principal_owner", **request)
+    assert generated.ok, generated.reason_code
+    assert calls == ["A blue mug"]
+    assert SQLiteStore(ws).list_image_generations(owner_principal_id="principal_owner")[0]["provider"] == local_image.PROVIDER
+
+    assert svc.set_capability_state(CAP, "disabled", None, "test").ok
+    denied = svc.generate_image("principal_owner", **request)
+    assert denied.reason_code == "disabled_by_capability_gate"
+    assert calls == ["A blue mug"]

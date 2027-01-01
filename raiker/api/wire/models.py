@@ -8,7 +8,7 @@ from typing import Literal, NotRequired
 
 from typing_extensions import TypedDict
 
-from raiker.control.views.models import ProviderCatalogueRefreshView
+from raiker.control.views.models import ModelProfileView, ProviderCatalogueRefreshView
 from raiker.models.huggingface import HfSearchResult, HfVariant
 from raiker.models.price_sync import SyncResult as PriceSyncResult
 from raiker.models.provider_usage import ProviderWeeklyUsage
@@ -485,6 +485,7 @@ class ImageGeneration(TypedDict):
 
 
 class ImageGallery(TypedDict):
+    local_profile: NotRequired[ModelProfileView]
     sizes: list[str]
     sized_providers: list[str]
     generations: list[ImageGeneration]

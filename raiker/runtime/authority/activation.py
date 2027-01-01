@@ -152,13 +152,12 @@ def _build_registry() -> dict[str, ActivationRequirement]:
         "telemetry_export", "2", threat_ack=True, human_confirm=True,
         notes="OTLP export to an owner-named collector; metadata by default, "
               "redacted content on explicit opt-in.")
-    # The Design surface. Tier 2 because it leaves the machine, and gated
-    # separately from `hosted_model_runtime` because an owner who wanted a chat
-    # model has not thereby asked to spend credit generating images.
+    # Design shares one capability across local and hosted generation. Hosted
+    # image requests also need their own bound connection and hosted policy.
     r["image_generation"] = _req(
         "image_generation", "2", threat_ack=True, human_confirm=True,
-        notes="Hosted image model; owner's saved connection (image origin) + hosted gate; "
-              "endpoint built from the configured profile, never from the request.")
+        notes="Hosted generation requires a bound connection and hosted policy. "
+              "Local generation uses the installed worker with no network access.")
 
     # Tier 3
     for cap in ("graph_indexing_runtime", "semantic_memory_runtime", "vector_embedding_runtime"):

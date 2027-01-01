@@ -196,6 +196,15 @@ async def set_surface_model(
         store.clear_surface_model_default(session.principal_id, surface)
         answer = {"ok": True, "surface": surface, "profile_id": "", "model": ""}
         return serialize_dto(answer)
+    from raiker.models.providers import stable_diffusion_cpp as local_image
+
+    if surface == "design" and profile_id == local_image.PROFILE_ID:
+        if body.model.strip() not in ("", local_image.MODEL) or not local_image.installed(store.paths.workspace_root):
+            raise HTTPException(status_code=422, detail={"reason_code": "local_image_model_unavailable"})
+        store.save_surface_model_default(session.principal_id, surface, profile_id, local_image.MODEL)
+        answer = {"ok": True, "surface": surface, "profile_id": profile_id, "model": local_image.MODEL}
+        return serialize_dto(answer)
+
     from raiker.models.registry import ModelProfileRegistry
 
     try:

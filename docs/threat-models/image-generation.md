@@ -1,14 +1,29 @@
 # Threat model — image generation (`image_generation`)
 
-`image_generation` sends one prompt to a hosted image model and stores the image
-it returns in the workspace. It is the Design surface's whole runtime.
+`image_generation` sends a prompt to the selected hosted provider or runs the
+installed local image worker. It stores the returned image in the owner's workspace.
 
 It has its own gate rather than living inside `hosted_model_runtime` for the
 reason every separated capability here does: an owner who connected OpenAI to
 answer questions has not thereby asked Raiker to spend their credit generating
 pictures. The two are refused separately and turned on separately.
 
-## What the capability does
+## Local execution
+
+The Mac worker is installed by the owner under `runtimes/stable-diffusion.cpp`
+in Raiker's host data directory. The API cannot provide an executable,
+checkpoint path, command switches, or output path. The prompt is passed as a
+single argument without a shell. The process inherits no provider credentials
+and runs in a macOS sandbox that denies network access. The worker has a
+bounded run time and must produce a PNG of the configured dimensions under
+the attachment size limit before anything is stored.
+
+Treat the native binary, library and weights as trusted host software. The
+network restriction does not isolate the worker from the owner's filesystem.
+The owner should install only reviewed binaries and model files from the
+pinned sources in the [Design plan](../plans/DESIGN_WORKSPACE_SPEC.md#local-image-generation-on-macos).
+
+## Hosted execution
 
 `raiker/runtime/executors/tier2_image.py` → `ImageGenerationExecutor`:
 
@@ -64,8 +79,7 @@ page rather than the audit log.
 ## What is deliberately not defended
 
 **The provider sees the prompt.** That is what generating an image off-machine
-means. An owner who does not want a prompt to leave the machine leaves this
-capability off, which is its shipped state.
+means. An owner can select the local profile and keep hosted models disabled.
 
 **Raiker does not moderate the prompt.** The provider's own policy applies, and a
 policy refusal is surfaced as `image_refused_by_provider` rather than being

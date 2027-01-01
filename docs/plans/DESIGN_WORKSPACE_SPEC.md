@@ -308,6 +308,41 @@ fault injection and result. `BUG-287` remains open until real provider generatio
 and editing have been observed through the product with the required denial and
 lineage checks.
 
+### Local image generation on macOS
+
+Design can run Z-Image-Turbo through `stable-diffusion.cpp` directly. The
+owner provisions the engine and weights on the Raiker host. There is no API
+server or separate app to start. The worker starts on Generate, is denied
+network access by the Mac sandbox, and exits when it returns its PNG or times
+out. Raiker uses the existing Image generation permission and records the
+model, prompt, image and dimensions with the owner's other assets. The local
+profile appears in Design when all runtime files are present.
+
+For the initial Apple Silicon setup, place these files together under
+`runtimes/stable-diffusion.cpp` in Raiker's data workspace:
+
+| Files | Pinned source |
+|---|---|
+| `sd-cli`, `libstable-diffusion.dylib` | [arm64 archive from master-1352-400a530](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1352-400a530) |
+| `z_image_turbo-Q3_K.gguf` | [Diffusion weights](https://huggingface.co/leejet/Z-Image-Turbo-GGUF/tree/c61c0e422dc8b541b7548cf33a4ef8302b0f8085) |
+| `Qwen3-4B-Instruct-2507-Q4_K_M.gguf` | [Text encoder](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9) |
+| `ae.safetensors` | [Image decoder in split_files/vae](https://huggingface.co/Comfy-Org/z_image_turbo/tree/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/vae) |
+
+Live qualification on the Apple M1 Pro passed with the pinned worker and a
+disposable host. The browser test disabled hosted models and blocked off-origin
+browser requests. It confirmed that the Image generation permission disables
+Generate, then enabled the permission and generated a 1024 × 1024 PNG. After
+reload it opened the same asset on the canvas and verified the decoded width
+against the stored image URL. The native worker's network-denial profile was
+also checked against an otherwise reachable loopback listener.
+Replay with `web/e2e/local-image-generation-live.spec.ts` and
+`RAIKER_LIVE_LOCAL_IMAGE=1` on a disposable prepared host.
+
+The first integration supports one 1024 × 1024 image per request. Local editing
+and variations require separate support. The hosted provider gates still apply
+to hosted image models. Source-image refusal and consented research-reference
+delivery through a supported provider remain open under BUG-287.
+
 ## Current foundation and delivery boundary
 
 **Asset layer.** Prompt-to-image generation, selected-image editing,

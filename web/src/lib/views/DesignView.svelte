@@ -349,8 +349,13 @@
    * configured for chat has no bearing on it — a profile appears here if and
    * only if it declares a model that draws.
    */
+  const localProfile = $derived(view?.local_profile);
+  const imageSources = $derived([
+    ...(localProfile ? [localProfile] : []),
+    ...(models?.profiles ?? []).filter(isReachableProfile),
+  ]);
   const imageChoices = $derived(
-    (models?.profiles ?? []).filter(isReachableProfile).flatMap((profile) =>
+    imageSources.flatMap((profile) =>
       imageCandidates(profile.image_models ?? []).map((model) => ({
         key: `${profile.profile_id}::${model}`,
         profileId: profile.profile_id,
@@ -367,7 +372,7 @@
    * the profile's chat model, so it says nothing of the one that draws. */
   const imageProfiles = $derived(
     imageChoices.map((item) => ({
-      ...models!.profiles.find((profile) => profile.profile_id === item.profileId)!,
+      ...imageSources.find((profile) => profile.profile_id === item.profileId)!,
       model: item.model,
       served_model_name: null,
       configured: true,
@@ -433,7 +438,7 @@
 
   // Where the prompt goes, for the image model that will draw it.
   const dataLocation = $derived.by(() => {
-    const profile = (models?.profiles ?? []).find((entry) => entry.profile_id === choice?.profileId);
+    const profile = imageSources.find((entry) => entry.profile_id === choice?.profileId);
     return choice === null || profile === undefined ? null : inferenceLocation(profile, choice.model);
   });
 
@@ -654,7 +659,9 @@
    * it are one click from the canvas without opening the gallery.
    */
   const revisions = $derived(turns.filter((generation) => generation.has_image).slice(0, 3));
-  const primaryAction = $derived(designPrimaryAction(selectedId, variations));
+  const usingLocalImage = $derived(choice !== null && choice.profileId === localProfile?.profile_id);
+  const generationSubject = $derived(usingLocalImage ? null : selectedId);
+  const primaryAction = $derived(designPrimaryAction(generationSubject, variations));
 
   const REASONS: Record<string, string> = {
     disabled_by_capability_gate:
@@ -673,6 +680,9 @@
     prompt_too_long: "That prompt is too long.",
     image_response_missing_data: "The provider answered without an image.",
     image_response_not_base64: "The provider's image could not be decoded.",
+    local_image_runtime_missing: "Install the local image engine and all three model files on the host.",
+    local_image_runtime_failed: "The local image engine stopped before returning an image.",
+    local_image_runtime_timed_out: "The local image engine did not finish in time.",
     not_authorized_human: "Only you can generate an image.",
   };
 
@@ -747,7 +757,7 @@
     const sentText = sentDraft.text;
     const madeFrom = variations > 1 ? asked.prompt : sentText.trim();
     const count = making = variations;
-    const shape = size;
+    const shape = usingLocalImage ? "1024x1024" : size;
     busy = true;
     generatingPrompt = sentText.trim();
     // It is in the thread now; the box is free, and comes back if this fails.
@@ -771,7 +781,7 @@
         // The subject, when one is on the canvas. Its absence is what makes
         // this a plain generation rather than an edit, which is also what the
         // button has been saying.
-        ...(selectedId ? { source_generation_id: selectedId } : {}),
+        ...(generationSubject ? { source_generation_id: generationSubject } : {}),
         ...(count > 1 ? { variations: count } : {}),
         ...(project ? { project_id: project.project_id } : {}),
         ...(referencesToSend(references).length > 0

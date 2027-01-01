@@ -1,8 +1,7 @@
 """Governed image generation — the executor behind the Design surface.
 
-Tier 2 for the reason every Tier-2 capability is: it leaves the machine. An
-image model is a hosted model, so this answers to the *same* boundaries a chat
-completion answers to and adds none of its own:
+Both local and hosted generation use the image capability gate. Hosted
+requests also have the same provider boundaries as hosted chat completions:
 
 * the ``image_generation`` capability gate, checked by
   :class:`~raiker.runtime.authority.router.RuntimeAuthority` before an executor
@@ -41,6 +40,7 @@ from typing import TYPE_CHECKING, Any
 from raiker.contracts.ids import new_id
 from raiker.models.endpoint_policy import canonical_origin
 from raiker.models.exceptions import ProviderPolicyError
+from raiker.models.providers import stable_diffusion_cpp as local_image
 from raiker.runtime.executors.base import ExecutionResult
 from raiker.runtime.executors.sandbox import SandboxError, post_json, post_multipart
 from raiker.storage.sqlite import SQLiteStore
@@ -88,6 +88,7 @@ SIZED_PROVIDERS = ("openai",)
 IMAGE_OPERATIONS: dict[str, tuple[str, ...]] = {
     "openai": ("generate", "edit", "variations", "size"),
     "gemini": ("generate", "edit", "variations"),
+    local_image.PROVIDER: ("generate",),
 }
 
 def declared_image_models(profile: dict[str, Any]) -> tuple[str, ...]:
@@ -375,116 +376,137 @@ class ImageGenerationExecutor:
                 source_generation_id=source_id or None, kind=kind, project_id=project_id,
             )
 
-        profile = self._profile(profile_id)
-        if profile is None:
-            return self._fail(
-                action, principal, f"unknown_profile:{profile_id}",
-                "Image generation denied: that model profile is not configured.",
-                profile_id=profile_id, prompt=prompt, size=size,
-                source_generation_id=source_id or None, kind=kind, project_id=project_id,
-            )
-        provider = str(profile.get("provider", ""))
-        declared = declared_image_models(profile)
-        requested = str(action.arguments.get("model") or "")
-        model = requested or str(profile.get("image_model") or "")
-        # An action argument is a thing a model can propose, and this one names
-        # what gets posted to the provider. The URL is built from the profile so
-        # a prompt cannot redirect the request, but an undeclared model would
-        # still be a free-text string this runtime forwards without
-        # understanding it — the same objection that bounds `SUPPORTED_SIZES`.
-        if requested and requested not in declared:
-            return self._fail(
-                action, principal, f"image_model_not_declared:{requested}",
-                "Image generation denied: that model is not one this provider "
-                "declares for images.",
-                profile_id=profile_id, provider=provider, model=requested,
-                prompt=prompt, size=size,
-                source_generation_id=source_id or None, kind=kind, project_id=project_id,
-            )
-        if provider not in SUPPORTED_PROVIDERS:
-            return self._fail(
-                action, principal, f"image_provider_unsupported:{provider or 'unknown'}",
-                f"Image generation denied: {provider or 'that provider'} has no governed "
-                "image endpoint in this build.",
-                profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
-                source_generation_id=source_id or None, kind=kind, project_id=project_id,
-            )
-        if not model:
-            return self._fail(
-                action, principal, "image_model_missing",
-                "Image generation denied: no image model is named for this provider.",
-                profile_id=profile_id, provider=provider, prompt=prompt, size=size,
-                source_generation_id=source_id or None, kind=kind, project_id=project_id,
-            )
-
-        denied = self._authorize(principal, profile_id, profile, provider)
-        if denied is not None:
-            reason, summary = denied
-            return self._fail(
-                action, principal, reason, summary,
-                profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
-                source_generation_id=source_id or None, kind=kind, project_id=project_id,
-            )
-
-        api_key = self._api_key(principal, profile_id, profile)
-        if not api_key:
-            return self._fail(
-                action, principal, "image_provider_credential_missing",
-                f"Image generation denied: no credential is saved for {provider}. Connect it "
-                "on the Models page.",
-                profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
-                source_generation_id=source_id or None, kind=kind, project_id=project_id,
-            )
-
-        # The subject, if one was named. Resolved *after* policy and
-        # the credential, so a request that was never going to reach a provider
-        # does not read somebody's bytes on the way to being refused.
-        subject_bytes: bytes | None = None
-        if source_id:
-            _, subject_bytes, refusal = self._subject(principal, source_id)
-            if refusal:
+        if profile_id == local_image.PROFILE_ID:
+            provider, model = local_image.PROVIDER, local_image.MODEL
+            reason = ""
+            if action.arguments.get("model") not in (None, "", model):
+                reason = "local_image_model_unsupported"
+            elif source_id or variations != 1:
+                reason = "local_image_operation_unsupported"
+            elif size != local_image.DEFAULT_SIZE:
+                reason = "local_image_size_unsupported"
+            if not reason:
+                try:
+                    pictures = [local_image.generate(self._ws, provider_prompt, max_bytes=MAX_IMAGE_BYTES)]
+                except local_image.LocalImageError as exc:
+                    reason = str(exc)
+            if reason:
                 return self._fail(
-                    action, principal, refusal,
-                    "Image editing denied: that image is not one this account can edit.",
-                    profile_id=profile_id, provider=provider, model=model,
+                    action, principal, reason, "The local image generator could not complete this request.",
+                    profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
+                    source_generation_id=source_id or None, kind=kind, project_id=project_id,
+                )
+        else:
+            profile = self._profile(profile_id)
+            if profile is None:
+                return self._fail(
+                    action, principal, f"unknown_profile:{profile_id}",
+                    "Image generation denied: that model profile is not configured.",
+                    profile_id=profile_id, prompt=prompt, size=size,
+                    source_generation_id=source_id or None, kind=kind, project_id=project_id,
+                )
+            provider = str(profile.get("provider", ""))
+            declared = declared_image_models(profile)
+            requested = str(action.arguments.get("model") or "")
+            model = requested or str(profile.get("image_model") or "")
+            # An action argument is a thing a model can propose, and this one names
+            # what gets posted to the provider. The URL is built from the profile so
+            # a prompt cannot redirect the request, but an undeclared model would
+            # still be a free-text string this runtime forwards without
+            # understanding it — the same objection that bounds `SUPPORTED_SIZES`.
+            if requested and requested not in declared:
+                return self._fail(
+                    action, principal, f"image_model_not_declared:{requested}",
+                    "Image generation denied: that model is not one this provider "
+                    "declares for images.",
+                    profile_id=profile_id, provider=provider, model=requested,
                     prompt=prompt, size=size,
-                    source_generation_id=source_id, kind=kind, project_id=project_id,
+                    source_generation_id=source_id or None, kind=kind, project_id=project_id,
+                )
+            if provider not in SUPPORTED_PROVIDERS:
+                return self._fail(
+                    action, principal, f"image_provider_unsupported:{provider or 'unknown'}",
+                    f"Image generation denied: {provider or 'that provider'} has no governed "
+                    "image endpoint in this build.",
+                    profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
+                    source_generation_id=source_id or None, kind=kind, project_id=project_id,
+                )
+            if not model:
+                return self._fail(
+                    action, principal, "image_model_missing",
+                    "Image generation denied: no image model is named for this provider.",
+                    profile_id=profile_id, provider=provider, prompt=prompt, size=size,
+                    source_generation_id=source_id or None, kind=kind, project_id=project_id,
                 )
 
-        try:
-            response = _call_provider(
-                provider,
-                model,
-                provider_prompt,
-                size,
-                api_key,
-                subject=subject_bytes,
-                count=variations,
-            )
-        except _UnsupportedRequest as exc:
-            return self._fail(
-                action, principal, str(exc),
-                f"Image editing denied: {provider} has no governed edit endpoint in this build.",
-                profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
-                source_generation_id=source_id or None, kind=kind, project_id=project_id,
-            )
-        except SandboxError as exc:
-            return self._fail(
-                action, principal, str(exc),
-                "Image generation could not reach the provider.",
-                profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
-                source_generation_id=source_id or None, kind=kind, project_id=project_id,
-            )
+            denied = self._authorize(principal, profile_id, profile, provider)
+            if denied is not None:
+                reason, summary = denied
+                return self._fail(
+                    action, principal, reason, summary,
+                    profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
+                    source_generation_id=source_id or None, kind=kind, project_id=project_id,
+                )
 
-        try:
-            pictures = _decode_images(provider, response, count=variations)
-        except _ProviderShapeError as exc:
-            return self._fail(
-                action, principal, str(exc),
-                "The provider answered, but not with an image this build understands.",
-                profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
-                source_generation_id=source_id or None, kind=kind, project_id=project_id,
-            )
+            api_key = self._api_key(principal, profile_id, profile)
+            if not api_key:
+                return self._fail(
+                    action, principal, "image_provider_credential_missing",
+                    f"Image generation denied: no credential is saved for {provider}. Connect it "
+                    "on the Models page.",
+                    profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
+                    source_generation_id=source_id or None, kind=kind, project_id=project_id,
+                )
+
+            # The subject, if one was named. Resolved *after* policy and
+            # the credential, so a request that was never going to reach a provider
+            # does not read somebody's bytes on the way to being refused.
+            subject_bytes: bytes | None = None
+            if source_id:
+                _, subject_bytes, refusal = self._subject(principal, source_id)
+                if refusal:
+                    return self._fail(
+                        action, principal, refusal,
+                        "Image editing denied: that image is not one this account can edit.",
+                        profile_id=profile_id, provider=provider, model=model,
+                        prompt=prompt, size=size,
+                        source_generation_id=source_id, kind=kind, project_id=project_id,
+                    )
+
+            try:
+                response = _call_provider(
+                    provider,
+                    model,
+                    provider_prompt,
+                    size,
+                    api_key,
+                    subject=subject_bytes,
+                    count=variations,
+                )
+            except _UnsupportedRequest as exc:
+                return self._fail(
+                    action, principal, str(exc),
+                    f"Image editing denied: {provider} has no governed edit endpoint in this build.",
+                    profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
+                    source_generation_id=source_id or None, kind=kind, project_id=project_id,
+                )
+            except SandboxError as exc:
+                return self._fail(
+                    action, principal, str(exc),
+                    "Image generation could not reach the provider.",
+                    profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
+                    source_generation_id=source_id or None, kind=kind, project_id=project_id,
+                )
+
+            try:
+                pictures = _decode_images(provider, response, count=variations)
+            except _ProviderShapeError as exc:
+                return self._fail(
+                    action, principal, str(exc),
+                    "The provider answered, but not with an image this build understands.",
+                    profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
+                    source_generation_id=source_id or None, kind=kind, project_id=project_id,
+                )
 
         oversized = next((len(p) for p in pictures if len(p) > MAX_IMAGE_BYTES), 0)
         if oversized:

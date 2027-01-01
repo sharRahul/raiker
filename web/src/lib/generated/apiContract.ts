@@ -3631,6 +3631,7 @@ export type IdentityView = {
 };
 
 export type ImageGallery = {
+  local_profile?: ModelProfileView;
   sizes: string[];
   sized_providers: string[];
   generations: ImageGeneration[];

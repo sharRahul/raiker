@@ -18641,6 +18641,9 @@
             "title": "Generations",
             "type": "array"
           },
+          "local_profile": {
+            "$ref": "#/components/schemas/ModelProfileView"
+          },
           "operations": {
             "additionalProperties": {
               "items": {
