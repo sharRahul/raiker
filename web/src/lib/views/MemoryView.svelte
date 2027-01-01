@@ -1060,7 +1060,7 @@
 {/if}
 
 <style>
-  .map-view { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(22rem, 1fr); height:var(--content-h); }
+  .map-view { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(22rem, 1fr); height:calc(var(--view-h) - var(--topbar-h)); }
   .map-view > :global(.tab-strip) { max-width:calc(100% - 2 * var(--content-gutter)); margin:var(--space-3) var(--content-gutter); }
   /* On a phone on its side the map fits the room, so the tabs never scroll away:
      a drag on the map moves the map, not the page. */

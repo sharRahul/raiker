@@ -769,6 +769,7 @@
        padding changes at a breakpoint. */
     --content-h: calc(var(--view-h) - var(--topbar-h) - var(--space-5) * 2);
   }
+  .content:has(:global(#panel-map)) { padding-block: var(--bar-overlap) 0; }
   .setup-focus {
     height: 100vh;
     overflow-x: hidden;
