@@ -32,6 +32,8 @@
 //! * `--account-run <handoff>` — macOS only, started by `sudo` *as* the
 //!   sandbox account: reads the run's handoff, starts Seatbelt and supervises
 //!   the run's memory and lifetime.
+//! * `--watch-run <pid> <bytes>` — macOS only, started by the runner beside a
+//!   plain Seatbelt run: ends every process the run leaves behind.
 //! * `--setup-wsl --linux-runner <file> [--rootfs <tar>]`, `--reset-wsl`,
 //!   `--wsl-status`, `--probe --boundary wsl` — Windows only: Raiker's own
 //!   WSL2 distribution, where the Linux runner is the boundary.
@@ -48,6 +50,9 @@ mod policy;
 #[cfg(target_os = "linux")]
 mod seccomp_linux;
 mod selftest;
+#[cfg(target_os = "macos")]
+#[path = "watch_macos.rs"]
+mod watch;
 // Pure path and policy logic for the WSL2 backend: used on Windows, and
 // unit-tested everywhere.
 #[cfg(any(windows, test))]
@@ -157,6 +162,14 @@ fn dispatch(arguments: &[String]) -> Result<i32, String> {
                 return Err("runner_arguments_invalid".into());
             }
             return boundary::account::account_run(Path::new(handoff));
+        }
+        #[cfg(target_os = "macos")]
+        Some("--watch-run") => {
+            let number = |index: usize| arguments.get(index).ok_or("runner_arguments_invalid");
+            return watch::run(
+                number(1)?.parse().map_err(|_| "runner_arguments_invalid")?,
+                number(2)?.parse().map_err(|_| "runner_arguments_invalid")?,
+            );
         }
         #[cfg(windows)]
         Some("--setup-wsl") => {

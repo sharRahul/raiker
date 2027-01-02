@@ -100,7 +100,7 @@ test("RT-BETA-04 — Connections asks once more before adding an experimental se
 test("RT-BETA-05 — Design labels image generation Preview", async ({ page }) => {
   await open(page, "design");
   await expect(page.getByRole("tab", { name: "Images · Preview" })).toBeVisible();
-  await expect(page.getByTestId("image-preview-note")).toContainText("not been verified end to end");
+  await expect(page.getByTestId("image-preview-note")).toContainText("Hosted image providers are not yet");
   await capture(page, join(SHOTS, "05-design-preview.png"));
 });
 

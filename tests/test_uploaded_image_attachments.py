@@ -43,8 +43,8 @@ from raiker.models.contracts import (
     ToolSpec,
 )
 from raiker.models.factory import capabilities_from_profile
-from raiker.models.providers.anthropic_messages import AsyncAnthropicMessagesProvider
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
+from raiker.models.providers.messages_api import AsyncAnthropicMessagesProvider
 from raiker.policy.config import StaticPolicyConfig
 from raiker.policy.engine import PolicyEngine
 from raiker.runtime.attachments import (

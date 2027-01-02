@@ -43,6 +43,7 @@ from raiker.models.attempts import ModelAttempts, is_transport_failure
 from raiker.models.contracts import (
     FINISH_REASONS,
     REPEATED_ITSELF,
+    UNREADABLE_CALL,
     ModelImage,
     ModelMessage,
     ModelResponse,
@@ -100,7 +101,7 @@ from raiker.runtime.live_turns import live_turn
 from raiker.runtime.model_usage import ModelUsageLedger
 from raiker.runtime.plain_denial import plain_denial
 from raiker.runtime.planner import SimplePlanner
-from raiker.runtime.reply_guard import RepetitionGuard, nudge
+from raiker.runtime.reply_guard import UNREADABLE_CALL_NUDGE, RepetitionGuard, nudge
 from raiker.runtime.retrieval import RetrievalAugmentor
 from raiker.runtime.state_machine import RuntimeStateMachine
 from raiker.runtime.turn_suspension import queued_denial_outcome
@@ -561,6 +562,10 @@ REPEATED_TEXT_KEPT = 1_200
 
 #: Replies in a row with no answer and no tool call before the turn gives up.
 MAX_EMPTY_REPLIES = 2
+UNREADABLE_CALL_FAILED = (
+    "The model kept writing its next step in a form that could not be read, so the turn stopped. "
+    "Try again or choose another model."
+)
 
 #: How often one turn is told that a tool it asked for is paused before it ends.
 MAX_PAUSED_REPLIES = 2
@@ -774,9 +779,12 @@ class RuntimeOrchestrator:
         self._preselected_turns.add(turn_id)
         from raiker.models.tool_projection import preselect_for_prompt
 
-        self._ungranted_tools = (
-            frozenset({"run_command", "run_tests"}) if not self._has_command_grant(envelope) else frozenset()
-        )
+        granted = self._has_command_grant(envelope)
+        self._ungranted_tools = frozenset() if granted else frozenset({"run_command", "run_tests"})
+        if granted:
+            # A small window carries a shorter core without it, and it is the
+            # only tool that can start a command in the background.
+            self._revealed_tools["run_command"] = None
         self._bind_turn_tools(envelope)
         # A search must not offer what the ceiling withholds either; reset for
         # every turn, so one persona's ceiling never outlives its turn.
@@ -804,6 +812,7 @@ class RuntimeOrchestrator:
                 name = call.tool_name
                 if name in DEFERRABLE_TOOL_NAMES or is_mcp_tool(name):
                     self._revealed_tools[name] = None
+                self._reveal_background_tool(name, call.arguments)
 
     def _has_command_grant(self, envelope: PromptEnvelope) -> bool:
         """Whether this conversation holds an unexpired `run_command` grant."""
@@ -818,6 +827,11 @@ class RuntimeOrchestrator:
         except Exception:  # noqa: BLE001 - an unreadable grant is no grant
             return False
 
+    def _reveal_background_tool(self, name: str, arguments: Any) -> None:
+        """A turn that starts a background command can check on it without a search."""
+        if name in {"shell", "run_command"} and isinstance(arguments, dict) and arguments.get("background"):
+            self._revealed_tools["background_run"] = None
+
     def _reveal_searched_tools(self, action: ToolAction, result: ToolResult) -> None:
         """Keep what a `tool_search` returned callable for the rest of the turn.
 
@@ -826,6 +840,7 @@ class RuntimeOrchestrator:
         its own catalogue by naming something the registry does not have, and
         nothing here decides whether any of them may run.
         """
+        self._reveal_background_tool(action.tool_name, action.arguments)
         if action.tool_name != TOOL_SEARCH or result.status != "success":
             return
         for entry in (result.output or {}).get("tools", []) or []:
@@ -1575,7 +1590,8 @@ class RuntimeOrchestrator:
         store = getattr(self.tool_broker, "store", None)
         if store is None:
             return
-        text = "".join(parts)
+        # Each reply's working is a thought of its own.
+        text = "\n\n".join(parts)
         try:
             retained = bool(
                 text and store.reasoning_retention_enabled(self.tool_broker.principal_id)
@@ -4389,6 +4405,24 @@ class RuntimeOrchestrator:
                 answer_segments.append(REPEATED_ANSWER_CUT_OFF)
                 final_text = answer_so_far()
                 break
+            if response.finish_reason == UNREADABLE_CALL:
+                # Text shown before the call stays part of the answer.
+                answer_segments.append(response.text)
+                if empty_replies < MAX_EMPTY_REPLIES:
+                    empty_replies += 1
+                    self._event(envelope, "model_request_retried", {
+                        "reason_code": "provider_call_unreadable",
+                        "provider": self._turn_provider(envelope)[0],
+                        "model": self._turn_provider(envelope)[1],
+                        "reason": "a tool call that could not be read",
+                    })
+                    if response.text.strip():
+                        messages.append(ModelMessage(role="assistant", content=response.text))
+                    messages.append(ModelMessage(role="user", content=UNREADABLE_CALL_NUDGE))
+                    continue
+                status = "failed"
+                message = "\n\n".join(filter(None, (answer_so_far(), UNREADABLE_CALL_FAILED)))
+                break
             if not response.tool_calls:
                 retry = None if block_retry_used else self._block_retry_prompt(envelope, response.text)
                 if retry is not None:
@@ -4882,7 +4916,7 @@ _AGENT_INPUT_MISSES = frozenset({
     "nothing_to_commit", "changes_not_applied",
     "native_sandbox_executable_unreachable",
 })
-_EXIT_CODE = re.compile(r"exit_code:-?\d+")
+_EXIT_CODE = re.compile(r"exit_code:-?\d+|command_timed_out")
 
 
 def _failure_code(result: ToolResult) -> str:

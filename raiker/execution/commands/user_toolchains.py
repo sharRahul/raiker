@@ -20,8 +20,8 @@ recognised manager's store can be reached, read-only:
 * Only under its own name. uv links ``cpython-3.12-…`` to the exact version
   beside it; that link is followed (``real_install``), and no other is.
 * On Linux the folder is mounted read-only by the boundary (``toolchain_mounts``).
-  On Windows and macOS, where the boundary is a separate account that cannot
-  read the owner's profile, the install is copied once into Raiker's toolchain
+  On Windows and macOS, where the boundary opens nothing in the owner's
+  profile for an interpreter, the install is copied once into Raiker's toolchain
   cache inside the sandbox's own base and run from there: nothing in the
   owner's profile is re-permissioned.
 """
@@ -164,7 +164,7 @@ def reachable_prefix(interpreter: Path, home: Path | None = None) -> Path | None
 
 
 def needs_copy() -> bool:
-    """Whether the boundary is an account that cannot read the owner's home."""
+    """Whether the boundary runs a copy rather than opening the install itself."""
     return not sys.platform.startswith("linux")
 
 

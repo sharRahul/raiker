@@ -61,6 +61,17 @@ def test_a_measured_system_sandbox_is_ready() -> None:
     assert _facts(sandbox={**view, "enforced": False})["sandbox"]["state"] == "fail"
 
 
+def test_a_mac_whose_sandbox_failed_its_checks_is_told_commands_are_refused() -> None:
+    view = {
+        "applies": False, "native_ready": None, "enforced": False,
+        "macos_runner_path": "/opt/raiker-command-runner",
+    }
+    fact = _facts(sandbox=view)["sandbox"]
+    assert fact["state"] == "fail"
+    assert "did not pass its checks" in fact["detail"]
+    assert _facts(sandbox={**view, "enforced": True})["sandbox"]["state"] == "ok"
+
+
 def test_names_the_bubblewrap_package_on_linux() -> None:
     view = {
         "applies": False,

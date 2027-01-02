@@ -27,7 +27,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const TASKS = "GET /api/tasks";
 const IN_FLIGHT = "GET /api/work-in-flight";
-const QUIET = { tasks: 0, turns: 0, commands: 0, turn_sessions: [] };
+const QUIET = { tasks: 0, turns: 0, commands: 0, images: 0, turn_sessions: [] };
 
 function task(status: string, sessionId = "sess_1"): Record<string, unknown> {
   return {
@@ -119,7 +119,7 @@ describe("the switch when work is running", () => {
     render(StopSwitch);
     await fireEvent.click(stopButton());
     const dialog = screen.getByRole("dialog");
-    expect(dialog.textContent).toContain("Reading what is running");
+    expect(dialog.textContent).toContain("Reading what is running… You can stop everything now.");
     expect(screen.getByRole("button", { name: "Stop all" })).toBeEnabled();
     await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -153,7 +153,7 @@ describe("the switch when work is running", () => {
     const fetchMock = stubFetch({
       [TASKS]: [task("running", "sess_1"), task("queued", "sess_2")],
       [IN_FLIGHT]: QUIET,
-      "POST /api/stop-all": { tasks: [], turns: [], commands: [], failed: [], safe_boundary: true },
+      "POST /api/stop-all": { tasks: [], turns: [], commands: [], images: 0, failed: [], safe_boundary: true },
       "GET /api/events": [],
     });
 
@@ -181,7 +181,7 @@ describe("the switch reaches work that is not a task", () => {
   it("turns red for an answer being written when no task is running", async () => {
     stubFetch({
       [TASKS]: [],
-      [IN_FLIGHT]: { tasks: 0, turns: 1, commands: 0, turn_sessions: ["sess_chat"] },
+      [IN_FLIGHT]: { tasks: 0, turns: 1, commands: 0, images: 0, turn_sessions: ["sess_chat"] },
     });
 
     render(StopSwitch);
@@ -193,7 +193,7 @@ describe("the switch reaches work that is not a task", () => {
   it("names every kind of work in the confirm", async () => {
     stubFetch({
       [TASKS]: [task("running")],
-      [IN_FLIGHT]: { tasks: 1, turns: 1, commands: 2, turn_sessions: ["sess_chat"] },
+      [IN_FLIGHT]: { tasks: 1, turns: 1, commands: 2, images: 0, turn_sessions: ["sess_chat"] },
     });
 
     render(StopSwitch);
@@ -209,11 +209,12 @@ describe("the switch reaches work that is not a task", () => {
   it("reports what the stop reached, and what it could not", async () => {
     stubFetch({
       [TASKS]: [],
-      [IN_FLIGHT]: { tasks: 0, turns: 1, commands: 1, turn_sessions: ["sess_chat"] },
+      [IN_FLIGHT]: { tasks: 0, turns: 1, commands: 1, images: 0, turn_sessions: ["sess_chat"] },
       "POST /api/stop-all": {
         tasks: [],
         turns: [{ session_id: "sess_chat", turn_id: "turn_1" }],
         commands: [],
+        images: 0,
         failed: [{ kind: "command", run_id: "run_1", reason_code: "command_store_unreadable" }],
         safe_boundary: true,
       },
@@ -232,6 +233,46 @@ describe("the switch reaches work that is not a task", () => {
     expect(screen.getByRole("alert").textContent).toContain("1 item could not be stopped");
   });
 
+  it("reports this press only, and leaves the events to the audit log", async () => {
+    const fetchMock = stubFetch({
+      [TASKS]: [],
+      [IN_FLIGHT]: { ...QUIET, turns: 1, turn_sessions: ["sess_1"] },
+      "POST /api/stop-all": { tasks: [], turns: [{ session_id: "sess_1", turn_id: "turn_2" }], commands: [], images: 0, failed: [], safe_boundary: true },
+      "GET /api/events": [
+        { event_id: "ev_old", event_type: "interrupt_received", summary: null },
+        { event_id: "ev_new", event_type: "interrupt_received", summary: null },
+      ],
+    });
+    render(StopSwitch);
+    await waitFor(() => expect(stopButton().classList.contains("live")).toBe(true));
+    await fireEvent.click(stopButton());
+    await fireEvent.click(screen.getByRole("button", { name: "Stop all" }));
+    expect(await screen.findByText(/Stop applied at the safe boundary to 1 answer being written/)).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Stop sent" })).toBeInTheDocument();
+    expect(screen.queryByText(/Interrupt received/i)).toBeNull();
+    expect(screen.getByRole("link", { name: "Open the audit log" })).toHaveAttribute("href", "#/diagnostics?tab=activity");
+    expect(fetchMock.mock.calls.filter((call) => String(call[0]).includes("/api/events"))).toHaveLength(0);
+  });
+
+  it("counts an image this computer is making, and says it stopped one", async () => {
+    stubFetch({
+      [TASKS]: [],
+      [IN_FLIGHT]: { ...QUIET, images: 1 },
+      "POST /api/stop-all": { tasks: [], turns: [], commands: [], images: 1, failed: [], safe_boundary: true },
+      "GET /api/events": [],
+    });
+
+    render(StopSwitch);
+    await waitFor(() => expect(stopButton().classList.contains("live")).toBe(true));
+    await fireEvent.click(stopButton());
+    await waitFor(() => expect(screen.getByRole("dialog").textContent).toContain("1 image being made"));
+    await fireEvent.click(screen.getByRole("button", { name: "Stop all" }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/Stop applied at the safe boundary to 1 image being made/)).toBeTruthy(),
+    );
+  });
+
   it("keeps the last known turn count when the in-flight read fails", async () => {
     let calls = 0;
     const mock = vi.fn(async (input: RequestInfo | URL) => {
@@ -244,7 +285,7 @@ describe("the switch reaches work that is not a task", () => {
       return {
         ok: true,
         status: 200,
-        json: async () => ({ tasks: 0, turns: 1, commands: 0, turn_sessions: ["s"] }),
+        json: async () => ({ tasks: 0, turns: 1, commands: 0, images: 0, turn_sessions: ["s"] }),
       } as Response;
     });
     vi.stubGlobal("fetch", mock);

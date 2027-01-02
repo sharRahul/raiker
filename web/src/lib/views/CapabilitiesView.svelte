@@ -1,5 +1,6 @@
 <script lang="ts">
   import { keepInView } from "../keepInView";
+  import { itemFromHash } from "../listDetail";
   import { failure } from "../errorCopy";
   import { onPermissionsChanged } from "../permissionSync";
   import ApprovalModeControl from "../components/ApprovalModeControl.svelte";
@@ -140,7 +141,10 @@
   function categoryFromHash(): string {
     if (typeof window === "undefined") return OVERVIEW_ID;
     const requested = new URLSearchParams(window.location.hash.split("?", 2)[1] ?? "").get("category");
-    return requested !== null && /^[a-z0-9-]{1,64}$/.test(requested) ? requested : OVERVIEW_ID;
+    if (requested !== null && /^[a-z0-9-]{1,64}$/.test(requested)) return requested;
+    // A link naming only a permission opens the category that holds it.
+    const item = itemFromHash(window.location.hash);
+    return item === null ? OVERVIEW_ID : categoryIdOf(item);
   }
   let category = $state(categoryFromHash());
   let selectedCapability = $state<string | null>(null);
@@ -468,6 +472,7 @@
   let postureChoice = $state<PostureId | null>(null);
   let sandboxView = $state<CommandSandboxView | null>(null);
   let composerMode = $state<ApprovalMode | null>(null);
+  let sandboxRead = $state(false);
   const sandboxReady = $derived(sandboxEnforced(sandboxView));
   const activePosture = $derived.by(() => {
     const posture = currentPosture(effective);
@@ -481,6 +486,8 @@
       sandboxView = await api.commandSandbox();
     } catch {
       sandboxView = null;
+    } finally {
+      sandboxRead = true;
     }
   }
   async function applyPosture() {
@@ -869,7 +876,9 @@
                   />
                   <span class="posture-name">{posture.label}</span>
                   <span class="posture-summary">
-                    {blocked
+                    {blocked && !sandboxRead
+                      ? "Checking whether the command sandbox is ready…"
+                      : blocked
                       ? "Needs the command sandbox set up and enforced first — until then Raiker stays on Ask first."
                       : posture.summary}
                   </span>

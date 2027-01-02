@@ -58,7 +58,7 @@ class TestClassification:
 
 class TestBothProvidersRaiseIt:
     def test_anthropic(self) -> None:
-        from raiker.models.providers.anthropic_messages import _map_status
+        from raiker.models.providers.messages_api import _map_status
 
         exc = _map_status(400, model="claude-haiku-4-5-20251001", body=ANTHROPIC_BODY)
         assert isinstance(exc, ProviderWorkspaceRequiredError)
@@ -72,7 +72,7 @@ class TestBothProvidersRaiseIt:
         assert isinstance(exc, ProviderWorkspaceRequiredError)
 
     def test_an_ordinary_400_is_still_a_connection_error(self) -> None:
-        from raiker.models.providers.anthropic_messages import _map_status
+        from raiker.models.providers.messages_api import _map_status
 
         exc = _map_status(400, model="m", body='{"error":"bad"}')
         assert isinstance(exc, ProviderConnectionError)
@@ -80,7 +80,7 @@ class TestBothProvidersRaiseIt:
 
     def test_it_does_not_steal_the_quota_case(self) -> None:
         """Provider A answers an empty balance with 400 too, and that is a different repair."""
-        from raiker.models.providers.anthropic_messages import _map_status
+        from raiker.models.providers.messages_api import _map_status
 
         exc = _map_status(400, model="m", body='{"error":{"message":"credit balance is too low"}}')
         assert isinstance(exc, ProviderQuotaExhaustedError)
@@ -100,7 +100,7 @@ class TestTheOwnerIsToldWhatToDo:
 
     def test_nothing_from_the_body_reaches_the_code(self) -> None:
         """A provider that names an account in this message cannot leak it."""
-        from raiker.models.providers.anthropic_messages import _map_status
+        from raiker.models.providers.messages_api import _map_status
 
         body = ANTHROPIC_BODY.replace("identity-linked", "identity-linked (acct_secret123)")
         code = provider_error_code(_map_status(400, model="m", body=body))

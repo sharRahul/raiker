@@ -122,7 +122,7 @@ alternative would be worse.
   measured rather than described.** Each command runs in a
   disposable copy of the project with `.raiker` denied, `.git` read-only and no
   network unless you allow downloads: a restricted account (or WSL2) on Windows,
-  Bubblewrap on Linux and a sandbox account under Seatbelt on macOS. Where a
+  Bubblewrap on Linux and the sandbox built into macOS (Seatbelt). Where a
   protection is not proven, commands are refused. What the host actually enforces is not
   taken on trust: a probe builds the real boundary over your real workspace and
   runs a child inside it that attempts six things — each one also attempted
@@ -130,14 +130,22 @@ alternative would be worse.
   counts. If the control arm fails, the result is **not proven**, and nothing
   turns green on it. All six, and the probe's own outbound destination, are on
   the environment card with a **Re-measure boundary** button.
+- **On a Mac, a process that detaches itself on purpose can outlive its command.**
+  macOS has no way to hold a whole process tree for an ordinary user. Raiker
+  follows what a command starts, by parent and by process group, and ends it with
+  the command, including when the runner is killed. A process that leaves both
+  between two looks is missed. It stays inside the sandbox: no other files, no
+  network. The optional sandbox accounts (**Settings → Advanced → Runtime →
+  Stronger process control**) close this gap. The memory limit is checked several
+  times a second, not held by the system.
 - **Background runs and terminals in that sandbox follow the measurement.**
   Inside the native sandbox, background execution, a terminal and raw input are
-  offered only where the probe measured that stopping a run takes its whole
+  offered where the probe measured that stopping a run takes its whole
   process tree with it (Bubblewrap, WSL2 Bubblewrap, the Windows restricted
-  account, the macOS account pool); anywhere else — plain Seatbelt, an
-  AppContainer, a probe whose control arm failed — the sandbox stays
-  foreground-only, because a detached child could outlive it (decided
-  2026-12-05, `tests/test_native_background_decision.py`). Persistent sessions,
+  account, the macOS account pool), and in the sandbox built into macOS, by the
+  owner's decision of 2027-01-02. Anywhere else — an AppContainer, a probe whose
+  control arm failed — the sandbox stays foreground-only
+  (`tests/test_native_background_decision.py`). Persistent sessions,
   filtered domain egress, credential quarantine, SSH and Daytona are **not
   built** inside it. Missing capabilities are absent from the interface rather
   than shown disabled, because a disabled control implies it is one setting

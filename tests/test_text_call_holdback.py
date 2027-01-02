@@ -17,8 +17,8 @@ from typing import Any
 import httpx
 
 from raiker.models.contracts import ModelCapabilities, ModelMessage, ModelRequest, ToolSpec
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 from raiker.models.providers.llama_cpp_server import _parse_text_tool_calls_with_spans
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
 from raiker.models.providers.text_call_holdback import TextCallHoldback
 
 QWEN_REPLY = '{"name": "memory_reflect", "arguments": {"query": "What is my cat called?"}}'

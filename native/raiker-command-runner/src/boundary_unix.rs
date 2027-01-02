@@ -20,8 +20,9 @@
 //! smoothed over. On Linux `--unshare-pid` makes bwrap pid 1 of the namespace,
 //! so every descendant dies with it; the runner sits outside the namespace and
 //! kills bwrap. On macOS there is no equivalent — a child that calls `setsid()`
-//! leaves the process group and survives — so the probe's descendant
-//! observation reports `unenforced` there, and `process_tree_stop` is false.
+//! leaves the process group. A watcher beside the run follows and ends such
+//! processes (`watch_macos.rs`), but it can miss one, so the probe reports the
+//! descendant observation as `indeterminate` and `process_tree_stop` is false.
 
 #[cfg(target_os = "macos")]
 #[path = "account_macos.rs"]
@@ -96,8 +97,8 @@ pub fn probe_kernel_sandbox(workspace: &Path) -> Value {
         outside_paths: outside_targets(&workspace, &nonce),
         masked_read_path: masked.clone(),
         connect_address,
-        // macOS has no verified descendant reaper yet; starting a detached
-        // probe child there would leave it running after every status check.
+        // The macOS watcher ends detached processes but cannot promise it, so
+        // there is no verdict for a probe child to support.
         spawn_grandchild: cfg!(target_os = "linux"),
         hold_for_probe: cfg!(target_os = "linux"),
         loopback_address: None,
@@ -300,12 +301,8 @@ pub fn launch(policy: &LaunchPolicy, argv: &[String]) -> Result<i32, String> {
     // On Linux the terminal is the stdio Raiker hands the runner; bwrap passes
     // it through and `--new-session` keeps the command from injecting input
     // into it (TIOCSTI). Where that stdio is pipes (WSL2, reached through
-    // `wsl.exe`), the runner opens the terminal itself and relays it. Plain
-    // Seatbelt cannot contain a detached descendant, so an interactive
-    // session there stays refused (the macOS sandbox account offers one).
-    if policy.pty && !cfg!(target_os = "linux") {
-        return Err("native_sandbox_pty_unsupported".into());
-    }
+    // `wsl.exe`), the runner opens the terminal itself and relays it. On
+    // macOS the command gets a session of its own (`bound_child`).
     let (name, tool) = mechanism();
     crate::attest::record(name);
     let deadline = std::time::Instant::now()
@@ -334,7 +331,16 @@ pub fn launch(policy: &LaunchPolicy, argv: &[String]) -> Result<i32, String> {
     };
     #[cfg(target_os = "linux")]
     inherit_linux_filter(&mut command, &filter);
+    // Bubblewrap is told its folder; `sandbox-exec` starts where it is started.
+    #[cfg(target_os = "macos")]
+    {
+        command.current_dir(&policy.cwd);
+        private_temp(&mut command, policy);
+    }
     bound_child(&mut command, policy);
+    // Dropped when this function returns, which ends what the run left behind.
+    #[cfg(target_os = "macos")]
+    let _watch = crate::watch::Watch::start(policy.max_memory_bytes)?;
     #[cfg(target_os = "linux")]
     let relay = if policy.pty && unsafe { libc::isatty(0) } == 0 {
         Some(attach_terminal(&mut command)?)
@@ -358,6 +364,18 @@ pub fn launch(policy: &LaunchPolicy, argv: &[String]) -> Result<i32, String> {
         let _ = relay.join();
     }
     outcome
+}
+
+/// A temp folder in the copy: the owner's is closed to the run. It sits under
+/// the folder a review leaves out as a cache.
+#[cfg(target_os = "macos")]
+fn private_temp(command: &mut Command, policy: &LaunchPolicy) {
+    let temp = policy.workspace_root.join(".cache/raiker-tmp");
+    if std::fs::create_dir_all(&temp).is_ok() {
+        for name in ["TMPDIR", "TMP", "TEMP"] {
+            command.env(name, &temp);
+        }
+    }
 }
 
 /// Wait for *child* until it exits or *deadline* passes.
@@ -482,6 +500,11 @@ fn inherit_linux_filter(command: &mut Command, filter: &std::fs::File) {
 fn bound_child(command: &mut Command, policy: &LaunchPolicy) {
     use std::os::unix::process::CommandExt;
     let processes = policy.max_processes as libc::rlim_t;
+    // macOS counts every process the owner has against this limit.
+    #[cfg(target_os = "macos")]
+    let processes = processes.saturating_add(crate::watch::owner_processes());
+    #[cfg(target_os = "macos")]
+    let terminal = policy.pty;
     let memory = policy.max_memory_bytes as libc::rlim_t;
     let cpu = policy.max_cpu_seconds as libc::rlim_t;
     #[cfg(target_os = "linux")]
@@ -504,14 +527,19 @@ fn bound_child(command: &mut Command, policy: &LaunchPolicy) {
             apply_limit(libc::RLIMIT_NPROC, processes, 1)?;
             #[cfg(target_os = "linux")]
             let _ = processes;
-            // XNU rejects a finite RLIMIT_AS with EINVAL and does not enforce
-            // address-space limits, so macOS reports memory as unenforced
-            // instead of failing every launch or claiming a quota it lacks.
+            // XNU rejects a finite RLIMIT_AS with EINVAL; the watcher holds the
+            // memory limit there instead.
             #[cfg(not(target_os = "macos"))]
             apply_limit(libc::RLIMIT_AS, memory, 2)?;
             #[cfg(target_os = "macos")]
             let _ = memory;
             apply_limit(libc::RLIMIT_CPU, cpu, 3)?;
+            // A session without a controlling terminal: the command uses the
+            // terminal it was handed but cannot type into it (`TIOCSTI`).
+            #[cfg(target_os = "macos")]
+            if terminal && libc::setsid() < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
             #[cfg(target_os = "linux")]
             if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0 {
                 return Err(std::io::Error::last_os_error());
@@ -955,6 +983,18 @@ pub fn macos_profile(policy: &LaunchPolicy) -> Result<String, String> {
     profile.push_str(
         "(allow file-read* (literal \"/var\") (literal \"/etc\") \
          (literal \"/private/var/db/xcode_select_link\") (literal \"/private/etc/gitconfig\"))\n",
+    );
+    // The time zone, or every program would think it is in UTC.
+    profile.push_str(
+        "(allow file-read* (literal \"/private/etc/localtime\") \
+         (subpath \"/private/var/db/timezone\"))\n",
+    );
+    // The system's public TLS settings and root certificates: `curl` and
+    // Python's `ssl` stop without them.
+    profile.push_str(
+        "(allow file-read* (literal \"/private/etc/ssl\") \
+         (literal \"/private/etc/ssl/openssl.cnf\") (literal \"/private/etc/ssl/cert.pem\") \
+         (subpath \"/private/etc/ssl/certs\"))\n",
     );
     // Read-only, as the Linux boundary mounts them: `policy::toolchain_paths`
     // already refused the root, the workspace and anything holding it.

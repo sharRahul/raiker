@@ -9,10 +9,10 @@ from raiker.runtime.background_notice import background_notice
 from raiker.storage.sqlite import SQLiteStore
 
 
-def _run(run_id: str, turn_id: str, state: str, completed_at: str | None, exit_code: int | None = None) -> SimpleNamespace:
+def _run(run_id: str, turn_id: str, state: str, completed_at: str | None, exit_code: int | None = None, lease: str | None = "2026-10-25T13:00:00Z") -> SimpleNamespace:
     return SimpleNamespace(
         run_id=run_id, turn_id=turn_id, state=SimpleNamespace(value=state),
-        safe_display=f"pytest {run_id}", completed_at=completed_at, exit_code=exit_code,
+        safe_display=f"pytest {run_id}", completed_at=completed_at, exit_code=exit_code, lease_expires_at=lease,
     )
 
 
@@ -31,12 +31,13 @@ def test_finished_since_the_last_turn_and_still_running_are_named(tmp_path: Path
         _run("r_new", "t2", "failed", "2026-10-25T11:30:00Z", 2),
         _run("r_live", "t2", "running", None),
         _run("r_here", "t3", "running", None),  # this turn's own run
+        _run("r_front", "t2", "timed_out", "2026-10-25T11:40:00Z", -9, lease=None),  # never in the background
     ]
     notice = background_notice(store, runs, session_id="s1", turn_id="t3")
     assert notice is not None
     assert "finished since your last turn: `pytest r_new` (run r_new) failed, exit code 2" in notice
     assert "still running: `pytest r_live`" in notice
-    assert "r_old" not in notice and "r_here" not in notice
+    assert "r_old" not in notice and "r_here" not in notice and "r_front" not in notice
 
 
 def test_a_first_turn_or_nothing_to_say_is_silent(tmp_path: Path) -> None:

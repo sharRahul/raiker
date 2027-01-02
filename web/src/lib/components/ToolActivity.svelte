@@ -170,7 +170,7 @@
     <details class="tool-summary">
       <summary>
         <span class="chevron" aria-hidden="true"><Icon name="chevron-right" size="sm" /></span>
-        {stepsSummary(group.rows.map((row) => row.family))}
+        {stepsSummary(group.rows.map((row) => (row.toolName === "ask_owner_question" ? "question" : row.family)))}
       </summary>
       {@render list(group.rows)}
     </details>

@@ -159,7 +159,8 @@ enforced is unavailable rather than ungoverned.
 Raiker does not use Docker or Podman. Agent-controlled commands run only through
 the native runner (`native/raiker-command-runner`): a restricted
 account with a Job Object on Windows (or Bubblewrap inside WSL2), Bubblewrap with
-seccomp on Linux, and a sandbox account under Seatbelt on macOS. A
+seccomp on Linux, and the sandbox built into macOS (Seatbelt), with optional
+sandbox accounts. A
 stored container profile from an earlier version is listed as retired, refuses
 with `container_environment_retired`, and never falls back to the host. Each
 task runs in a disposable copy of the project; where a mandatory protection is
@@ -175,6 +176,10 @@ environment is authoritative: unavailable SSH and Daytona profiles fail closed
 rather than running locally. There is no host runner to choose: a stored
 `local_native` selection resolves to the native sandbox
 (`CommandService._place_code`).
+
+A `shell` call may ask to run in the background. It passes the same approval,
+rules and sandbox as any other, is one program without pipes or redirection, and
+has a two-hour limit in place of the 30 seconds.
 
 Command material is encrypted; the query surface exposes only safe display,
 digests, state, byte/redaction counters, environment, and authority provenance.

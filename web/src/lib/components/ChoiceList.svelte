@@ -90,6 +90,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: baseline;
+    align-content: center;
     column-gap: var(--space-3);
     width: 100%;
     min-height: var(--control-min-h);

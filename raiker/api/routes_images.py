@@ -114,7 +114,8 @@ async def list_images(request: Request) -> dict[str, Any]:
         # Which providers the size is actually sent to, so the
         # page can stop offering a choice to one that ignores it and stop
         # printing a requested size as though it were the returned picture's.
-        "sized_providers": list(SIZED_PROVIDERS),
+        # The local engine draws the size Raiker gives it, like a sized provider.
+        "sized_providers": [*SIZED_PROVIDERS, local_image.PROVIDER],
         "operations": {provider: list(ops) for provider, ops in IMAGE_OPERATIONS.items()},
         "generations": [_public(row) for row in rows],
         "deleted": [

@@ -142,6 +142,11 @@ class TestRunOutcomeAlwaysStatesWhatHappened:
     def test_a_long_message_is_bounded(self) -> None:
         assert len(run_outcome("completed", "x" * 900)[1]) == 500
 
+    def test_a_cut_summary_ends_at_a_word_and_says_so(self) -> None:
+        summary = run_outcome("completed", "baking bread " * 60)[1]
+        assert len(summary) <= 500
+        assert summary.endswith((" bread…", " baking…"))
+
 
 def test_a_run_parked_on_an_approval_is_blocked_not_failed(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     bootstrap_owner("owner", "Owner", workspace_root=tmp_path)

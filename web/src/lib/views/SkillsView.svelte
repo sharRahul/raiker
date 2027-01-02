@@ -337,17 +337,12 @@
 </script>
 
 <section aria-labelledby="skills-h">
-  <div class="header">
-    <div>
-      <!-- Named for the panel's `aria-labelledby`, and not repeated on screen:
-           the tab strip above already says "Skills". What a skill *is* moved to
-           the guide; what it grants stays here, because a reader who mistakes
-           this tab for a permission surface has to be corrected on the page
-           rather than in a document they may never open. -->
-      <h2 id="skills-h" class="sr-only">Skills</h2>
-    </div>
-    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button>
-  </div>
+  <!-- Named for the panel's `aria-labelledby`, and not repeated on screen:
+       the tab strip above already says "Skills". What a skill *is* moved to
+       the guide; what it grants stays here, because a reader who mistakes
+       this tab for a permission surface has to be corrected on the page
+       rather than in a document they may never open. -->
+  <h2 id="skills-h" class="sr-only">Skills</h2>
 
   {#if error}<div class="notice notice-danger" role="alert">{error}</div>{/if}
   {#if notice}<div class="notice notice-ok" role="status"><Icon name="check" size="sm" /> {notice}</div>{/if}
@@ -503,18 +498,27 @@
   {/if}
   </ComputerSetup>
 
+  {#snippet refresh()}
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button>
+  {/snippet}
+  {#if skills === null && error !== null}
+    {@render refresh()}
+  {/if}
   {#if skills === null && error === null}
     <PageState state="loading" title="Reading installed skills…" />
   {:else if skills !== null}
-    <div class="chip-row filters" role="group" aria-label="Filter skills">
-      {#each [["all", `All (${skills.length})`], ["active", `Active (${activeCount})`], ["inactive", `Inactive (${skills.length - activeCount})`]] as [id, label] (id)}
-        <button
-          type="button"
-          class="chip"
-          onclick={() => (filter = id as typeof filter)}
-          aria-pressed={filter === id}
-        >{label}</button>
-      {/each}
+    <div class="list-head">
+      <div class="chip-row filters" role="group" aria-label="Filter skills">
+        {#each [["all", `All (${skills.length})`], ["active", `Active (${activeCount})`], ["inactive", `Inactive (${skills.length - activeCount})`]] as [id, label] (id)}
+          <button
+            type="button"
+            class="chip"
+            onclick={() => (filter = id as typeof filter)}
+            aria-pressed={filter === id}
+          >{label}</button>
+        {/each}
+      </div>
+      {@render refresh()}
     </div>
 
     <ul class="list">
@@ -744,13 +748,6 @@
     color: var(--text-3);
   }
 
-  .header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-  .header h2 { margin: 0 0 0.2rem; }
   .notice { margin-bottom: var(--space-3); }
   /* One column, because there is one entry now. It was a
      three-column grid when three forms competed for it. */
@@ -802,7 +799,7 @@
   }
   .builder .body { font-family: var(--font-mono, monospace); }
   .field { display: grid; gap: 0.25rem; }
-  .filters { margin-bottom: var(--space-3); }
+  .list-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
   .card {
     border: 1px solid var(--border);
@@ -855,6 +852,7 @@
   }
   .facts {
     display: flex;
+    margin-top: var(--space-1);
     gap: 0.75rem;
     flex-wrap: wrap;
     color: var(--text-3);
@@ -870,6 +868,8 @@
     padding: 0;
     text-decoration: underline;
   }
+  /* The buttons have wrapped under the name: keep them off the facts line. */
+  @media (max-width: 40rem) { .facts { margin-top: var(--space-3); row-gap: var(--space-2); } }
   .files { list-style: none; margin: 0; padding: 0; }
   .break { word-break: break-all; }
   .empty { color: var(--text-3); padding: var(--space-4); }

@@ -22,7 +22,7 @@ from raiker.memory.store import (
     write_memory,
 )
 from raiker.models.contracts import ModelMessage
-from raiker.models.providers.anthropic_messages import _to_anthropic_messages
+from raiker.models.providers.messages_api import _to_anthropic_messages
 from raiker.runtime import orchestrator as orch
 from raiker.storage.sqlite import SQLiteStore
 

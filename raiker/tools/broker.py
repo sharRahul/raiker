@@ -22,7 +22,13 @@ from raiker.contracts.models import (
 from raiker.contracts.streaming import TOOL, StreamEvent
 from raiker.events.types import make_event
 from raiker.events.writer import EventLogWriter
-from raiker.execution.commands.service import CommandService, CommandServiceError
+from raiker.execution.commands.models import TERMINAL_COMMAND_STATES
+from raiker.execution.commands.service import (
+    BACKGROUND_TIMEOUT_SECONDS,
+    CommandService,
+    CommandServiceError,
+    time_limit_note,
+)
 from raiker.execution.profiles import (
     CONTAINER_ENVIRONMENT_RETIRED,
     ExecutionProfile,
@@ -137,13 +143,6 @@ def _drops_argument_values(tool_name: str) -> bool:
     """
     return tool_name in _METADATA_ONLY_TOOLS or is_mcp_tool(tool_name)
 
-
-#: The ceiling a background run may occupy. Deliberately a hard cap
-#: rather than "until it finishes": a run with no deadline is a run whose lease
-#: renews forever, and the reclaim path would never fire. Two hours is long
-#: enough for a real build or test suite and short enough that a wedged one is
-#: reaped the same working day.
-_BACKGROUND_TIMEOUT_SECONDS = 7200.0
 
 #: Tools that read the owner's personal memory or past conversations back into
 #: a turn. A goal step whose execution profile withholds memory from a hosted
@@ -830,7 +829,7 @@ class ToolBroker:
                 # foreground one, and the run is observed through `process`.
                 run = self.command_service.start(
                     **invocation,
-                    timeout_seconds=_BACKGROUND_TIMEOUT_SECONDS,
+                    timeout_seconds=BACKGROUND_TIMEOUT_SECONDS,
                     background=True,
                 )
                 return {
@@ -852,6 +851,13 @@ class ToolBroker:
         except (SandboxError, CommandServiceError) as exc:
             reason = exc.reason_code if isinstance(exc, CommandServiceError) else str(exc)
             return {"status": "failed", "error": {"type": reason}}
+        if result.get("state") == "timed_out":
+            # Otherwise a model reads the time limit as a failed program and
+            # starts the same command again, to be stopped again.
+            result["next"] = (
+                f"{time_limit_note(timeout_seconds)} If it needs longer, such as a server, "
+                "call run_command again with background set to true."
+            )
         return {"status": "success", **result}
 
     def _browser(self, args: dict[str, Any], context: ToolExecutionContext) -> dict[str, Any]:
@@ -994,9 +1000,22 @@ class ToolBroker:
         with contextlib.suppress(Exception):
             service.reconcile_leases(owner)
         if action == "list":
-            runs = service.store.list_runs(owner, session_id=context.session_id, limit=25)
+            # Only a background run holds a lease.
+            runs = [
+                run
+                for run in service.store.list_runs(owner, session_id=context.session_id, limit=100)
+                if run.lease_expires_at is not None
+            ][:25]
+            # A model that lists before it starts anything asks again and again
+            # unless the answer says which tool does the starting.
+            idle = all(run.state in TERMINAL_COMMAND_STATES for run in runs)
             return {
                 "status": "success",
+                **(
+                    {"next": "Nothing is running. To start a command, call shell with background set to true."}
+                    if idle
+                    else {}
+                ),
                 "runs": [
                     {
                         "run_id": run.run_id,
@@ -1327,7 +1346,7 @@ class ToolBroker:
             # The command ran and answered with its own exit status. That is the
             # command's result, so the row names it instead of a runtime fault.
             exit_status = re.fullmatch(
-                r"execution_failed:(exit_code:-?\d+)", str(error.get("reason") or "")
+                r"execution_failed:(exit_code:-?\d+|command_timed_out)", str(error.get("reason") or "")
             )
             if exit_status is not None:
                 return exit_status.group(1)
@@ -1705,6 +1724,11 @@ class ToolBroker:
             if ApprovalExecutionBridge(self.store).executes_on_resolution(
                 action.tool_name, self.principal_id
             ):
+                if action.tool_name == "shell" and action.arguments.get("background"):
+                    return (
+                        "Approving starts this exact command in the background, once. It keeps running "
+                        "after the answer, until it ends, you stop it, or two hours pass."
+                    )
                 if action.tool_name == "shell":
                     return "Approving executes this exact bounded shell command once."
                 # Neither planning mutation has a path, and describing

@@ -332,6 +332,7 @@ class WorkInFlight(TypedDict):
     tasks: int
     turns: int
     commands: int | None
+    images: int
     turn_sessions: list[str]
 
 
@@ -668,11 +669,12 @@ class StopFailure(TypedDict):
 
 
 class StopAllResult(TypedDict):
-    """Every task, turn and command the stop switch reached, and what would not stop."""
+    """Every task, turn, command and image the stop switch reached, and what would not stop."""
 
     tasks: list[TaskInterrupted]
     turns: list[TurnStopped]
     commands: list[CommandStopRequested]
+    images: int
     failed: list[StopFailure]
     safe_boundary: bool
 

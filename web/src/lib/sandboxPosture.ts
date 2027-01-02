@@ -97,7 +97,7 @@ export function posturaLine(environment: ExecutionEnvironment | null): string {
     return "Docker and Podman are no longer used · nothing runs here";
   }
   if (environment.kind === "native") {
-    return "OS boundary · foreground only · no PTY, background or network grant";
+    return "Runs in a private copy of your project · no network unless you allow downloads";
   }
   return "No host fallback";
 }

@@ -6,6 +6,7 @@ import {
   authorityMatrixGates,
   canDisable,
   canEnable,
+  capabilityDescription,
   capabilityDomain,
   enableableTargets,
   explainCapability,
@@ -23,6 +24,7 @@ import {
   realityNote,
   requiresStepUpToken,
   runtimeBlock,
+  sideEffectChip,
   unsetResolutionNote,
 } from "./capabilityModel";
 import { makeGate } from "./test-helpers";
@@ -210,7 +212,7 @@ describe("enableability for Security Settings", () => {
     );
     expect(off.kind).toBe("gate_off");
     expect(off.reason).toMatch(/turned off/i);
-    expect(off.href).toBe("#/capabilities");
+    expect(off.href).toBe(`#/capabilities?item=${gate().capability}`);
 
     const below = runtimeBlock(
       gate({
@@ -225,7 +227,7 @@ describe("enableability for Security Settings", () => {
     expect(`${below.reason} ${below.linkLabel}`).not.toMatch(/runtime level|enabled runtime/i);
     // One runtime: there is no mode to activate first, so the only action that
     // raises a capability to runtime level lives in Permissions.
-    expect(below.href).toBe("#/capabilities");
+    expect(below.href).toBe(`#/capabilities?item=${gate().capability}`);
 
     // No executor in this runtime: nowhere to send the owner, so say that
     // rather than offer an action that cannot work.
@@ -533,5 +535,13 @@ describe("the Build preset runs commands only with an acknowledgement (2026-11-1
     const row = BUILD_PRESET.find((entry) => entry.capability === "shell_execution");
     expect(row?.acknowledge).toBe(true);
     expect(BUILD_PRESET.filter((entry) => entry.acknowledge).map((entry) => entry.capability)).toEqual(["shell_execution"]);
+  });
+});
+
+describe("the image permission", () => {
+  it("does not say a prompt always leaves the computer, since a local model keeps it here", () => {
+    expect(sideEffectChip(gate({ capability: "image_generation", side_effect: "external" }))?.label).toBe("May leave this machine");
+    expect(sideEffectChip(gate({ capability: "web_fetch", side_effect: "external" }))?.label).toBe("Leaves this machine");
+    expect(capabilityDescription("image_generation")).toMatch(/on this computer nothing leaves it/);
   });
 });

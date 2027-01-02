@@ -137,6 +137,15 @@ _REQUEST_START = re.compile(
     r"who|when|where|why|how)\b",
     re.I,
 )
+#: Verbs that are also nouns ("Test runner is pytest"), so they read as an
+#: instruction only with something to act on after them.
+_INSTRUCTION_START = re.compile(
+    r"^(?:please\s+)?(?:then\s+|now\s+|first\s+)?(?:read|fix|add|change|update|remove|delete|create|run|"
+    r"test|review|check|open|move|rename|refactor|implement|edit|replace|debug|draft|draw|design|"
+    r"summari[sz]e|translate|look|use|save)\s+(?:the|a|an|this|that|these|those|my|our|its?|all|any|"
+    r"every|each|at|for|into)\b",
+    re.I,
+)
 
 
 #: "Remember that …", "Please note: …", "From now on, …": the owner asking for a
@@ -185,7 +194,11 @@ def reads_as_request(text: str) -> bool:
     if "?" in text:
         return True
     sentences = [_clean(item) for item in re.findall(r"[^.!?\n]+", text)]
-    return any(_REQUEST_START.match(sentence) for sentence in sentences if sentence)
+    return any(
+        _REQUEST_START.match(sentence) or _INSTRUCTION_START.match(sentence)
+        for sentence in sentences
+        if sentence
+    )
 
 
 def propose_memory_relationships(

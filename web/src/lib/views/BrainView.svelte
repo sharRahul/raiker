@@ -251,6 +251,7 @@
   $effect(() => {
     const element = graphElement;
     if (element === undefined || typeof ResizeObserver === "undefined") return;
+    let following: ReturnType<typeof setTimeout> | undefined;
     const resize = new ResizeObserver(([entry]) => {
       graphWidth = Math.max(320, entry.contentRect.width);
       graphHeight = Math.max(420, entry.contentRect.height);
@@ -259,10 +260,14 @@
         .force("inX", forceX<GraphNode>(graphWidth / 2).strength(centerStrength))
         .force("inY", forceY<GraphNode>(graphHeight / 2).strength(centerStrength))
         .alpha(0.2).restart();
-      if (!ownerView) untrack(placeGraph);
+      // The records now move to the new middle: follow them until they rest.
+      if (ownerView) return;
+      untrack(() => { autoFitted = false; placeGraph(); });
+      clearTimeout(following);
+      following = setTimeout(autoFit, 4_000);
     });
     resize.observe(element);
-    return () => resize.disconnect();
+    return () => { clearTimeout(following); resize.disconnect(); };
   });
 
   $effect(() => {
@@ -1091,7 +1096,7 @@
       {#if inspectorOpen}
         <aside class="inspector" aria-label="Record inspector">
           <button class="close" aria-label="Close inspector" onclick={() => { inspectorOpen = false; selectedIds = []; hoveredId = null; }}><Icon name="x" size="sm" /></button>
-          {#if selected}<span class="record-kicker"><i style={`background:${selected.color}`}></i>{selected.node_type} record</span><h3>{selected.label}</h3><div class="status-line"><span>{statusLabel(selected.status)}</span><span>{selected.degree} connection{selected.degree === 1 ? "" : "s"}</span></div>{#if selected.detail}{#if selected.detail.length > 160}<details class="record-detail"><summary>{shortDetail(selected.detail)}</summary><p>{selected.detail}</p></details>{:else}<p>{selected.detail}</p>{/if}{/if}<h4>Relationships</h4>{#if selectedConnections.length}{#each selectedConnections as edge}<div class="relationship-row"><button class="relationship" onclick={() => { const other = nodeId(edge.source) === selected.node_id ? nodeId(edge.target) : nodeId(edge.source); selectedIds = [other]; }}><span>{edge.relationship.replaceAll("_", " ")}</span><b>{renderedNodes.find((node) => node.node_id === (nodeId(edge.source) === selected.node_id ? nodeId(edge.target) : nodeId(edge.source)))?.label}</b></button>{#if edge.evidence_memory_id}<small>Evidence: {edge.evidence_memory_id}</small>{/if}{#if edge.owner_can_reject}<button class="reject-link" onclick={() => void rejectRelationship(edge)}>Reject link</button>{/if}</div>{/each}{:else}<p class="muted">No stored relationships yet.</p>{/if}<div class="inspector-actions"><button onclick={() => centreNode(selected)}>View neighbours</button>{#if selected.pinned}<button onclick={() => unpin(selected)}>Unpin position</button>{/if}</div>{:else}<p>Select a node to inspect it.</p>{/if}
+          {#if selected}<span class="record-kicker"><i style={`background:${selected.color}`}></i>{selected.node_type} record</span><h3>{selected.label}</h3><div class="status-line"><span>{statusLabel(selected.status)}</span><span>{selectedConnections.length} connection{selectedConnections.length === 1 ? "" : "s"}</span></div>{#if selected.detail}{#if selected.detail.length > 160}<details class="record-detail"><summary>{shortDetail(selected.detail)}</summary><p>{selected.detail}</p></details>{:else}<p>{selected.detail}</p>{/if}{/if}<h4>Relationships</h4>{#if selectedConnections.length}{#each selectedConnections as edge}<div class="relationship-row"><button class="relationship" onclick={() => { const other = nodeId(edge.source) === selected.node_id ? nodeId(edge.target) : nodeId(edge.source); selectedIds = [other]; }}><span>{edge.relationship.replaceAll("_", " ")}</span><b>{renderedNodes.find((node) => node.node_id === (nodeId(edge.source) === selected.node_id ? nodeId(edge.target) : nodeId(edge.source)))?.label}</b></button>{#if edge.evidence_memory_id}<small>Evidence: {edge.evidence_memory_id}</small>{/if}{#if edge.owner_can_reject}<button class="reject-link" onclick={() => void rejectRelationship(edge)}>Reject link</button>{/if}</div>{/each}{:else}<p class="muted">No stored relationships yet.</p>{/if}<div class="inspector-actions"><button onclick={() => centreNode(selected)}>View neighbours</button>{#if selected.pinned}<button onclick={() => unpin(selected)}>Unpin position</button>{/if}</div>{:else}<p>Select a node to inspect it.</p>{/if}
         </aside>
       {/if}
 
@@ -1281,6 +1286,7 @@
   .motion-options { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; } .motion-options label { display:flex; align-items:center; gap:3px; color:var(--text-2); font-size:var(--text-2xs); }
   .inspector { padding:18px; width:280px; bottom:14px; } .inspector .close,.source-modal .close { position:absolute; right:12px; top:9px; } .record-kicker { display:flex; align-items:center; gap:7px; color:var(--text-3); font-size:var(--text-2xs); } .inspector h3 { margin:10px 24px 4px 0; font-size:var(--text-base); } .status-line { display:flex; gap:8px; color:var(--text-3); font-size:var(--text-2xs); } .status-line span { padding:3px 6px; border:1px solid var(--border); border-radius:4px; } .inspector > p { color:var(--text-2); font-size:var(--text-xs); line-height:1.55; } /* A section heading inside the inspector. */ .inspector h4 { margin:20px 0 7px; color:var(--text-3); font-size:var(--text-xs); font-weight:500; }
   .relationship { display:grid; width:100%; gap:2px; padding:8px 0; border:0; border-bottom:1px solid var(--border); background:transparent; text-align:left; cursor:pointer; } .relationship span { color:var(--text-3); font-size:var(--text-2xs); } .relationship b { color:var(--text-1); font-size:var(--text-xs); } .inspector-actions { display:grid; gap:7px; margin-top:18px; } .inspector-actions button { border:1px solid transparent; border-radius:6px; padding:0 7px; background:var(--control-fill); color:var(--text-2); cursor:pointer; }
+  .inspector-actions button { min-height:var(--control-min-h); }
   .inspector-actions button:hover:not(:disabled) { background: var(--control-fill-hover); }
   .relationship-row { display:grid; grid-template-columns:1fr auto; align-items:center; border-bottom:1px solid var(--border); } .relationship-row .relationship { border:0; } .relationship-row small { grid-column:1/-1; color:var(--text-3); font-size:var(--text-2xs); overflow-wrap:anywhere; } .reject-link { border:0; background:transparent; color:var(--danger); font-size:var(--text-2xs); cursor:pointer; }
   .source-modal::backdrop { background:var(--overlay); backdrop-filter:blur(5px); } .source-modal { position:relative; width:min(480px, calc(100vw - 32px)); max-height:80vh; overflow:auto; padding:24px; border:1px solid var(--border-strong); border-radius:13px; background:var(--raised); color:var(--text-1); box-shadow:var(--shadow-2); } .source-modal h2 { margin:6px 0; font-size:var(--text-xl); } .source-modal > p { color:var(--text-2); font-size:var(--text-xs); line-height:1.5; } .source-modal form label { display:grid; gap:6px; color:var(--text-2); font-size:var(--text-2xs); } .source-modal form input { border:1px solid var(--border); border-radius:6px; padding:10px; background:var(--sunken); color:var(--text-1); } .primary { width:100%; margin-top:12px; border:0; border-radius:6px; padding:9px; background:var(--accent); color:var(--text-inverse); cursor:pointer; } .error { color:var(--danger) !important; } .current-source { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--border); color:var(--text-2); font-size:var(--text-2xs); } .current-source button { border:0; background:transparent; color:var(--danger); cursor:pointer; }
@@ -1293,6 +1299,12 @@
   .from-computer form button:hover:not(:disabled) { background: var(--control-fill-hover); } .upload { margin-top:14px; display:grid; gap:8px; color:var(--text-2); font-size:var(--text-2xs); } .upload input[type="file"] { color:var(--text-2); font-size:var(--text-2xs); } .consent { display:flex !important; align-items:flex-start; gap:8px; line-height:1.45; }
   .source-browser { display:grid; max-height:280px; overflow:auto; margin:0 0 12px; border:1px solid var(--border); border-radius:7px; } .source-browser button { display:flex; gap:8px; border:0; border-bottom:1px solid var(--border); padding:7px 9px; background:transparent; color:var(--text-2); text-align:left; cursor:pointer; } .source-browser button:hover,.source-browser button.selected { background:var(--accent-soft); } .source-browser button span { width:42px; color:var(--text-3); font-size:var(--text-2xs); } .source-browser button b { font-size:var(--text-2xs); } .source-browser small { padding:8px; color:var(--text-3); } .source-review { margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:7px; background:var(--sunken); } .source-review h3 { margin:0 0 6px; } .source-review .reviewed-path { margin:0 0 6px; color:var(--text-3); font-size:var(--text-2xs); } .source-review .reviewed-path code { word-break:break-all; } .source-review p { font-size:var(--text-2xs); } .source-review .warning { color:var(--warn); }
   .context-menu { position:fixed; z-index:var(--z-popover); display:grid; min-width:160px; padding:5px; border:1px solid var(--border-strong); border-radius:7px; background:var(--raised); box-shadow:var(--shadow-2); } .context-menu button { border:0; border-radius:4px; padding:7px 9px; background:transparent; color:var(--text-1); text-align:left; cursor:pointer; font-size:var(--text-2xs); } .context-menu button:hover { background:var(--accent-soft); }
+  /* A finger needs 44px on a control; the map under it stays as it is. */
+  @media (pointer: coarse) {
+    .viewport-controls button { height:44px; min-width:44px; }
+    .summary-pill,.inspector-actions button { min-height:44px; }
+    .inspector .close,.source-modal .close { min-width:44px; min-height:44px; right:4px; top:4px; }
+  }
   @media (prefers-reduced-motion: reduce) { line.particle { display:none; } }
   /* A phone: the tools wrap under the title, and search takes its own line. */
   @media (max-width: 47.9rem) {

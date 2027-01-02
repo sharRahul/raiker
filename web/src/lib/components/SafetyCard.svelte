@@ -43,7 +43,7 @@
   import Icon from "./Icon.svelte";
   import DiffView from "./DiffView.svelte";
   import DecisionChoices from "./DecisionChoices.svelte";
-  import { approvalAsk, type DecideOptions } from "../approvalDecision";
+  import { BACKGROUND_NOTE, approvalAsk, type DecideOptions } from "../approvalDecision";
   import { showToast } from "../toast.svelte";
 
   let {
@@ -123,6 +123,7 @@
   const why = $derived(rows.find((row) => row.key === "why"));
   const undo = $derived(rows.find((row) => row.key === "undo"));
   const folder = $derived(rows.find((row) => row.key === "folder"));
+  const background = $derived((detail?.arguments ?? approval.arguments)?.background === true);
   const folded = $derived(rows.filter((row) => !["why", "undo", "folder"].includes(row.key)));
   /**
    * A file change can be edited here before it is applied. The owner's version
@@ -340,6 +341,7 @@
   class="safety-card"
   class:expired
   data-raiker-safety="approval"
+  data-decision-waiting
   aria-label="Raiker Safety"
   use:shownInline={approval.approval_id}
 >
@@ -365,6 +367,9 @@
   <p class="ask">{ask.question}</p>
   {#if ask.subject !== null && !(detail?.diff && !expired && ask.subject === detail.diff_path)}
     <pre class="subject" class:prose={ask.prose} data-testid="safety-subject">{ask.subject}</pre>
+  {/if}
+  {#if background}
+    <p class="note" data-testid="safety-background">{BACKGROUND_NOTE}</p>
   {/if}
   {#if folder}
     <p class="mismatch" data-testid="safety-folder"><strong>{folder.label}.</strong> {folder.value}</p>

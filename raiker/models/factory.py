@@ -22,9 +22,9 @@ from raiker.models.endpoint_policy import (
     validate_endpoint_policy,
 )
 from raiker.models.exceptions import ProviderConfigurationError, ProviderPolicyError
-from raiker.models.providers.anthropic_messages import AsyncAnthropicMessagesProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 from raiker.models.providers.codex_app_server import AsyncCodexAppServerProvider
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.messages_api import AsyncAnthropicMessagesProvider
 from raiker.models.subscription_limits import LimitWindowSink
 from raiker.models.transport import ProviderClientPool
 from raiker.models.transport_guard import refuse_metadata_destination

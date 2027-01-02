@@ -374,6 +374,8 @@ def sandbox_view(workspace_root: str | Path, choice: str) -> CommandSandboxView:
         if outdated
         else [name for name in _WSL_REQUIREMENTS if not (status or {}).get(name)]
     )
+    proof = driver.probe()
+    enforced = proof.available
     return {
         "windows_backend": choice,
         "applies": applies,
@@ -382,7 +384,14 @@ def sandbox_view(workspace_root: str | Path, choice: str) -> CommandSandboxView:
         "wsl_setup_command": setup,
         "native_ready": native_ready,
         "native_install_command": native_install,
-        "enforced": driver.probe().available,
+        # The accounts are optional: macOS's own sandbox runs commands without
+        # them. Offered until they are what commands run as.
+        "macos_runner_path": (
+            str(runner)
+            if sys.platform == "darwin" and runner is not None and proof.boundary != "macos_account"
+            else None
+        ),
+        "enforced": enforced,
         "mxc": cast(MxcProbeView | None, driver.last_mxc_probe()) if applies else None,
     }
 

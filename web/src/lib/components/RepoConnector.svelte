@@ -438,10 +438,12 @@
     }}
   >
     {#if source === "local"}
-      <label class="field">
-        Folder inside this workspace
+      <!-- The label names the box only: wrapped round both, it renamed Browse too. -->
+      <div class="field">
+        <label for="repo-local-path">Folder inside this workspace</label>
         <span class="path-field">
           <input
+            id="repo-local-path"
             class="input"
             bind:value={localPath}
             placeholder="projects/my-app"
@@ -454,7 +456,7 @@
             </button>
           {/if}
         </span>
-      </label>
+      </div>
       <p use:explain class="hint">
         Paths are resolved inside the workspace root. For a folder elsewhere on this computer, use Projects → Attach existing folder.
       </p>

@@ -33,6 +33,89 @@
   on disposable hosts. The separate Ollama run verified a named chat and its
   answer after reload. Hosted-provider qualification remains open.
 
+## Screenshot review on iPhone and iPad — 2027-01-02
+
+Every screenshot from the iPhone and iPad runs was looked at, then each page was taken again at four sizes once it
+had finished loading ([RT-E2E-25 to RT-E2E-28](../architecture/WEB_APP_LIVE_TEST.md)).
+
+- **The audit log needed sideways scrolling to read what happened.** On iPhone and an upright iPad each event is now a
+  short record: name and time, then the summary, then who and where. A sideways iPad shows all six columns.
+- **Smaller tabs wrapped onto two lines on iPhone.** Connections › Advanced and Settings › Advanced stay on one line.
+- **Buttons sat alone on a row.** *Add channel* is beside its heading, Skills *Refresh* is beside the filters, and the
+  information icon for an attached folder is beside its button.
+- **A link to Design › Documents did nothing when Design was already open.** The page now follows the link.
+- **Permissions said the sandbox needed setting up while it was still being checked.** It now says it is checking.
+- **Memory › Sources, the setup page and the model list were cramped on iPhone.** Rows stack, and a line separates the
+  model list from the details under it.
+- **Work in action showed raw formatting marks** in a task's result. It is plain text.
+- **Settings links lost their left edge on an upright iPad when they wrapped.** They line up under their group.
+- **Small ones.** A stray dash before the goal profile, a project name shown twice, a clipped logo in the menu of a
+  sideways iPhone, an empty preset chooser taking a row in Chat, and a gap above Settings › Advanced › Advanced.
+- **The stop dialog listed "Interrupt received" twice, and could list an earlier stop.** One stopped answer records
+  two events, and the dialog read recent events without checking which press they came from. It now gives this press's
+  result and a link to the audit log, which keeps every event.
+- **Home listed the health check as needing attention while it was still loading.** It now says *Still checking Raiker
+  itself.* and adds the row only when the check has failed or is out of date.
+- **On a skill's card on iPhone the buttons touched the line under them.** There is now a gap.
+- **The stop dialog now says you can stop before its list is read.** *Stop all* never waited for the list: the host
+  works out what is running when it gets the request.
+- **The page test could take its picture while a page was opening.** It now waits until loading has stayed away.
+
+## Commands on a Mac need no setup — 2027-01-02
+
+- **Commands were refused on a Mac until four accounts were created with a password.** Raiker now uses the
+  sandbox built into macOS, for commands, background runs and terminals. The accounts are an option
+  ([what each one holds](../architecture/NATIVE_SANDBOX_MIGRATION.md#macos-built-in-sandbox-by-default-2027-01-02)).
+- **80 command tests could not run on a Mac without those accounts.** They now run there by default.
+- **A command left processes behind when it ended or its runner was killed.** A watcher now ends them and
+  enforces the memory limit.
+- **A command did not start in its own folder**, which also stopped MCP servers. It now does.
+- **The process limit counted everything the owner had open**, so a small limit stopped every command.
+- **Node, `npm test` and `curl` failed in the sandbox.** The first two could not read Homebrew's public TLS
+  settings or looked in a folder that was closed to them. Rust from rustup and Python from uv now run too.
+- **Opening Terminal from Build's toolbar showed no commands**, and an open Terminal missed new ones. It now
+  reads the list when it opens and while it stays open.
+- **No approval could start a command in the background.** It needed a second kind of permission that no page
+  offered. Raiker can now ask for it on the ordinary approval card, which says the command keeps running.
+  STOP and **Stop** in Terminal end it, and it ends by itself after two hours.
+- **A small model asked to run something in the background only listed runs.** Its shorter tool list left out
+  the one that starts them, and earlier commands were described to it as background runs that had failed.
+- **A command stopped by its time limit was reported as "exit code -9".** The page and the model are now told
+  that it reached its limit.
+- **On an iPhone, Build's Send button slid under the keyboard** on longer messages, and the notice that Raiker
+  stopped answering was a tall strip. On every screen the top bar covered part of that notice.
+
+## iPhone and iPad end to end — 2027-01-01
+
+Found while running [RT-E2E-01 to RT-E2E-18](../architecture/WEB_APP_LIVE_TEST.md#result--2027-01-01-iphone-and-ipad-end-to-end).
+
+- **A small model's question was refused.** It sent one question without the list around it, with the
+  choices as text, three times, and the turn ended. Raiker now reads that shape and checks it as before.
+- **A badly written tool call ended the turn as a lost connection.** The model is now told the call
+  could not be read and asked again, twice at most. If it still fails, the turn says so.
+- **Question headings were cut in the middle of a word** ("Trip Plannin"), thoughts ran together after
+  a refused step, and three questions were summed up as "updated 3 plans".
+- **STOP did not count or end an image made on this computer.** It now does both, from any device.
+- **Design showed no size for the local model and left the new image out of view.** Both are fixed, and
+  the notice now says which image models have been tested.
+- **A turned-off permission linked to the Permissions overview.** The link now opens that permission.
+  The image permission also says that a model on this computer sends nothing out.
+- **Approval and question cards could open scrolled past their question.** They now open at the top.
+- **Panels ran off a small screen.** The permission panel, row menus, dialogs above a keyboard and
+  two-column pages on iPad now stay in view.
+- **Turning an iPad could leave half the page empty.** Safari's old height was taken for an open
+  keyboard. The page is now measured again after a turn, and
+  the Map keeps its records in the middle.
+- **Some touch targets were under 44 pt**: recent chats, the Map, model lists, design documents and the
+  top bar.
+- **Build did not say why commands were refused on a Mac.** It now shows the missing step and the
+  command that sets it up ([troubleshooting](../guide/troubleshooting.md)).
+- **One task counted as two in STOP**, its summary showed raw marks, and a request to remember
+  something could be saved as a fact about you.
+- **An installed image model stopped tasks from writing files.** In Raiker's own workspace it was copied
+  for each task and passed the size limit. Engines are now left out of the copy.
+- **Opening a Settings section sometimes lost keyboard focus.** It is now placed after the page opens.
+
 ## A stalled package download no longer holds a check — 2026-12-31
 
 - **One test job waited 45 minutes on an Ubuntu mirror and ran no tests.** The sandbox packages now get
@@ -1030,7 +1113,7 @@ Record: [live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-29-inte
   (`policy_state.mcp_consented_by_configuration`, read by admission and the
   router): no Permissions switch first. Turning `mcp_connector_runtime` off
   still stops every server; adding stays human-only and each call still asks.
-- More Claude Code MCP behaviour (`tests/test_mcp_claude_parity.py`):
+- More Claude Code MCP behaviour (`tests/test_mcp_client_behaviour.py`):
   `notifications/tools/list_changed` during a call reads the tool list again,
   a new tool held for review; `MCP_TIMEOUT` and `MCP_TOOL_TIMEOUT` set the
   waits; an output over the shown limit is saved under `.raiker/mcp-output/`
@@ -1635,7 +1718,7 @@ simple reproduction misses it.
 **Fixed.** A reply to an Ollama request that has reasoning but no answer and no
 tool call is asked once more with `think: false`
 (`ollama_native.thought_without_answer`, used in both the streamed and the
-whole-reply paths of `openai_compatible.py`). The first reply's reasoning stays
+whole-reply paths of `chat_completions.py`). The first reply's reasoning stays
 visible, its token use is still counted, and the turn reports one finish. A
 request that already set `think` is never asked again.
 
@@ -4865,7 +4948,7 @@ Every document in `docs/plans/` still has open rows, so none was deleted; the si
 
 **Fixed.** `hosted-provider.ts` gains `openPermission` (walks the category rail and returns the detail pane) and `setPermission`; seventeen specs' local helpers now call it. `live.ts` gains `armConfirm`, which answers the in-app confirm or a native one; seven specs use it. `connectHostedProvider` types `RAIKER_LIVE_ANTHROPIC_WORKSPACE` where Anthropic asks for it, and `keepModelAvailable` closes the picker with *Done* or *Cancel*. The web-access spec sets *Web fetch* off before its withheld case and stops through **Stop safely** on the composer.
 
-**Evidence.** Live, funded Anthropic: `web-access-turn-control-live` cases 1–3, steer and stop passed on a workspace that already kept Haiku; `model-connection-anthropic-live` LC-04 disconnected through the in-app confirm. Ten specs with bespoke `.cap.card` assertions remain (see [TO_BE_FIXED](TO_BE_FIXED.md#live-specs-that-predate-the-permissions-redesign)).
+**Evidence.** Live, funded Anthropic: `web-access-turn-control-live` cases 1–3, steer and stop passed on a workspace that already kept Haiku; `model-connection-key-live` LC-04 disconnected through the in-app confirm. Ten specs with bespoke `.cap.card` assertions remain (see [TO_BE_FIXED](TO_BE_FIXED.md#live-specs-that-predate-the-permissions-redesign)).
 
 ## FIXED-1443 — Eight Settings sections still drew their own card
 
@@ -13676,8 +13759,8 @@ execution preflight failed and the readiness state became `unreachable` with
 `provider_execution_refused`. The provider was reachable and the credential was
 valid; only the account balance was empty.
 
-**Root cause.** `_map_status` in both `raiker/models/providers/anthropic_messages.py`
-and `raiker/models/providers/openai_compatible.py` classified on the HTTP status
+**Root cause.** `_map_status` in both `raiker/models/providers/messages_api.py`
+and `raiker/models/providers/chat_completions.py` classified on the HTTP status
 alone. Anthropic answers an empty balance with HTTP 400 on a valid key, so it
 fell through to `ProviderConnectionError("provider_http_error:http_400")`;
 OpenAI's `insufficient_quota` arrives as 429 and became a rate limit, which a
@@ -24122,7 +24205,7 @@ same way Test does. One classification, read by every control that reports it.
 
 **Guarded.** `ModelsView.test.ts` — the picker naming an identity-linked key's
 workspace requirement and *not* saying "Provider unreachable" — and, live,
-`e2e/anthropic-key-live.spec.ts`, which connects the round's real key through the
+`e2e/provider-key-live.spec.ts`, which connects the round's real key through the
 UI and asserts the dialog explains itself.
 
 **User-interface outcome.** Connecting the round's key and opening **Select
@@ -30744,7 +30827,7 @@ list; and `keepOffered` refuses a non-string model id rather than building a
 valid selector for nothing.
 
 **BUG-291 — a spec that only passed when the key was broken.**
-`anthropic-key-live` asserted that the model dialog reports an *identity-linked*
+`provider-key-live` asserted that the model dialog reports an *identity-linked*
 refusal. That was true of one round's credential and is not a property of the
 product: the next round's key authenticated normally, and the spec spent ninety
 seconds waiting for a refusal that was not coming.
@@ -34412,7 +34495,7 @@ row shorten.
 **Severity: Low. Area: Models / providers. Status: Fixed 2026-09-30. Closes
 OPT-09 of the optimisation review (removed 2026-10-02, complete).**
 
-**Observed.** `anthropic_messages.py` and `openai_compatible.py` each owned an
+**Observed.** `messages_api.py` and `chat_completions.py` each owned an
 `httpx.AsyncClient`, merged their headers into each request, translated timeouts
 and transport errors, read a refused stream's body and mapped HTTP status to a
 provider error — and the status ladder was copied beside a comment asking the
@@ -42067,7 +42150,7 @@ EGR-28), `tests/test_phase_4_hosted_model_runtime.py`,
 2/2 on a fresh workspace with `RAIKER_MODEL_EGRESS_ALLOWLIST` set to an
 unrelated host — one log notice, neither the variable's value nor the key in
 the log or `/api/models`. Against a real
-provider, `model-connection-anthropic-live.spec.ts` 4/4: an identity-linked
+provider, `model-connection-key-live.spec.ts` 4/4: an identity-linked
 Anthropic key and workspace ID entered in **Connect** reached *can reach* and
 answered a Haiku 4.5 turn with no allowlist anywhere
 ([live record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-10-20-model-connection-authorization-hosted-anthropic-haiku-45)).
@@ -42218,7 +42301,7 @@ After it, the posture reads *Off* and a connected card reads **Policy blocked**.
 
 **Evidence.** `test_permissions_report_hosted_models_on_by_connection_and_revocable`,
 `permissionLanguage.test.ts` (on by connection, revocable), live LC-03 in
-`model-connection-anthropic-live.spec.ts`.
+`model-connection-key-live.spec.ts`.
 
 ## FIXED-1021 — A hosted model name was dialled wherever its DNS answer pointed (was BUG-349)
 
@@ -46133,7 +46216,7 @@ GPT-4.1 accepted all three, which is why the earlier hosted run passed.
 * Other OpenAI-compatible servers (OpenRouter, Ollama, LM Studio, llama.cpp)
   get the same request as before.
 
-**Evidence.** `tests/test_openai_request_shape.py`. Live, with the owner's
+**Evidence.** `tests/test_chat_completions_request_shape.py`. Live, with the owner's
 key: the readiness check now reports `model_ready`, and a Chat turn that lists
 the workspace with a tool completed on `gpt-5-nano`.
 

@@ -208,7 +208,7 @@ def test_a_run_survives_the_restart_of_the_runtime_that_started_it(tmp_path: Pat
 
 def test_a_run_whose_supervisor_is_gone_is_still_honestly_lost(tmp_path: Path) -> None:
     service = _service(tmp_path)
-    _fifo(tmp_path)
+    pipe = _fifo(tmp_path)
     # No writer: `cat` blocks on the pipe, so the run is genuinely in flight.
     run_id = _start(service, ["cat", "pipe"])
     stored = service.store.load_backend_handle(OWNER, run_id)
@@ -229,6 +229,9 @@ def test_a_run_whose_supervisor_is_gone_is_still_honestly_lost(tmp_path: Path) -
     finally:
         restarted.shutdown()
         service.shutdown()
+        # Nothing can reach that supervisor now, so end its command here.
+        writer = os.open(pipe, os.O_WRONLY | os.O_NONBLOCK)
+        os.close(writer)
         _release(handle)
 
 

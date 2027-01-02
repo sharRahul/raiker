@@ -271,6 +271,47 @@ def test_quotas_refuse_and_leave_no_partial_copy(tmp_path: Path) -> None:
     assert list(base.iterdir()) == []
 
 
+def _with_image_engine(project: Path) -> Path:
+    engine = project / "runtimes" / "stable-diffusion.cpp"
+    engine.mkdir(parents=True)
+    (engine / "weights.gguf").write_bytes(b"w" * 4096)
+    return engine
+
+
+def test_raikers_own_model_engines_do_not_use_up_a_tasks_copy(tmp_path: Path) -> None:
+    project = _project(tmp_path)
+    (project / ".raiker" / "raiker.db").write_bytes(b"")
+    _with_image_engine(project)
+
+    workspace = create_task_workspace(project, tmp_path / "sandboxes", "task", max_bytes=4096)
+
+    assert not (workspace.root / "runtimes").exists()
+    assert diff_workspace(workspace).empty
+
+
+def test_a_task_cannot_put_a_program_among_raikers_engines(tmp_path: Path) -> None:
+    project = _project(tmp_path)
+    (project / ".raiker" / "raiker.db").write_bytes(b"")
+    workspace = create_task_workspace(project, tmp_path / "sandboxes", "task")
+    planted = workspace.root / "runtimes" / "stable-diffusion.cpp" / "sd-cli"
+    planted.parent.mkdir(parents=True)
+    planted.write_text("planted", encoding="utf-8")
+
+    diff = diff_workspace(workspace)
+
+    assert diff.created == ()
+    assert diff.rejected == (("runtimes/stable-diffusion.cpp/sd-cli", "protected_path"),)
+
+
+def test_an_owners_project_keeps_a_folder_of_the_same_name(tmp_path: Path) -> None:
+    project = _project(tmp_path)
+    _with_image_engine(project)
+
+    workspace = create_task_workspace(project, tmp_path / "sandboxes", "task")
+
+    assert "runtimes/stable-diffusion.cpp/weights.gguf" in workspace.manifest
+
+
 def test_the_base_may_not_be_inside_the_project(tmp_path: Path) -> None:
     project = _project(tmp_path)
     with pytest.raises(WorkspaceError, match="workspace_base_inside_source"):

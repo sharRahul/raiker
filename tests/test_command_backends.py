@@ -519,13 +519,15 @@ def test_feature_contract_refuses_delivery_without_quarantine() -> None:
         ("bubblewrap", "enforced", True, True),
         # Without a measured tree stop, a run that outlives its turn could
         # leave children behind. The Windows account's job owns its tree and
-        # its runner relays a pseudo-console; an AppContainer and plain
-        # Seatbelt offer neither.
+        # its runner relays a pseudo-console; an AppContainer offers neither.
         ("bubblewrap", "indeterminate", False, False),
         ("restricted_account", "enforced", True, True),
         ("restricted_account", "indeterminate", False, False),
         ("appcontainer", "enforced", False, False),
-        ("seatbelt", "enforced", False, False),
+        # The sandbox built into macOS is its default. A process that detaches
+        # itself keeps the sandbox, so both are offered without a tree stop.
+        ("seatbelt", "enforced", True, True),
+        ("seatbelt", "indeterminate", True, True),
         # The macOS sandbox accounts stop the whole tree, and a pool of them
         # lets a background run proceed beside other commands.
         ("macos_account", "enforced", True, True),

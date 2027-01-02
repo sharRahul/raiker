@@ -279,6 +279,8 @@ export function collectReasoning(events: StreamEvent[]): string {
   let stepped = false;
   for (const event of events) {
     if (event.kind === "tool") stepped = true;
+    // A refused step sends no tool event, but the model is asked again.
+    if (event.kind === "lifecycle" && event.event_type === "model_request_started") stepped = true;
     if (event.kind !== "reasoning_delta" || event.text.length === 0) continue;
     if (stepped && text !== "") text = `${text.trimEnd()}\n\n`;
     stepped = false;
@@ -410,7 +412,7 @@ export function refusalFromFinal(event: {
 }
 
 /** One family, counted, in a few words: "read 2 files", "ran 1 command". */
-const FAMILY_WORDS: Record<ToolFamily, [string, string]> = {
+const FAMILY_WORDS: Record<ToolFamily | "question", [string, string]> = {
   "file-read": ["read", "file"],
   "file-write": ["edited", "file"],
   shell: ["ran", "command"],
@@ -420,6 +422,7 @@ const FAMILY_WORDS: Record<ToolFamily, [string, string]> = {
   memory: ["used", "memory"],
   subagent: ["ran", "helper"],
   plan: ["updated", "plan"],
+  question: ["asked", "question"],
   tool: ["used", "tool"],
 };
 
@@ -428,9 +431,9 @@ const FAMILY_WORDS: Record<ToolFamily, [string, string]> = {
  * keep the order they first appear in, and at most three are named.
  */
 export function stepsSummary(families: readonly string[]): string {
-  const counts = new Map<ToolFamily, number>();
+  const counts = new Map<keyof typeof FAMILY_WORDS, number>();
   for (const family of families) {
-    const known = (family in FAMILY_WORDS ? family : "tool") as ToolFamily;
+    const known = (family in FAMILY_WORDS ? family : "tool") as keyof typeof FAMILY_WORDS;
     counts.set(known, (counts.get(known) ?? 0) + 1);
   }
   const parts = [...counts].slice(0, 3).map(([family, n]) => {

@@ -11,6 +11,14 @@ named conversation reopened after reload. The [case list and prerequisites](../a
 distinguish the local and hosted checks. These source runs leave the installed
 package journeys open.
 
+## iPhone and iPad end to end — 2027-01-01
+
+[RT-E2E-01 to RT-E2E-18](../architecture/WEB_APP_LIVE_TEST.md#result--2027-01-01-iphone-and-ipad-end-to-end)
+cover setup, Chat, Build, Design, Work, Memory, Permissions and Settings on both simulators, with a text
+model and an image model on the Mac. Run one model at a time on a 16 GB Mac. The simulators run with
+`phone-popups-live.spec.ts` and `phone-tablet-live.spec.ts`, which check the same layouts in a browser.
+Command tests need the Mac's sandbox set up first.
+
 ## Open RU regression coverage — 2026-11-28
 
 [RT-RU-OPEN-01](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-28-open-ru-regressions)

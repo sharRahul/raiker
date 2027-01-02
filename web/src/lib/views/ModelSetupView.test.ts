@@ -115,9 +115,12 @@ describe("first-run setup", () => {
       "GET /api/settings": { settings: { "ui.theme": "dark" }, status: { username: "owner" }, revision: "r1" },
       "PUT /api/settings": { settings: {}, revision: "r2", merged_keys: [] },
     });
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
     render(ModelSetupView);
 
     expect(await screen.findByRole("heading", { name: /^Hi, I'm Raiker\./ })).toBeInTheDocument();
+    expect(scrolled).not.toHaveBeenCalled();
     const rail = screen.getByRole("list", { name: "Setup progress" });
     // Two steps, however many screens each holds.
     await waitFor(() => expect(within(rail).getAllByRole("listitem")).toHaveLength(2));
@@ -139,6 +142,8 @@ describe("first-run setup", () => {
     // The answered step stays, as an exchange, above the next one.
     expect(await screen.findByRole("heading", { name: "Where should I think?" })).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Setup so far" })).getByText("Rahul")).toBeInTheDocument();
+    // A new step opens at its own heading, not where the last one was left.
+    await waitFor(() => expect(scrolled).toHaveBeenCalledWith({ block: "start" }));
   });
 
   it("skips setup into a plain new chat (QUI-W06)", async () => {

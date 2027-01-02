@@ -209,6 +209,9 @@
     font-size: var(--text-2xl);
     line-height: 1;
   }
+  @media (max-width: 767px), (pointer: coarse) {
+    .signin-dialog .close { min-width: 44px; min-height: 44px; }
+  }
   .signin-logo {
     min-height: 3rem;
     display: flex;

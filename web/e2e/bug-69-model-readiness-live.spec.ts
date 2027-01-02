@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { PROVIDER_MARKS } from "../src/lib/brandMarks";
 import { capture } from "./capture";
 import { join } from "node:path";
 import { OWNER_CREDENTIALS, keepOffered, offeredModelIds, openModelDialog } from "./hosted-provider";
@@ -134,7 +135,7 @@ async function driveReadiness(
   await expect(providerGroup).toBeVisible();
   await expect(modelButton.locator("img")).toHaveAttribute(
     "src",
-    new RegExp(`/provider-logos/${leg.provider.toLowerCase()}`),
+    PROVIDER_MARKS[leg.provider.toLowerCase()],
   );
   await modelButton.click();
   const prompt = page.getByPlaceholder("What would you like Raiker to do?");

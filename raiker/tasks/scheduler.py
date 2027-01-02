@@ -1045,6 +1045,16 @@ MISSED_RUN_SKIPPED = (
 )
 
 
+def _clipped_summary(text: str) -> str:
+    """*text* within the summary limit, ended at a word and marked as cut."""
+    if len(text) <= SUMMARY_MAX_CHARS:
+        return text
+    kept = text[: SUMMARY_MAX_CHARS - 1]
+    whole = kept if text[len(kept)].isspace() else kept.rsplit(None, 1)[0]
+    # One unbroken run of characters has no word to end at.
+    return (whole if len(whole) > SUMMARY_MAX_CHARS // 2 else kept).rstrip() + "…"
+
+
 def run_outcome(status: str, message: str) -> tuple[str, str]:
     """Map one governed turn's result onto ``(task status, stated summary)``.
 
@@ -1055,7 +1065,7 @@ def run_outcome(status: str, message: str) -> tuple[str, str]:
         status,
         ("failed", f"The run ended with an unrecognised status: {status or 'unknown'}."),
     )
-    return task_status, ((message or "").strip()[:SUMMARY_MAX_CHARS] or fallback)
+    return task_status, (_clipped_summary((message or "").strip()) or fallback)
 
 
 def _resume_block_reason(error: str) -> str:

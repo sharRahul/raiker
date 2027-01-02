@@ -60,6 +60,13 @@ def sandbox_fact(view: Mapping[str, Any] | None) -> ReadinessFact:
         if view.get("enforced") is False:
             # Bubblewrap alone is not the boundary: Raiker's own runner builds it,
             # and the installation Check fails without one. Say the same here.
+            if view.get("macos_runner_path"):
+                return _fact(
+                    base,
+                    "fail",
+                    "The macOS sandbox did not pass its checks, so commands are refused. "
+                    "Settings → Advanced → Runtime has the details.",
+                )
             if native is None:
                 return _fact(base, "fail", "Raiker's command runner is not available, so commands are refused.")
             return _fact(base, "fail", "Bubblewrap is installed, but Raiker's command runner is missing, so commands are refused.")

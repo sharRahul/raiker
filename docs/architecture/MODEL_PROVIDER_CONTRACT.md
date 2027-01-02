@@ -4,7 +4,7 @@ This document defines the implementation contract for model providers. `docs/arc
 
 **Implemented adapters (re-checked 2026-08-23).** `raiker/models/providers/`
 ships **three**, over the `AsyncModelProvider` protocol in `base.py`:
-`anthropic_messages.py`, `openai_compatible.py` (which serves OpenAI, Gemini,
+`messages_api.py`, `chat_completions.py` (which serves OpenAI, Gemini,
 OpenRouter, Hugging Face Inference Providers, Ollama, Ollama Cloud, LM Studio,
 vLLM and any owner-supplied OpenAI-compatible endpoint) and
 `llama_cpp_server.py`. A provider is reachable only once the owner configures

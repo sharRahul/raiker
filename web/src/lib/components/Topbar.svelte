@@ -432,9 +432,13 @@
   @media (max-width: 860px) { .mode-label { display: none; } .modes { margin-left: 0; } }
   /* 2026-12-30 — a touch screen has no hover to bring the button up. */
   @media (hover: none) { .navigation-reveal-zone[data-navigation-open="false"] .navigation-toggle { opacity: 1; } }
+  /* A finger needs the same height here as on the buttons beside it. */
+  @media (pointer: coarse) { .modes .mode { min-width: 44px; min-height: 44px; justify-content: center; } .modes { padding-block: 0; } }
   /* A small phone on its side: STOP's count already says what is running, and
      the line beside it cut the title. */
   @media (max-width: 47.9rem) { .status { display: none; } .controls { margin-left: auto; } }
+  /* Where the line is shown, it gives way and the title does not. */
+  @media (min-width: 48rem) { .page-id:not(.quiet) { flex-shrink: 0; } }
   /* A phone held upright: the work modes are in the sidebar, and STOP says how
      much is running, so those two give their room. STOP never leaves the bar. */
   @media (max-width: 40rem) {

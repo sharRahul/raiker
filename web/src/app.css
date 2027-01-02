@@ -1073,6 +1073,17 @@ time {
 .modal-scrim {
   animation: raiker-scrim var(--motion-enter) var(--ease-enter);
 }
+/* An on-screen keyboard is drawn over the page (`keyboardRoom.ts`). The scrim
+   still covers everything, but what it holds is centred in the part left and
+   scrolls when that is too short, so a dialog's buttons stay in reach. */
+html .modal-scrim.modal-scrim:not(button) {
+  border-bottom: calc(100dvh - var(--view-h)) solid transparent;
+  place-items: safe center;
+  overflow-y: auto;
+}
+dialog.modal-card[open] {
+  bottom: calc(100dvh - var(--view-h));
+}
 .modal-scrim .modal-card,
 .modal-card[role="dialog"] {
   animation: raiker-dialog var(--motion-enter) var(--ease-enter);
@@ -2026,6 +2037,11 @@ dialog li { font-size: var(--text-sm); line-height: 1.5; }
 .segment:hover {
   color: var(--text-1);
 }
+/* On a phone the choices stay on one line; a longer set scrolls sideways. */
+@media (max-width: 40rem) {
+  .segmented { flex-wrap: nowrap; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .segment { flex: none; padding-inline: 0.6rem; white-space: nowrap; }
+}
 .segment[aria-pressed="true"] {
   background: var(--surface);
   color: var(--text-1);
@@ -2403,6 +2419,13 @@ dialog li { font-size: var(--text-sm); line-height: 1.5; }
 :root[data-tight] .composer .composer-upper { grid-area: 1 / 1; padding: 0; }
 :root[data-tight] .composer .bar-right { grid-area: 1 / 2; flex-wrap: nowrap; }
 :root[data-tight] .composer .prompt-input { height: 1.6rem !important; min-height: 0; }
+/* An upright phone with its keyboard up has about half a page. Build's header
+   takes a third of that, so it waits until the keyboard has gone, and a long
+   message scrolls in its box: the button that sends it stays in view. */
+@media (max-width: 40rem) {
+  :root[data-keyboard] .build-header { display: none; }
+  :root[data-keyboard] .composer .prompt-input { max-height: max(3rem, calc(var(--view-h) - 20rem)); overflow-y: auto; }
+}
 @media (max-height: 480px) and (pointer: coarse) {
   :root .composer.working:not(:focus-within) .composer-card {
     display: grid;

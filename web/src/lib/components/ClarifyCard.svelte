@@ -180,7 +180,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<section class="clarify" aria-labelledby={`${uid}-q`} data-testid="clarify-card" use:shownInline={approvalId} {onkeydown}>
+<section class="clarify" aria-labelledby={`${uid}-q`} data-testid="clarify-card" data-decision-waiting use:shownInline={approvalId} {onkeydown}>
   <header>
     <span class="status" class:waiting={sent === null} role="status">{sent === null ? "Waiting for your answer" : "Answered"}</span>
     {#if several && sent === null && !reviewing}<span class="count">{index + 1} of {questions.length}</span>{/if}

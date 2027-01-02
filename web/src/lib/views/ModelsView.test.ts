@@ -1733,7 +1733,7 @@ describe("ModelsView routing, selection, and provider catalogue", () => {
   it("names an identity-linked key's refusal, beside the field that fixes it", async () => {
     // This assertion used to live only in a *live* spec, written for
     // one round's credential. That key authenticated only with the id of the
-    // workspace it acts inside, so `anthropic-key-live` asserted the dialog
+    // workspace it acts inside, so `provider-key-live` asserted the dialog
     // said so; the next round's key worked normally, and the spec spent ninety
     // seconds waiting for a refusal that was never coming. It was encoding a
     // property of one credential as a property of the product.

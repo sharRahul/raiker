@@ -7,7 +7,7 @@ readiness probe with another, so every GPT-5 model read as "cannot execute".
 from __future__ import annotations
 
 from raiker.models.contracts import ModelCapabilities, ModelMessage, ModelRequest
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 from raiker.models.router import PROBE_OUTPUT_TOKENS
 
 

@@ -32,9 +32,9 @@ from raiker.models.exceptions import (
     ProviderStreamError,
     ProviderTimeoutError,
 )
-from raiker.models.providers.anthropic_messages import AsyncAnthropicMessagesProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 from raiker.models.providers.http import retry_after_seconds
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.messages_api import AsyncAnthropicMessagesProvider
 
 Writer = Callable[[asyncio.StreamReader, asyncio.StreamWriter], Awaitable[None]]
 

@@ -10,8 +10,8 @@ import pytest
 
 from raiker.models.contracts import ModelCapabilities, ModelMessage, ModelRequest
 from raiker.models.exceptions import ModelProviderError
-from raiker.models.providers import openai_compatible
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers import chat_completions
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 
 LIMIT = 0.3
 REQUEST = ModelRequest(profile_id="p", provider="local", messages=[ModelMessage(role="user", content="hi")], model="m")
@@ -95,5 +95,5 @@ def test_an_answer_that_stalls_after_it_began_still_times_out(provider: str) -> 
 def test_only_a_model_run_here_gets_the_longer_wait(endpoint: str, model: str, waits: bool) -> None:
     adapter = _provider("openai-compatible", endpoint, model)
     limits = adapter._chat_timeout(ModelRequest(profile_id="p", provider="local", messages=REQUEST.messages, model=model))
-    assert limits.read == (openai_compatible.LOCAL_FIRST_RESPONSE_SECONDS if waits else LIMIT)
+    assert limits.read == (chat_completions.LOCAL_FIRST_RESPONSE_SECONDS if waits else LIMIT)
     assert limits.connect == LIMIT

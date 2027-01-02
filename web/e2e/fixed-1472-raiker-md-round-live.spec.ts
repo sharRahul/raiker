@@ -17,7 +17,7 @@
  * A project's overview counts settle: no *Loading … count…* left.
  *
  * Needs a host with the hosted provider connected (the first case in
- * `fixed-1389-1393-tasks-chatgpt-live.spec.ts`) and running on this machine,
+ * `fixed-1389-1393-tasks-subscription-live.spec.ts`) and running on this machine,
  * because the first case writes the project's folder itself. No key, token or
  * workspace ID is written here.
  */

@@ -20,11 +20,15 @@ export class FollowEnd {
   #height = 0;
   #live = false;
   #until = 0;
+  /** The decision the transcript stopped at, and those already read past. */
+  #held: Element | null = null;
+  #passed = new WeakSet<Element>();
 
   /** The reader, the browser or this class scrolled the transcript. */
   onscroll = (event: Event) => {
     const el = event.currentTarget as HTMLElement;
     const { scrollTop: top, scrollHeight, clientHeight } = el;
+    if (this.#held && Math.abs(top - this.#top) > 1) this.#pass();
     if (scrollHeight - top - clientHeight <= SLACK_PX) this.following = true;
     // A transcript that got shorter moves the reader up by itself.
     else if (top < this.#top - 1 && scrollHeight >= this.#height) this.following = false;
@@ -40,7 +44,10 @@ export class FollowEnd {
   async toEnd(force = false) {
     if (!force && !this.following) return;
     // Opening a conversation draws its chips and sources a moment later.
-    if (force) this.#until = Date.now() + SETTLE_MS;
+    if (force) {
+      this.#until = Date.now() + SETTLE_MS;
+      this.#pass();
+    }
     this.following = true;
     await tick();
     this.#pin();
@@ -50,7 +57,25 @@ export class FollowEnd {
     const el = this.#element;
     // Guarded: jsdom has no scrollTo implementation.
     if (typeof el?.scrollTo !== "function") return;
+    const end = el.scrollHeight - el.clientHeight;
+    const card = [...el.querySelectorAll("[data-decision-waiting]")].find((one) => !this.#passed.has(one));
+    if (card) {
+      const top = Math.floor(card.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop);
+      if (top < end) {
+        // Taller than the window: the end is its Yes, with what it allows out
+        // of sight above. Stop at its first line until the reader moves.
+        this.#held = card;
+        this.#top = top;
+        el.scrollTo({ top });
+        return;
+      }
+    }
     el.scrollTo({ top: el.scrollHeight });
+  }
+
+  #pass() {
+    if (this.#held) this.#passed.add(this.#held);
+    this.#held = null;
   }
 
   /** Whether an answer is being written right now. */

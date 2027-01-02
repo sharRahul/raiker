@@ -595,6 +595,15 @@
   const stageOf = (state: SetupState | null) => (state === null ? null : state.stage);
   const stage = $derived(visibleStage(stageOf(setup), stages));
   const after = (current: typeof stage) => nextStage(stages, current);
+  /* A step opens at its own question. The page keeps its scroll position when
+     the step changes, so on a phone the next one opened part-way down. */
+  let shownStage: typeof stage | null = null;
+  $effect(() => {
+    const previous = shownStage;
+    shownStage = stage;
+    if (previous === null || previous === stage) return;
+    void tick().then(() => document.getElementById("setup-title")?.scrollIntoView?.({ block: "start" }));
+  });
   /** What was chosen at the voice step, for the conversation above it. */
   let voiceAnswer = $state<string | null>(null);
   /** What has been asked and answered, above the current step. */
@@ -1024,7 +1033,7 @@
             <strong>On this computer</strong>
             <span>
               {#if system?.recommended_local_model?.model}
-                {system.recommended_local_model.name} fits here · {system.recommended_local_model.download} download
+                {system.recommended_local_model.name} fits here · {system.recommended_local_model.download} if it is not installed yet
               {:else}
                 Private and free; runs on this device.
               {/if}
@@ -1347,6 +1356,8 @@
   /* An opaque band the full width of the window, so the model list scrolls
      under it rather than through it. It carries the sheet's own ground, glow
      included, fixed to the window so the two line up and no edge shows. */
+  /* Clear of the bar above, which stays in view. */
+  #setup-title { scroll-margin-top: 9rem; }
   .setup-top { max-width: none; position: sticky; top: 0; z-index: 1; display: grid; gap: var(--space-4); padding: var(--space-3) 0 var(--space-4); border-bottom: 1px solid transparent; }
   .setup-top::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--setup-ground, var(--bg)); background-attachment: fixed; }
   /* The desktop window keeps a strip above this bar clear for its own buttons;
@@ -1369,6 +1380,8 @@
   .card p { margin: 0; color: var(--text-2); line-height: 1.55; }
   .card .card-foot { color: var(--text-3); font-size: var(--text-sm); }
   .think-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+  /* Three columns of a few words each on a phone read as three ribbons. */
+  @media (max-width: 40rem) { .think-choices { grid-template-columns: minmax(0, 1fr); } }
   .think { position: relative; display: grid; justify-items: start; align-content: start; gap: .3rem; padding: var(--space-4); border: 1px solid var(--neutral-border); border-radius: var(--r-lg); background: var(--surface); color: var(--text-2); text-align: left; font: inherit; cursor: pointer; }
   .think:hover:not(:disabled) { border-color: var(--accent-border); background: var(--accent-soft); }
   .first-task textarea { width: 100%; min-height: 3.5rem; resize: vertical; border: 0; background: transparent; color: var(--text-1); font: inherit; line-height: 1.5; }

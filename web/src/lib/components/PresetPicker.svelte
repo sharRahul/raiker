@@ -56,6 +56,8 @@
   }
 </script>
 
+<!-- With nothing saved and nothing to save, the only choice would be None. -->
+{#if presets.length > 0 || chosen || naming || notice || problem || (modelProfile && model)}
 <div class="preset">
   <label>Preset
     <select bind:value={chosen} onchange={() => void choose()}>
@@ -74,6 +76,7 @@
   {#if notice}<span class="note" role="status">{notice}</span>{/if}
   {#if problem}<span class="problem" role="alert">{problem}</span>{/if}
 </div>
+{/if}
 
 <style>
   .preset{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap;font-size:var(--text-sm)}

@@ -17,7 +17,7 @@
  * The Stop dialog names what it would stop, or says nothing runs.
  *
  * Needs a host with the hosted provider connected (the first case in
- * `fixed-1389-1393-tasks-chatgpt-live.spec.ts`), so a real Build turn answers.
+ * `fixed-1389-1393-tasks-subscription-live.spec.ts`), so a real Build turn answers.
  */
 import { expect, test } from "@playwright/test";
 import { capture } from "./capture";

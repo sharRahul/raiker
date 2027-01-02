@@ -10,7 +10,9 @@ from uuid import uuid4
 MODEL_ROLES = {"system", "user", "assistant", "tool"}
 #: Raiker's own: the runtime closed a reply that had begun repeating itself.
 REPEATED_ITSELF = "repeated"
-FINISH_REASONS = {"stop", "tool_calls", "length", "error", REPEATED_ITSELF}
+# The model wrote a tool call its own server could not read, so nothing was asked for.
+UNREADABLE_CALL = "unreadable_call"
+FINISH_REASONS = {"stop", "tool_calls", "length", "error", REPEATED_ITSELF, UNREADABLE_CALL}
 # `reasoning_delta` is the model's own extended thinking, and
 # it is deliberately a *separate* event type carrying a *separate* field. The
 # runtime's stream loop keys on `text_delta` being non-empty, so reusing that

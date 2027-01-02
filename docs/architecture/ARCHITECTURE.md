@@ -190,9 +190,8 @@ differs per machine is the **command boundary** and how it is set up.
 [ADR-0006](../adr/ADR-0006-one-supported-path-per-machine.md) fixes one default
 per platform — Bubblewrap and seccomp on Linux, the native restricted-account
 sandbox on Windows (dedicated `RaikerSandbox` users, a Job Object and firewall
-rules; no WSL2), and the `_raikersandbox` account under Seatbelt on macOS — each
-set up from **Raiker Setup** and
-admitted only when the probe measures every mandatory observation enforced
+rules; no WSL2, set up from **Raiker Setup**), and Seatbelt on macOS with no
+setup — each admitted only when the probe measures every mandatory observation enforced
 ([native sandbox migration](NATIVE_SANDBOX_MIGRATION.md)). Above the boundary,
 the owner chooses one of three **postures** (Ask first, Work in the sandbox,
 Read-only), each a fixed bundle of the decision modes the

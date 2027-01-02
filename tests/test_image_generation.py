@@ -470,8 +470,9 @@ def test_local_image_uses_the_image_gate_and_never_the_hosted_provider(
     _enable(ws, connect=False)
     calls: list[str] = []
 
-    def draw(workspace: Path, prompt: str, *, max_bytes: int) -> bytes:
+    def draw(workspace: Path, prompt: str, *, max_bytes: int, owner_principal_id: str) -> bytes:
         assert workspace == ws
+        assert owner_principal_id == "principal_owner"
         assert len(PNG) <= max_bytes
         calls.append(prompt)
         return PNG

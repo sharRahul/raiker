@@ -20,6 +20,8 @@
   let busy = $state(false);
   let notice = $state<{ kind: "ok" | "error"; text: string } | null>(null);
   // The Apply just made, which the owner can undo while its files are unchanged.
+  /** The workspace itself is sent as `.`, which is not a name to read. */
+  const folderName = (source: string) => (source === "." ? "your workspace" : source);
   let lastApply = $state<{ promotionId: string; source: string } | null>(null);
   // The file whose diff is open, keyed by copy and path, and what it read.
   let open = $state<string | null>(null);
@@ -150,7 +152,7 @@
 
   async function apply(item: TaskWorkspaceView) {
     const replaced = chosen(item);
-    const title = `Apply ${count(item)} change${count(item) === 1 ? "" : "s"} to ${item.source}?`;
+    const title = `Apply ${count(item)} change${count(item) === 1 ? "" : "s"} to ${folderName(item.source)}?`;
     const ok = await askConfirm(
       replaced.length > 0
         ? {
@@ -172,11 +174,11 @@
         review_revision: item.review_revision,
         overwrite: replaced,
       });
-      notice = { kind: "ok", text: `Applied to ${item.source}.` };
+      notice = { kind: "ok", text: `Applied to ${folderName(item.source)}.` };
       // Gone at once: an applied copy must never offer Apply again, even for
       // the moment before the list is reread.
       workspaces = workspaces.filter((entry) => entry.workspace_id !== item.workspace_id);
-      lastApply = applied.promotion_id ? { promotionId: applied.promotion_id, source: item.source } : null;
+      lastApply = applied.promotion_id ? { promotionId: applied.promotion_id, source: folderName(item.source) } : null;
     } catch (e) {
       const reason = e instanceof ApiError ? (e.reasonCode ?? "") : "";
       notice = { kind: "error", text: REFUSALS[reason] ?? "The changes could not be applied. Your project is unchanged." };

@@ -93,9 +93,18 @@
    * has always been; **Documents** is the structured canvas beside it. The
    * link `#/design?view=documents` opens on the second.
    */
-  let mode = $state<"images" | "documents">(
-    window.location.hash.includes("view=documents") ? "documents" : "images",
-  );
+  const layerInLink = () => (window.location.hash.includes("view=documents") ? "documents" : "images");
+  let mode = $state<"images" | "documents">(layerInLink());
+  // The same link followed while Design is already open.
+  onMount(() => {
+    const follow = () => {
+      if (!/^#\/design(\?|$)/.test(window.location.hash) || mode === layerInLink()) return;
+      mode = layerInLink();
+      if (mode === "images") void load();
+    };
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  });
 
   let view = $state<ImageGenerationsView | null>(null);
   let modelsError = $state<string | null>(null);
@@ -682,6 +691,7 @@
     image_response_not_base64: "The provider's image could not be decoded.",
     local_image_runtime_missing: "Install the local image engine and all three model files on the host.",
     local_image_runtime_failed: "The local image engine stopped before returning an image.",
+    local_image_stopped: "You stopped this image before it finished.",
     local_image_runtime_timed_out: "The local image engine did not finish in time.",
     not_authorized_human: "Only you can generate an image.",
   };
@@ -704,6 +714,12 @@
     await tick();
     // With no images yet the page is a start screen: it opens at its heading.
     if (threadEl && turns.length > 0) threadEl.scrollTop = threadEl.scrollHeight;
+  }
+
+  /** What was just asked for is the last thing in the thread, so show it being made. */
+  async function toPlaceholder() {
+    await tick();
+    if (threadEl) threadEl.scrollTop = threadEl.scrollHeight;
   }
 
   async function load() {
@@ -765,6 +781,7 @@
     madeIn = null;
     const startedAt = performance.now();
     dropKeyboard();
+    void toPlaceholder();
     failure = null;
     // What this request made, so it can be put on the canvas
     // rather than at the top of a list. Declared out here because the reload
@@ -792,8 +809,10 @@
       madeIn = Math.round(performance.now() - startedAt);
     } catch (error) {
       if (sentDraft.text === "") sentDraft.text = sentText;
-      failure =
-        recoveryFailure("Image generation was not confirmed", "Your prompt is kept here; an image may already exist.", "Check image history before generating again.", error) + (error instanceof ApiError ? " " + readable(error.reasonCode ?? null) : "");
+      // An owner's own stop has one outcome, so it is not reported as a doubt.
+      failure = error instanceof ApiError && error.reasonCode === "local_image_stopped"
+        ? "You stopped this image before it finished. Your prompt is kept here."
+        : recoveryFailure("Image generation was not confirmed", "Your prompt is kept here; an image may already exist.", "Check image history before generating again.", error) + (error instanceof ApiError ? " " + readable(error.reasonCode ?? null) : "");
     } finally {
       busy = false;
       // Reloaded either way: a refusal is recorded, so the thread is where the
@@ -979,11 +998,11 @@
     </div>
   {:else}
   <div class="thread" id="panel-images" role="tabpanel" aria-labelledby="tab-images" bind:this={threadEl}>
-    <!-- Image generation is a Preview until a real image
+    <!-- Image generation is a Preview until a hosted image
          provider round trip is recorded. Said once, at the top. -->
     <p class="preview-note" data-testid="image-preview-note">
       <span class="badge tone-warn">Preview</span>
-      Image generation has not been verified end to end with a real image provider in this beta.
+      Images made on this computer are tested end to end. Hosted image providers are not yet, in this beta.
     </p>
     {#if modelsError || loadError}
       <div class="notice notice-danger" role="alert">{modelsError ?? loadError}

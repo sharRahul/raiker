@@ -42,6 +42,9 @@ class ApprovalView(View):
     # What the action reaches (a path, a host, a repository or a
     # recipient), read off its redacted arguments; empty when it names none.
     target: str = ""
+    # A command that keeps running after the answer, which the command's own
+    # words do not say.
+    background: bool = False
     # The conversation that raised it, by its title, so a
     # queue row and a History entry name the task they belong to.
     source_title: str = ""

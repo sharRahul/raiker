@@ -194,9 +194,9 @@ class TestAStreamFailureKeepsItsOwnReason:
     def test_both_streaming_adapters_use_the_same_rule(self) -> None:
         import inspect
 
-        from raiker.models.providers import anthropic_messages, openai_compatible
+        from raiker.models.providers import chat_completions, messages_api
 
-        for module in (anthropic_messages, openai_compatible):
+        for module in (messages_api, chat_completions):
             source = inspect.getsource(module)
             assert "stream_failure(exc)" in source, module.__name__
             # The old blanket wrapper is what lost the reason; it must not

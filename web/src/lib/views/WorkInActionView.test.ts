@@ -86,6 +86,23 @@ describe("WorkInActionView", () => {
 
   // A percentage the runtime did not record is not zero. Drawing it at zero
   // would read as "started and got nowhere".
+  it("shows a task's result as plain text, without its formatting marks", async () => {
+    stubFetch({
+      "GET /api/brain": {
+        generated_at: "2026-09-18T00:00:00Z",
+        illustrative_motion_notice: "",
+        nodes: [
+          { node_id: "task:t", node_type: "task", label: "Plan a day", status: "completed", detail: "Ideas:\n\n1. **Read a book**", progress_percent: null, is_real: true },
+        ],
+        edges: [],
+      },
+    });
+    render(WorkInActionView);
+    const table = await screen.findByRole("table", { name: "Live work" });
+    expect(table).toHaveTextContent(/Read a book/);
+    expect(table).not.toHaveTextContent(/\*\*/);
+  });
+
   it("says a missing progress figure is not recorded rather than drawing it at zero", async () => {
     stubFetch({
       "GET /api/brain": {

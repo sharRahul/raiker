@@ -113,6 +113,14 @@ def _action_target(arguments_json: object) -> str:
     return ""
 
 
+def _runs_in_background(arguments_json: object) -> bool:
+    try:
+        arguments = json.loads(str(arguments_json or "{}"))
+    except (ValueError, TypeError):
+        return False
+    return isinstance(arguments, dict) and bool(arguments.get("background"))
+
+
 def _gate_label(capability: str) -> str:
     return _GATE_LABELS.get(capability, capability.replace("_", " ").capitalize())
 
@@ -288,6 +296,7 @@ class ApprovalService:
             queue_position=queue_position,
             queue_total=queue_total,
             target=_action_target(row.get("arguments_json")),
+            background=_runs_in_background(row.get("arguments_json")),
         )
 
     def _approval_detail(

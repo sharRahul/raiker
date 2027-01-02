@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ChatgptSignIn from "./ChatgptSignIn.svelte";
+import SubscriptionSignIn from "./SubscriptionSignIn.svelte";
 import { stubFetch } from "../test-helpers";
 
 afterEach(() => {
@@ -8,7 +8,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("ChatgptSignIn (FIXED-1390)", () => {
+describe("SubscriptionSignIn (FIXED-1390)", () => {
   it("opens the sign-in page in the owner's browser and adopts the account once signed in", async () => {
     const opened: string[] = [];
     vi.stubGlobal("open", (url: string) => {
@@ -32,7 +32,7 @@ describe("ChatgptSignIn (FIXED-1390)", () => {
       },
     });
     const onconnected = vi.fn();
-    render(ChatgptSignIn, { onconnected });
+    render(SubscriptionSignIn, { onconnected });
     await fireEvent.click(screen.getByRole("button", { name: "Sign in with ChatGPT" }));
     expect(await screen.findByText(/Finish signing in to ChatGPT/)).toBeInTheDocument();
     expect(opened).toEqual(["https://auth.openai.com/oauth/authorize?state=x"]);
@@ -61,7 +61,7 @@ describe("ChatgptSignIn (FIXED-1390)", () => {
       "GET /api/models/chatgpt-codex/status": { connection_status: "not_connected", plan_type: null },
       "DELETE /api/models/chatgpt-codex/login": { ok: true },
     });
-    render(ChatgptSignIn);
+    render(SubscriptionSignIn);
     await fireEvent.click(screen.getByRole("button", { name: "Sign in with a code" }));
     expect(await screen.findByLabelText("One-time code")).toHaveTextContent("WXYZ-9876");
     expect(screen.getByRole("link", { name: "Open the sign-in page" })).toHaveAttribute(
@@ -90,7 +90,7 @@ describe("ChatgptSignIn (FIXED-1390)", () => {
         detail: { reason_code: "codex_app_server_not_installed" },
       },
     });
-    render(ChatgptSignIn);
+    render(SubscriptionSignIn);
     await fireEvent.click(screen.getByRole("button", { name: "Sign in with ChatGPT" }));
     expect(await screen.findByText("Codex is not installed on this device.")).toBeInTheDocument();
     expect(screen.getByText("npm install -g @openai/codex")).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe("ChatgptSignIn (FIXED-1390)", () => {
         login_error: "access_denied",
       },
     });
-    render(ChatgptSignIn);
+    render(SubscriptionSignIn);
     await fireEvent.click(screen.getByRole("button", { name: "Sign in with ChatGPT" }));
     expect(await screen.findByRole("alert", {}, { timeout: 4000 })).toHaveTextContent(
       "ChatGPT sign-in did not finish (access_denied)",

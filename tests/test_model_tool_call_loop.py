@@ -300,7 +300,7 @@ def test_tool_round_trip_carries_assistant_tool_call_message(tmp_path: Path) -> 
 
 
 def test_assistant_tool_calls_serialize_for_both_protocols() -> None:
-    from raiker.models.providers.anthropic_messages import _to_anthropic_messages
+    from raiker.models.providers.messages_api import _to_anthropic_messages
 
     assistant = ModelMessage(role="assistant", content="Listing…", tool_calls=(_list_dir_call(),))
     tool = ModelMessage(role="tool", content="{}", tool_call_id="call_ls", name="list_directory")

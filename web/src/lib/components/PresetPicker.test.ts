@@ -19,6 +19,13 @@ describe("PresetPicker", () => {
     expect(await screen.findByText("Next turns use Reporting (version 2).")).toBeInTheDocument();
   });
 
+  it("takes no room when there is nothing to choose or save", async () => {
+    const read = vi.spyOn(api, "presets").mockResolvedValue({ presets: [] });
+    render(PresetPicker, { props: { projectId: "proj_a", sessionId: null } });
+    await vi.waitFor(() => expect(read).toHaveBeenCalled());
+    await vi.waitFor(() => expect(screen.queryByLabelText("Preset")).toBeNull());
+  });
+
   it("waits for a conversation before switching", async () => {
     vi.spyOn(api, "presets").mockResolvedValue({ presets: [preset] });
     const set = vi.spyOn(api, "setSessionPreset");

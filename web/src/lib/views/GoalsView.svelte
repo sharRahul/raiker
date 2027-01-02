@@ -559,7 +559,7 @@
     font-size: var(--text-sm);
   }
   .goals { display: grid; gap: var(--space-4); }
-  .profile-line { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }
+  .profile-line { margin: 0; }
   .goal-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
   .goal-form label { display: grid; gap: 0.25rem; }
   .model-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }

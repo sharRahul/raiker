@@ -150,6 +150,27 @@
       <p>Install the <code class="mono">bubblewrap</code> package with your distribution's package manager, then reload this page.</p>
     {/if}
   </section>
+{:else if view?.macos_runner_path}
+  <section class="settings-card" aria-label="Command sandbox">
+    <div class="card-heading"><h3>Command sandbox</h3></div>
+    {#if view.enforced}
+      <p class="notice notice-ok">Commands run in the sandbox built into macOS. No setup is needed.</p>
+    {:else}
+      <p class="notice notice-error">
+        The macOS sandbox did not pass its checks, so commands are refused. Reading and editing still work. Open Details
+        above and choose Re-measure boundary to check again.
+      </p>
+    {/if}
+    <details>
+      <summary>Stronger process control (optional)</summary>
+      <p>
+        Raiker ends what a command leaves running, but macOS cannot guarantee it for a process that detaches itself. Hidden
+        accounts can. Run this once in Terminal on the Mac that runs Raiker, then choose Re-measure boundary:
+      </p>
+      <pre class="mono"><code>{`sudo "${view.macos_runner_path}" --setup-account`}</code></pre>
+      <p>It asks for an administrator password, adds four hidden accounts that only run sandboxed commands, and a rule that lets you start them.</p>
+    </details>
+  </section>
 {:else if view && !view.applies && view.native_ready === true}
   <section class="settings-card" aria-label="Command sandbox">
     <div class="card-heading"><h3>Command sandbox</h3></div>
@@ -258,6 +279,7 @@
 {/if}
 
 <style>
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
   .option { display: flex; align-items: center; gap: var(--space-2); }
   .setup { display: grid; gap: var(--space-2); }

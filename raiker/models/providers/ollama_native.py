@@ -266,6 +266,18 @@ def finish_reason(data: Mapping[str, Any], *, has_tools: bool) -> str:
     return "length" if data.get("done_reason") == "length" else "stop"
 
 
+def call_was_unreadable(data: Mapping[str, Any]) -> bool:
+    """Whether the error is the model's own badly written tool call.
+
+    The server is fine and so is the connection; asking again usually works.
+    """
+    error = data.get("error")
+    if not isinstance(error, str):
+        return False
+    text = error.lower()
+    return "xml syntax error" in text or "error parsing tool call" in text
+
+
 def raise_error(data: Mapping[str, Any], *, streaming: bool) -> None:
     """Ollama reports a failure in the body as ``{"error": "..."}``."""
     error = data.get("error")

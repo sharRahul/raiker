@@ -563,7 +563,9 @@
             Raiker could not read its own readiness, so this is not an all-clear.
           {/if}
         </p>
-        {@render item("Health check", healthLine, "#/observe?tab=diagnostics", "Open diagnostics")}
+        {#if health.kind !== "loading"}
+          {@render item("Health check", healthLine, "#/observe?tab=diagnostics", "Open diagnostics")}
+        {/if}
       {:else}
         {#if approvals.length > 0}
           {@const first = approvals[0]}
@@ -585,7 +587,10 @@
             <a class="view-all" href="#/approvals">View all {approvals.length} decisions</a>
           {/if}
         {/if}
-        {#if !healthIsCurrent}
+        {#if health.kind === "loading"}
+        <!-- A first read still on its way asks nothing of the owner. -->
+        <p class="all-clear">Still checking Raiker itself.</p>
+        {:else if !healthIsCurrent}
         <!-- An unread readiness check is its own row, and it
              carries when it was last true. It is not a count, because there is
              no number to give: nobody looked. -->
@@ -814,6 +819,7 @@
   .intro h2 { margin: 0.15rem 0; }
   .lead { color: var(--text-2); max-width: 62ch; margin: 0; }
   .all-clear { color: var(--text-3); font-size: var(--text-sm); margin: 0; }
+  .all-clear:not(:last-child) { margin-bottom: var(--space-3); }
   /* Below the start row now: freshness and a guide link are true and are not
      what anybody opened Home for. */
   .refresh-state { display: flex; align-items: center; gap: var(--space-1); color: var(--text-3); font-size: var(--text-sm); }

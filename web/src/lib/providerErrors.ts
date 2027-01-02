@@ -43,13 +43,13 @@ const GUIDANCE: Record<string, Omit<ProviderErrorGuidance, "code">> = {
   hosted_provider_requires_explicit_policy: {
     message: "Hosted model access is not enabled for your account.",
     fix: "Open Permissions and turn on “Hosted models”.",
-    href: "#/capabilities",
+    href: "#/capabilities?item=hosted_model_runtime",
     linkLabel: "Open Permissions",
   },
   private_network_provider_requires_explicit_policy: {
     message: "Private-network model access is not enabled for your account.",
     fix: "Open Permissions and turn on “Home-lab models”.",
-    href: "#/capabilities",
+    href: "#/capabilities?item=private_network_model_runtime",
     linkLabel: "Open Permissions",
   },
   // The credential is valid and there is nothing to rotate. Its

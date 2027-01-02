@@ -39,7 +39,7 @@ from raiker.models.contracts import (
     ReasoningOptions,
 )
 from raiker.models.exceptions import ProviderUnsupportedCapabilityError
-from raiker.models.providers.anthropic_messages import (
+from raiker.models.providers.messages_api import (
     AsyncAnthropicMessagesProvider,
     reset_thinking_negotiation,
 )
@@ -385,7 +385,7 @@ def test_the_same_endpoint_spelled_differently_is_still_the_same_endpoint() -> N
 
 
 def test_the_negotiation_cache_cannot_grow_without_bound() -> None:
-    from raiker.models.providers.anthropic_messages import (
+    from raiker.models.providers.messages_api import (
         _NEGOTIATED_THINKING,
         _NEGOTIATED_THINKING_LIMIT,
         record_negotiated_thinking_shape,

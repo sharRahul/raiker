@@ -953,6 +953,11 @@
               }
             ]
           },
+          "background": {
+            "default": false,
+            "title": "Background",
+            "type": "boolean"
+          },
           "capability": {
             "title": "Capability",
             "type": "string"
@@ -7863,6 +7868,17 @@
             "title": "Enforced",
             "type": "boolean"
           },
+          "macos_runner_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Macos Runner Path"
+          },
           "mxc": {
             "anyOf": [
               {
@@ -7929,7 +7945,8 @@
           "wsl_missing",
           "wsl_setup_command",
           "native_ready",
-          "native_install_command"
+          "native_install_command",
+          "macos_runner_path"
         ],
         "title": "CommandSandboxView",
         "type": "object"
@@ -38586,7 +38603,7 @@
         "type": "object"
       },
       "StopAllResult": {
-        "description": "Every task, turn and command the stop switch reached, and what would not stop.",
+        "description": "Every task, turn, command and image the stop switch reached, and what would not stop.",
         "properties": {
           "commands": {
             "items": {
@@ -38601,6 +38618,10 @@
             },
             "title": "Failed",
             "type": "array"
+          },
+          "images": {
+            "title": "Images",
+            "type": "integer"
           },
           "safe_boundary": {
             "title": "Safe Boundary",
@@ -38625,6 +38646,7 @@
           "tasks",
           "turns",
           "commands",
+          "images",
           "failed",
           "safe_boundary"
         ],
@@ -44007,6 +44029,10 @@
             ],
             "title": "Commands"
           },
+          "images": {
+            "title": "Images",
+            "type": "integer"
+          },
           "tasks": {
             "title": "Tasks",
             "type": "integer"
@@ -44027,6 +44053,7 @@
           "tasks",
           "turns",
           "commands",
+          "images",
           "turn_sessions"
         ],
         "title": "WorkInFlight",

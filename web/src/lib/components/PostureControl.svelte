@@ -19,6 +19,7 @@
    * matrix stays on Permissions.
    */
   import { leaveSurface } from "../dialogMotion";
+  import { popoverFit } from "../popoverFit";
   import { onMount } from "svelte";
   import { api } from "../api";
   import { APPROVAL_MODES, type ApprovalMode } from "../approvalMode";
@@ -159,7 +160,7 @@
   </button>
 
   {#if open}
-    <div class="panel popover-enter" out:leaveSurface role="dialog" aria-label="Governance posture">
+    <div class="panel popover-enter" out:leaveSurface use:popoverFit role="dialog" aria-label="Governance posture">
       <div class="field">
         <p class="field-label">Approval policy</p>
         <ApprovalModeControl onchange={(next) => (mode = next)} />

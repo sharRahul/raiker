@@ -466,6 +466,8 @@ const PREFIX_CODES: Record<string, ReasonCopy> = {
   credential_delta_decision_required: { plain: "No decision was chosen for the credential change.", remediation: "Choose Allow or Deny." },
   credential_delta_not_found: { plain: "This credential change was already decided.", remediation: "Nothing more is needed." },
   storage_full: { plain: "The disk Raiker writes to is full, so nothing from that request was saved.", remediation: "Free some disk space, then try again. Everything saved before is intact." },
+  workspace_storage_quota_exceeded: { plain: "This folder is too large for Raiker to make a safe working copy, so nothing was written.", remediation: "A working copy can hold 4 GB. Move large files such as videos or model weights out of the folder, or work in a smaller one." },
+  workspace_file_quota_exceeded: { plain: "This folder has too many files for Raiker to make a safe working copy, so nothing was written.", remediation: "A working copy can hold 200,000 files. Work in a smaller folder." },
   workspace_undo_conflict: { plain: "A file the Apply wrote has changed since, so nothing was undone.", remediation: "Your later edits are kept. Undo those changes yourself if you still want the old version." },
   workspace_promotion_not_undoable: { plain: "That Apply was already undone or rolled back.", remediation: "Nothing more to undo." },
   workspace_promotion_unknown: { plain: "Raiker no longer keeps that Apply's backup.", remediation: "Only the last 20 Applies can be undone." },

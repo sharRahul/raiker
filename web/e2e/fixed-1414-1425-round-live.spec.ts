@@ -20,7 +20,7 @@
  *              Test reports that it spoke.
  *
  * Needs a host with the hosted provider connected (the first case in
- * `fixed-1389-1393-tasks-chatgpt-live.spec.ts`). The voice case needs the
+ * `fixed-1389-1393-tasks-subscription-live.spec.ts`). The voice case needs the
  * Balanced voice profile installed through Settings › Voice.
  */
 import { expect, test } from "@playwright/test";

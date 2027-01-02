@@ -6,8 +6,8 @@ import pytest
 
 from raiker.models.exceptions import ProviderConfigurationError, ProviderPolicyError
 from raiker.models.factory import ModelProviderFactory, ProviderRuntimePolicy
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 from raiker.models.providers.codex_app_server import AsyncCodexAppServerProvider
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
 from raiker.models.registry import ModelProfileRegistry, profile_with_model
 
 

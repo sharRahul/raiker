@@ -43,6 +43,18 @@ from raiker.execution.profiles import (
 from raiker.execution.workspaces import TaskWorkspaceRegistry
 from raiker.storage.sqlite import SQLiteStore
 
+#: The ceiling a background run may occupy. Deliberately a hard cap
+#: rather than "until it finishes": a run with no deadline is a run whose lease
+#: renews forever, and the reclaim path would never fire. Two hours is long
+#: enough for a real build or test suite and short enough that a wedged one is
+#: reaped the same working day.
+BACKGROUND_TIMEOUT_SECONDS = 7200.0
+
+
+def time_limit_note(seconds: float) -> str:
+    """Said wherever a run was stopped by its limit: its exit code alone reads as a crash."""
+    return f"Raiker stopped it at its {seconds:g}-second limit."
+
 
 class CommandServiceError(RuntimeError):
     def __init__(self, reason_code: str) -> None:

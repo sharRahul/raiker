@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CapabilitiesView from "./CapabilitiesView.svelte";
+import { api } from "../api";
 import { makeGate, stubFetch } from "../test-helpers";
 
 // Decision modes arrive inline on each gate (gate.decision_mode) from the single
@@ -188,6 +189,13 @@ describe("CapabilitiesView (QUI-L06)", () => {
     expect(await screen.findByRole("option", { name: /Web fetch/ })).toBeInTheDocument();
     await openCategory(/^Commands/);
     expect(window.location.hash).toBe("#/capabilities?category=commands");
+  });
+
+  it("a link naming only a permission opens it, not the overview", async () => {
+    window.location.hash = "#/capabilities?item=web_fetch";
+    stubFetch({ "GET /api/capability-gates": GATES });
+    render(CapabilitiesView);
+    expect(await screen.findByRole("option", { name: /Web fetch/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("offers the technical grouping from the overflow menu", async () => {
@@ -504,6 +512,19 @@ describe("CapabilitiesView — posture by goal", () => {
     // not claim either answer about it.
     expect(within(goals).queryByText(/edit project files/)).toBeNull();
     expect(within(goals).getAllByRole("button", { name: /Change/ })).toHaveLength(2);
+  });
+
+  it("says the sandbox is being checked before saying it needs setting up", async () => {
+    let answer: (view: unknown) => void = () => {};
+    const read = vi.spyOn(api, "commandSandbox").mockReturnValue(new Promise((resolve) => { answer = resolve as typeof answer; }));
+    stubFetch({ "GET /api/capability-gates": GATES });
+    render(CapabilitiesView);
+    const panel = await screen.findByTestId("postures");
+    expect(within(panel).getByText(/Checking whether the command sandbox is ready/)).toBeInTheDocument();
+    answer({ windows_backend: "account", applies: true, wsl_configured: false, native_ready: null, enforced: false });
+    expect(await within(panel).findByText(/Needs the command sandbox set up/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/Checking whether the command sandbox/)).toBeNull();
+    read.mockRestore();
   });
 
   it("offers the three postures and keeps Work in the sandbox closed until the sandbox is enforced (RU-07)", async () => {

@@ -111,14 +111,16 @@
 <style>
   .connection-banner {
     position: fixed;
-    top: 0.6rem;
-    left: 50%;
-    transform: translateX(-50%);
+    /* Below the top bar, which shares this layer and would cover it. */
+    top: calc(var(--topbar-h) + 0.5rem);
+    inset-inline: 0.75rem;
+    margin-inline: auto;
+    width: fit-content;
     z-index: var(--z-popover);
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    max-width: min(46rem, calc(100vw - 1.5rem));
+    max-width: 46rem;
     padding: 0.5rem 0.75rem;
     border-radius: var(--r-md);
     border: 1px solid var(--border);
@@ -128,7 +130,9 @@
     color: var(--text-1);
   }
   .connection-banner.down { border-color: var(--warn-border, var(--border)); background: var(--warn-soft, var(--surface)); }
-  .text { flex: 1; min-width: 0; }
+  /* Wide enough to read: on a phone the buttons go below it. */
+  .text { flex: 1 1 14rem; min-width: 0; }
   .connection-banner.down { flex-wrap: wrap; }
   .fix { flex-basis: 100%; }
+  @media (max-width: 40rem) { .text { flex-basis: 80%; } }
 </style>

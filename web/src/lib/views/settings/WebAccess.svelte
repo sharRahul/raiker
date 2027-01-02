@@ -401,10 +401,12 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
+    margin-bottom: var(--space-3);
   }
   .card-head h3 {
     margin: 0;
   }
+  .card-head .btn { flex: none; white-space: nowrap; }
   .feeds {
     list-style: none;
     margin: 0;

@@ -203,6 +203,7 @@ class TestATurnsOutcomesMoveTheBreaker:
         "error",
         [
             {"type": "runtime_execution_failed", "reason": "execution_failed:exit_code:1"},
+            {"type": "runtime_execution_failed", "reason": "execution_failed:command_timed_out"},
             {"type": "runtime_execution_failed",
              "reason": "execution_failed:native_sandbox_executable_unreachable"},
             {"type": "runtime_execution_failed", "reason": "execution_failed:edit_failed:old_text_not_found"},

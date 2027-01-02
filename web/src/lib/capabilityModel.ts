@@ -316,6 +316,10 @@ const SIDE_EFFECT_COPY: Record<string, { label: string; tone: string }> = {
 export function sideEffectChip(
   gate: CapabilityGate,
 ): { label: string; tone: string } | null {
+  // An image model can run on this computer, so its prompt only may leave.
+  if (gate.capability === "image_generation" && gate.side_effect === "external") {
+    return { label: "May leave this machine", tone: "warn" };
+  }
   return SIDE_EFFECT_COPY[gate.side_effect ?? ""] ?? null;
 }
 
@@ -548,7 +552,7 @@ type TaskGroup = (typeof CAPABILITY_TASK_GROUP_ORDER)[number];
 export const CAPABILITY_FAMILY_SUMMARY: Record<TaskGroup, string> = {
   Files: "Read, change and restore files in your projects.",
   Commands: "Run programs, tests and scheduled routines in the command sandbox.",
-  Web: "Read web pages and send prompts to online image services.",
+  Web: "Read web pages and make images.",
   "Messages and calendar": "Read and send mail, chat messages and calendar events.",
   Memory: "Remember, recall and forget what you tell Raiker.",
   "Git and GitHub": "Commit, fetch and push, and use your GitHub account.",
@@ -742,7 +746,7 @@ export function runtimeBlock(gate: CapabilityGate | undefined, label: string): R
       kind: "below_runtime",
       reason: `${label} is only partly turned on, so it cannot run here yet.`,
       action: "",
-      href: "#/capabilities",
+      href: `#/capabilities?item=${gate.capability}`,
       linkLabel: "Finish turning it on in Permissions",
     };
   }
@@ -750,7 +754,7 @@ export function runtimeBlock(gate: CapabilityGate | undefined, label: string): R
     kind: "gate_off",
     reason: `${label} is turned off.`,
     action: "",
-    href: "#/capabilities",
+    href: `#/capabilities?item=${gate.capability}`,
     linkLabel: "Turn it on in Permissions",
   };
 }
@@ -1053,7 +1057,7 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
   image_generation: {
     label: "Image generation",
     description:
-      "Generate images from a prompt with a hosted image model you have connected. The prompt leaves the machine; the image is stored in this workspace.",
+      "Make images from a prompt with the image model you chose. With a model on this computer nothing leaves it; with a hosted one the prompt is sent to that provider. The image is stored in this workspace.",
   },
   checkpoint_restore_execution: {
     label: "Checkpoint restore",

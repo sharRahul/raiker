@@ -20,7 +20,7 @@
  *             at 1280×800 with the categories in columns.
  *
  * Needs a host with the hosted provider connected (the first case in
- * `fixed-1389-1393-tasks-chatgpt-live.spec.ts`). No key, token or workspace ID
+ * `fixed-1389-1393-tasks-subscription-live.spec.ts`). No key, token or workspace ID
  * is written here; the owner password is the harness's own test owner.
  */
 import { expect, test, type Page } from "@playwright/test";

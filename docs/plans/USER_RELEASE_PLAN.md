@@ -150,7 +150,7 @@ incomplete*). What exists:
   Job Object limits and ConPTY terminals, measured on Windows 11. Known gaps:
   per-task profile reset, LSA logon-right denials, explicit ACEs under denied
   roots, and AppContainer's `ALL APPLICATION PACKAGES` exposure on `.git`.
-- macOS uses a Seatbelt profile plus a sandbox-account pool. Hosted runner
+- macOS uses a Seatbelt profile, with an optional sandbox-account pool. Hosted runner
   checks have passed (SB-2). Qualify any offered macOS target on GitHub Actions.
   `RLIMIT_AS` is not enforced by XNU, so the footprint supervisor replaces it.
 - Plugins, hooks and MCP servers Raiker generates run in the native sandbox and
@@ -540,7 +540,7 @@ a fresh install.
 
 | Spec | Area | Result |
 |---|---|---|
-| `model-connection-anthropic-live` LC-01, LC-02 | 3 (connect, readiness, real turn) | ✅ 2/2 |
+| `model-connection-key-live` LC-01, LC-02 | 3 (connect, readiness, real turn) | ✅ 2/2 |
 | `quiet-ui-home-chat-live` | 4, 7 | ✅ 9/9 |
 | `goals-execution-profiles-live` | 4 (multi-step goals) | ✅ 7/7 |
 | `mem-brief-recall-mode-live` | 6 | ✅ 6/6 |
@@ -554,7 +554,7 @@ Spec drift found and fixed in the same PR:
 - the Permissions page's category rail replaced the search field;
 - the proposal state reads *Accepted*, capitalised.
 
-None was a product failure. Still open: the older `model-connection-anthropic-live`
+None was a product failure. Still open: the older `model-connection-key-live`
 LC-03/LC-04 and about twenty pre-Quiet-UI live specs drive the retired
 Permissions search field. They need rewriting against the category rail
 (TO_BE_FIXED, *Live specs that predate the Permissions redesign*).

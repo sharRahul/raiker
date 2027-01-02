@@ -14,7 +14,7 @@
   import Icon from "../components/Icon.svelte";
   import PageState from "../components/PageState.svelte";
   import ProviderLogo from "../components/ProviderLogo.svelte";
-  import ChatgptSignIn from "../components/ChatgptSignIn.svelte";
+  import SubscriptionSignIn from "../components/SubscriptionSignIn.svelte";
   import RowOverflow from "../components/RowOverflow.svelte";
   import AddDialog from "../components/AddDialog.svelte";
   import GuideLink from "../components/GuideLink.svelte";
@@ -1603,7 +1603,7 @@
                 >Sign out</button
               >
               {#if codexSwitching}
-                <ChatgptSignIn
+                <SubscriptionSignIn
                   label="Sign in to another account"
                   onconnected={(plan) => void codexConnected(plan)}
                 />
@@ -1611,7 +1611,7 @@
             {:else if isCodexSubscription(p)}
               <!-- The same sign-in control Add model
                    uses: install, browser, device code, adoption. -->
-              <ChatgptSignIn onconnected={(plan) => void codexConnected(plan)} />
+              <SubscriptionSignIn onconnected={(plan) => void codexConnected(plan)} />
             {:else if !p.connection_configured}
               <button
                 type="button"

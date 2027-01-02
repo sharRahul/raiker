@@ -148,5 +148,13 @@
   .on { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--text-2); }
   .on :global(svg) { color: var(--text-3); }
   .off { color: var(--text-3); }
+  /* A phone has no room for five columns: what it is, then its state, then the
+     one action, each on a line of its own. */
+  @media (max-width: 40rem) {
+    .sources li { grid-template-columns: auto auto minmax(0, 1fr); gap: 0.3rem var(--space-3); }
+    .what { grid-column: 1 / -1; }
+    .added { justify-self: end; }
+    .sources .btn { grid-column: 1 / -1; justify-self: start; margin-left: calc(var(--control-x) * -0.72); }
+  }
   .error-line { color: var(--danger); font-size: var(--text-sm); margin: 0 0 var(--space-2); }
 </style>

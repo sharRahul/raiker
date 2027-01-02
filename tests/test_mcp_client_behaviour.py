@@ -149,7 +149,7 @@ def test_a_changed_tool_list_is_read_again_and_a_new_tool_is_held(
     assert "added" not in approved_tool_names(after)
 
 
-def test_timeouts_follow_claude_code_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_timeouts_follow_the_owner_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("MCP_TIMEOUT", raising=False)
     monkeypatch.delenv("MCP_TOOL_TIMEOUT", raising=False)
     assert configured_timeout("mcp_call_tool") is None

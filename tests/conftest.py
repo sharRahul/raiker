@@ -15,7 +15,7 @@ from raiker.auth import passwords
 from raiker.cli.principal_resolver import OWNER_BOOTSTRAP_ROLES, _ensure_bootstrap_roles
 from raiker.contracts.ids import new_id, utc_now
 from raiker.models.exceptions import ProviderConnectionError
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 from raiker.models.readiness import (
     ModelReadiness,
     ModelReadinessService,

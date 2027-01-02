@@ -140,3 +140,218 @@ fn seatbelt_allows_workspace_reads_but_denies_outside_reads_and_writes() {
         "outside private data"
     );
 }
+
+/// A copy with a runner in it and a policy beside them, removed afterwards.
+struct Sandbox {
+    fixture: Fixture,
+    runner: PathBuf,
+}
+
+impl Sandbox {
+    fn new(label: &str) -> Sandbox {
+        let name = format!("raiker-{label}-{}", std::process::id());
+        let temp = std::fs::canonicalize(std::env::temp_dir()).unwrap();
+        let root = temp.join(&name);
+        std::fs::create_dir(&root).unwrap();
+        let runner = root.join("runner");
+        std::fs::copy(env!("CARGO_BIN_EXE_raiker-command-runner"), &runner).unwrap();
+        Sandbox {
+            fixture: Fixture {
+                root,
+                outside: temp.join(format!("{name}-outside")),
+            },
+            runner,
+        }
+    }
+
+    fn command(&self, settings: serde_json::Value, argv: &[&str]) -> Command {
+        let mut policy = serde_json::json!({
+            "workspace_root": self.fixture.root, "cwd": self.fixture.root,
+            "profile_name": "raiker.seatbelt.test", "deadline_seconds": 30,
+        });
+        for (name, value) in settings.as_object().unwrap() {
+            policy[name] = value.clone();
+        }
+        let file = self.fixture.root.join("policy.json");
+        std::fs::write(&file, policy.to_string()).unwrap();
+        let mut command = Command::new(&self.runner);
+        command.arg("--policy").arg(file).arg("--").args(argv);
+        command
+    }
+
+    /// The pid a command wrote to *name*, once it is there.
+    fn pid(&self, name: &str) -> i32 {
+        let path = self.fixture.root.join(name);
+        for _ in 0..500 {
+            if let Some(pid) = std::fs::read_to_string(&path)
+                .ok()
+                .and_then(|text| text.trim().parse().ok())
+            {
+                return pid;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        panic!("{name} was never written");
+    }
+}
+
+fn gone(pid: i32) -> bool {
+    (0..300).any(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        let signalled = unsafe { libc::kill(pid, 0) };
+        signalled != 0
+    })
+}
+
+/// Starts a process in a session of its own, which no group kill reaches.
+const DETACH: &str = "/usr/bin/perl -MPOSIX -e 'if (!fork) { POSIX::setsid(); \
+    open F, q(>), q(detached); print F $$; close F; sleep 120 } sleep 1'";
+
+#[test]
+fn a_detached_process_ends_with_its_run() {
+    let sandbox = Sandbox::new("detached");
+    let output = sandbox
+        .command(serde_json::json!({}), &["/bin/sh", "-c", DETACH])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(gone(sandbox.pid("detached")));
+}
+
+#[test]
+fn a_detached_process_ends_when_the_runner_is_killed() {
+    let sandbox = Sandbox::new("killed");
+    let script = format!("{DETACH}; sleep 60");
+    let mut runner = sandbox
+        .command(serde_json::json!({}), &["/bin/sh", "-c", &script])
+        .spawn()
+        .unwrap();
+    let detached = sandbox.pid("detached");
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    runner.kill().unwrap();
+    runner.wait().unwrap();
+    assert!(gone(detached));
+}
+
+#[test]
+fn a_small_process_limit_still_lets_a_command_start_others() {
+    let sandbox = Sandbox::new("processes");
+    let output = sandbox
+        .command(
+            serde_json::json!({"max_processes": 16}),
+            &["/bin/sh", "-c", "echo one | /bin/cat | /bin/cat"],
+        )
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "one\n",
+        "{output:?}"
+    );
+}
+
+#[test]
+fn a_run_over_its_memory_limit_is_stopped_by_name() {
+    let sandbox = Sandbox::new("memory");
+    let output = sandbox
+        .command(
+            serde_json::json!({"max_memory_bytes": 128 * 1024 * 1024}),
+            &[
+                "/usr/bin/perl",
+                "-e",
+                "my $x = 'a' x (400*1024*1024); sleep 20; print 'survived'",
+            ],
+        )
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("survived"));
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("native_sandbox_memory_limit_exceeded"),
+        "{output:?}"
+    );
+}
+
+#[test]
+fn a_run_has_a_temp_folder_of_its_own_and_no_network() {
+    let sandbox = Sandbox::new("temp");
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port().to_string();
+    let dial = ["/usr/bin/nc", "-z", "-w", "2", "127.0.0.1", port.as_str()];
+    assert!(
+        Command::new(dial[0])
+            .args(&dial[1..])
+            .status()
+            .unwrap()
+            .success()
+    );
+    let refused = sandbox
+        .command(serde_json::json!({}), &dial)
+        .output()
+        .unwrap();
+    assert!(!refused.status.success(), "sandbox reached a local service");
+    let output = sandbox
+        .command(
+            serde_json::json!({}),
+            &[
+                "/bin/sh",
+                "-c",
+                "echo kept > \"$TMPDIR/note\" && /bin/cat \"$TMPDIR/note\"",
+            ],
+        )
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "kept\n",
+        "{output:?}"
+    );
+}
+
+#[test]
+fn an_interactive_run_uses_the_terminal_it_was_handed() {
+    use std::io::{Read, Write};
+    use std::os::fd::{FromRawFd, OwnedFd};
+    let sandbox = Sandbox::new("terminal");
+    let (mut master, mut replica) = (-1, -1);
+    assert_eq!(
+        unsafe {
+            libc::openpty(
+                &mut master,
+                &mut replica,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            )
+        },
+        0
+    );
+    unsafe { libc::fcntl(master, libc::F_SETFD, libc::FD_CLOEXEC) };
+    let replica = unsafe { OwnedFd::from_raw_fd(replica) };
+    let mut master = unsafe { std::fs::File::from_raw_fd(master) };
+    let mut runner = sandbox
+        .command(
+            serde_json::json!({"pty": true}),
+            &[
+                "/bin/sh",
+                "-c",
+                "test -t 0 && read line && echo \"heard $line\"",
+            ],
+        )
+        .stdin(replica.try_clone().unwrap())
+        .stdout(replica.try_clone().unwrap())
+        .stderr(replica)
+        .spawn()
+        .unwrap();
+    master.write_all(b"hello\n").unwrap();
+    let mut text = String::new();
+    let mut buffer = [0u8; 256];
+    while !text.contains("heard hello") {
+        match master.read(&mut buffer) {
+            Ok(count) if count > 0 => text.push_str(&String::from_utf8_lossy(&buffer[..count])),
+            _ => break,
+        }
+    }
+    assert!(runner.wait().unwrap().success(), "{text}");
+    assert!(text.contains("heard hello"), "{text}");
+}

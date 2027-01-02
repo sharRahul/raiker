@@ -165,7 +165,7 @@ fn toolchain_paths(value: Option<&Value>, workspace: &Path) -> Result<Vec<PathBu
         return Ok(Vec::new());
     };
     let entries = value.as_array().ok_or("runner_policy_toolchain_invalid")?;
-    if entries.len() > 16 {
+    if entries.len() > 64 {
         return Err("runner_policy_toolchain_invalid");
     }
     let mut paths = Vec::new();

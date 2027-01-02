@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { haltAction, taskActions, taskPhase, TASK_PHASES } from "./taskPhase";
+import { haltAction, queuedRunDueAt, taskActions, taskPhase, TASK_PHASES } from "./taskPhase";
 
 /**
  * One lifecycle, and what each part of it lets an owner press.
@@ -12,6 +12,11 @@ describe("the task lifecycle", () => {
     status,
     scheduled_at,
     recurrence,
+  });
+
+  it("calls a run late only once the scheduler has had time to start it", () => {
+    expect(queuedRunDueAt({ ...row("queued", "2026-10-03T11:59:50Z"), phase: "queued" }, now)).toBeNull();
+    expect(queuedRunDueAt({ ...row("queued", "2026-10-03T11:59:00Z"), phase: "queued" }, now)).not.toBeNull();
   });
 
   it("tells not-started, scheduled and queued work apart", () => {

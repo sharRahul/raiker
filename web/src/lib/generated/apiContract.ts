@@ -212,6 +212,7 @@ export type ApprovalView = {
   queue_position: number;
   queue_total: number;
   target: string;
+  background: boolean;
   source_title: string;
 };
 
@@ -1568,6 +1569,7 @@ export type CommandSandboxView = {
   wsl_setup_command: string | null;
   native_ready: boolean | null;
   native_install_command: string | null;
+  macos_runner_path: string | null;
   enforced?: boolean;
   mxc?: MxcProbeView | null;
 };
@@ -7494,11 +7496,12 @@ export type StandingGrantView = {
   limits_words: string[];
 };
 
-/** Every task, turn and command the stop switch reached, and what would not stop. */
+/** Every task, turn, command and image the stop switch reached, and what would not stop. */
 export type StopAllResult = {
   tasks: TaskInterrupted[];
   turns: TurnStopped[];
   commands: CommandStopRequested[];
+  images: number;
   failed: StopFailure[];
   safe_boundary: boolean;
 };
@@ -8469,6 +8472,7 @@ export type WorkInFlight = {
   tasks: number;
   turns: number;
   commands: number | null;
+  images: number;
   turn_sessions: string[];
 };
 

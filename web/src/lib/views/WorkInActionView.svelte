@@ -1,5 +1,6 @@
 <script lang="ts">
   import { failure } from "../errorCopy";
+  import { oneLine } from "../designReferences";
   import { formatTimestamp } from "../format";
   import { onMount } from "svelte";
   import Icon from "../components/Icon.svelte";
@@ -35,7 +36,12 @@ const ACTIVE = new Set(["queued", "running", "continuing", "paused", "waiting_fo
     return () => window.clearInterval(timer);
   });
 
-  const nodes = $derived(brain?.nodes ?? []);
+  // A task's detail is its stored answer, marks and all; here it is one line.
+  const nodes = $derived(
+    (brain?.nodes ?? []).map((node) =>
+      node.node_type === "task" && node.detail ? { ...node, detail: oneLine(node.detail) } : node,
+    ),
+  );
   const agents = $derived(nodes.filter((node) => node.node_type === "agent"));
   const tasks = $derived(nodes.filter((node) => node.node_type === "task" && ACTIVE.has(node.status)));
   const finished = $derived(nodes.filter((node) => node.node_type === "task" && FINISHED.has(node.status)).slice(0, 10));

@@ -355,7 +355,16 @@
        "pair the connector" and "turn on the channel" read as two objects with
        two lifecycles. Channels is the user-facing name; the connector id stays
        internal, and the extension behind it is a link for diagnostics. -->
-  <h2>Channels</h2>
+  <div class="channels-head">
+    <h2>Channels</h2>
+    {#if channels !== null && !channels.error}
+      <!-- The page lists the channels that are linked; linking a new
+           one happens in the Add channel dialog. -->
+      <button type="button" class="btn btn-primary" onclick={() => (addingChannel = true)}>
+        Add channel
+      </button>
+    {/if}
+  </div>
   <p use:explain class="note">
     A channel message is <strong>untrusted content with a named sender who is not you</strong>,
     and it can never give itself more permission than you have. Each channel shows whether it is
@@ -367,13 +376,6 @@
   {:else if channels.error}
     <p class="note">The connector registry could not be read, so nothing is offered here.</p>
   {:else}
-    <!-- The page lists the channels that are linked; linking a new
-         one happens in the Add channel dialog. -->
-    <div class="channels-head">
-      <button type="button" class="btn btn-primary" onclick={() => (addingChannel = true)}>
-        Add channel
-      </button>
-    </div>
     {#snippet channelFacts(profile: ChannelProfile)}
 
           <span class="note">
@@ -1063,9 +1065,13 @@
 <style>
   .channels-head {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
     margin-bottom: var(--space-3);
   }
+  .channels-head h2 { margin: 0; }
+  .channels-head .btn { flex: none; }
   .channel-detail {
     display: grid;
     gap: var(--space-2);

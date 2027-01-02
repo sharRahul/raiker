@@ -84,6 +84,13 @@ class RepetitionGuard:
         return len(self._tail) >= _REASONING_SPAN and _repeats(self._tail, reasoning=self._reasoning)
 
 
+UNREADABLE_CALL_NUDGE = (
+    "Your last tool call was not written correctly, so it could not be read and nothing ran. "
+    "Make that call again with every argument complete, or write the answer. "
+    "Do not mention this message."
+)
+
+
 def nudge(reasoning: str, *, repeated: bool) -> str:
     """What the turn says to a model whose last reply had nothing in it to use."""
     if repeated:

@@ -12,7 +12,7 @@ describe("commandsUnavailableReason (beta plan §1)", () => {
   });
 
   it("names the unconfirmed sandbox and that planning still works", () => {
-    expect(commandsUnavailableReason(env({ available: false }))).toMatch(/sandbox could not be confirmed.*Plan and Propose still work/);
+    expect(commandsUnavailableReason(env({ available: false }))).toMatch(/sandbox could not be confirmed.*Plan and Suggest changes still work/);
   });
 
   it("names a removed or remote environment", () => {

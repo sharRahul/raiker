@@ -387,12 +387,20 @@ class ImageGenerationExecutor:
                 reason = "local_image_size_unsupported"
             if not reason:
                 try:
-                    pictures = [local_image.generate(self._ws, provider_prompt, max_bytes=MAX_IMAGE_BYTES)]
+                    pictures = [
+                        local_image.generate(
+                            self._ws, provider_prompt, max_bytes=MAX_IMAGE_BYTES,
+                            owner_principal_id=principal.principal_id,
+                        )
+                    ]
                 except local_image.LocalImageError as exc:
                     reason = str(exc)
             if reason:
                 return self._fail(
-                    action, principal, reason, "The local image generator could not complete this request.",
+                    action, principal, reason,
+                    "The image was stopped before it finished."
+                    if reason == "local_image_stopped"
+                    else "The local image generator could not complete this request.",
                     profile_id=profile_id, provider=provider, model=model, prompt=prompt, size=size,
                     source_generation_id=source_id or None, kind=kind, project_id=project_id,
                 )

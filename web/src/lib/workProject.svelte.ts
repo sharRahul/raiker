@@ -33,6 +33,8 @@
  *   the old account-level value did not do.
  */
 
+import { carryWorkDraft } from "./workDraft.svelte";
+
 /** The one key. Kept at its original name so an existing preference survives. */
 const WORK_PROJECT_KEY = "raiker.build.project";
 
@@ -70,8 +72,10 @@ export function setWorkProject(projectId: string): void {
   }
 }
 
-/** Select a project and open Build in it. */
+/** Select a project and open Build in it. A message typed before there was a
+ * project to run it in comes along: making one is what Build asked for. */
 export function startInBuild(projectId: string): void {
+  if (workProject() === "") carryWorkDraft("", projectId, "build");
   setWorkProject(projectId);
   window.location.hash = "#/build";
 }

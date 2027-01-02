@@ -224,6 +224,11 @@ class CommandSandboxView(TypedDict):
     #: Off Windows, when it is not: the one command that installs it here, for
     #: this distribution's package manager; None when unknown.
     native_install_command: str | None
+    #: macOS, while commands use the system's own sandbox: the runner whose
+    #: ``--setup-account`` creates the optional sandbox accounts. None
+    #: everywhere else. The path alone, not the command: a path inside a longer
+    #: sentence is masked as if it were a credential.
+    macos_runner_path: str | None
     #: True only when the native probe measures every mandatory observation.
     enforced: NotRequired[bool]
     #: Windows: the last MXC measurement, or None if never measured.

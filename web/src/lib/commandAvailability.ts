@@ -14,7 +14,7 @@ export function commandsUnavailableReason(environment: ExecutionEnvironment | nu
   if (environment === null || environment.available) return null;
   if (environment.kind === "retired") return "Commands are turned off because the selected environment was removed.";
   if (environment.kind === "native") {
-    return "Commands are turned off on this computer because its sandbox could not be confirmed. Plan and Propose still work.";
+    return "Commands are turned off on this computer because its sandbox could not be confirmed. Plan and Suggest changes still work.";
   }
   return `Commands are turned off because ${environment.name} is not ready.`;
 }

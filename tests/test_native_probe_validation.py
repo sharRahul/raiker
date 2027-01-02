@@ -107,6 +107,38 @@ def test_unverified_required_property_refuses_the_sandbox(
     assert not driver.probe().available
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS's own sandbox")
+@pytest.mark.parametrize(
+    ("unproven", "available"),
+    [
+        ("descendant_reaped", True),
+        ("egress", False),
+        ("escape_write", False),
+        ("masked_read", False),
+        ("workspace_write", False),
+        ("relay", False),
+    ],
+)
+def test_the_macos_sandbox_needs_every_check_but_the_one_macos_cannot_prove(
+    tmp_path: Path, unproven: str, available: bool
+) -> None:
+    helper = tmp_path / "helper"
+    helper.mkdir()
+    driver = NativeSandboxDriver(tmp_path, helper_root=helper)
+    binary = driver.runner_path()
+    binary.write_bytes(b"test runner")
+    (helper / "digest.json").write_text(
+        json.dumps({"sha256": hashlib.sha256(binary.read_bytes()).hexdigest()})
+    )
+    names = ("relay", "workspace_write", "escape_write", "masked_read", "egress", "descendant_reaped")
+    observations = {name: "indeterminate" if name == unproven else "enforced" for name in names}
+    report = json.dumps(
+        {"platform": "macos", "boundary": "seatbelt", "available": False, "observations": observations}
+    )
+    driver._run_probe = lambda argv: subprocess.CompletedProcess(argv, 0, report, "")
+    assert driver.probe().available is available
+
+
 @pytest.mark.parametrize("verdict", [None, "indeterminate", "unenforced"])
 def test_linux_probe_requires_seccomp_enforcement(tmp_path: Path, verdict: str | None) -> None:
     helper = tmp_path / "helper"

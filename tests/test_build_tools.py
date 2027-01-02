@@ -170,6 +170,17 @@ def test_timeout_only_shortens_the_grant(granted: tuple[Any, str, list[dict[str,
     assert [c["timeout_seconds"] for c in calls] == [5.0, 60.0, 60.0]
 
 
+def test_a_command_stopped_by_its_limit_says_how_to_run_it_longer(
+    granted: tuple[Any, str, list[dict[str, Any]]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broker, session_id, _calls = granted
+    monkeypatch.setattr(
+        broker.command_service, "run_foreground", lambda **_: {"state": "timed_out", "returncode": -9}
+    )
+    hint = _call(broker, session_id, "run_command", {"command": "git --version"}).output["next"]
+    assert "60-second limit" in hint and "background" in hint
+
+
 def test_run_tests_reads_results(
     granted: tuple[Any, str, list[dict[str, Any]]], tmp_path: Path
 ) -> None:

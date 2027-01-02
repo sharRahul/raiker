@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from raiker.contracts.ids import new_id
@@ -87,8 +88,47 @@ def _text(value: object, limit: int, field: str) -> str:
     return text
 
 
+def _shortened(text: str, limit: int) -> str:
+    """*text* within *limit*, ending at a whole word where there is one."""
+    cut = text[:limit]
+    if not text[limit].isspace() and " " in cut:
+        cut = cut.rsplit(" ", 1)[0]
+    return cut.rstrip()
+
+
+def _list_from_text(value: object) -> object:
+    """The list in *value* when a small model wrote it as JSON text."""
+    if not isinstance(value, str):
+        return value
+    try:
+        decoded = json.loads(value)
+    except ValueError:
+        return value
+    return decoded if isinstance(decoded, list) else value
+
+
+def _owner_question_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
+    """The questions in their one shape, however a small model wrapped them.
+
+    It often sends a single question with no list around it, and the choices as
+    JSON text. What is read here is checked like any other question.
+    """
+    questions = arguments.get("questions")
+    if questions is None and "question" in arguments:
+        questions = [dict(arguments)]
+    questions = _list_from_text(questions)
+    if isinstance(questions, list):
+        questions = [
+            {**entry, "options": _list_from_text(entry.get("options"))} if isinstance(entry, dict) else entry
+            for entry in questions
+        ]
+    return {"questions": questions}
+
+
 def _validate_owner_questions(value: object) -> None:
     """Refuse a malformed question before the owner is ever shown one."""
+    if isinstance(value, str) and value.strip():
+        raise ToolCallRejected("questions_not_a_list", tool_name=OWNER_QUESTION_TOOL)
     if not isinstance(value, list) or not value:
         raise ToolCallRejected("questions_missing", tool_name=OWNER_QUESTION_TOOL)
     if len(value) > MAX_OWNER_QUESTIONS:
@@ -108,7 +148,7 @@ def _validate_owner_questions(value: object) -> None:
         # model, it cost the whole question.
         header = entry.get("header")
         if isinstance(header, str) and len(header.strip()) > MAX_OWNER_HEADER_CHARS:
-            entry["header"] = header.strip()[:MAX_OWNER_HEADER_CHARS].rstrip()
+            entry["header"] = _shortened(header.strip(), MAX_OWNER_HEADER_CHARS)
         _text(entry.get("header"), MAX_OWNER_HEADER_CHARS, "header")
         options = entry.get("options")
         if not isinstance(options, list):
@@ -227,7 +267,13 @@ def validate_tool_call(proposal: ToolCallProposal) -> ToolAction:
             proposed_by="model",
         )
     if tool_name == OWNER_QUESTION_TOOL:
+        arguments = _owner_question_arguments(arguments)
         _validate_owner_questions(arguments.get("questions"))
+    # Small models send a yes or no as text, and "false" would read as true.
+    for field, schema in _ARG_SCHEMAS.get(tool_name, {}).items():
+        said = arguments.get(field)
+        if schema.get("type") == "boolean" and isinstance(said, str) and said.strip().lower() in {"true", "false"}:
+            arguments = {**arguments, field: said.strip().lower() == "true"}
     for required in _REQUIRED_ARGS.get(tool_name, ()):
         value = arguments.get(required)
         if not isinstance(value, str) or value == "":

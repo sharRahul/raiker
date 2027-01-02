@@ -25,8 +25,8 @@ from raiker.models.exceptions import (
     ProviderConnectionError,
     ProviderUnsupportedCapabilityError,
 )
-from raiker.models.providers.anthropic_messages import AsyncAnthropicMessagesProvider
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
+from raiker.models.providers.messages_api import AsyncAnthropicMessagesProvider
 from raiker.models.registry import ModelProfileRegistry
 from raiker.models.router import ModelRouter
 

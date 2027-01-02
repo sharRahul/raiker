@@ -17,10 +17,10 @@ export interface Mark {
 
 /** The mark of the service or program that answers. */
 export const PROVIDER_MARKS: Record<string, string> = {
-  anthropic: `${P}/anthropic.svg`,
+  anthropic: `${P}/letters-mark.svg`,
   cerebras: `${P}/cerebras.svg`,
-  "chatgpt-codex": `${P}/openai.svg`,
-  deepseek: `${P}/deepseek.svg`,
+  "chatgpt-codex": `${P}/blossom-mark.svg`,
+  deepseek: `${P}/whale-mark.svg`,
   fireworks: `${P}/fireworks.svg`,
   gemini: `${P}/google.ico`,
   groq: `${P}/groq.svg`,
@@ -33,9 +33,9 @@ export const PROVIDER_MARKS: Record<string, string> = {
   "nvidia-nim": `${P}/nvidia.svg`,
   ollama: `${P}/ollama.svg`,
   "ollama-cloud": `${P}/ollama.svg`,
-  openai: `${P}/openai.svg`,
+  openai: `${P}/blossom-mark.svg`,
   openrouter: `${P}/openrouter.svg`,
-  perplexity: `${P}/perplexity.svg`,
+  perplexity: `${P}/pages-mark.svg`,
   qwen: `${P}/qwen.svg`,
   together: `${P}/together.svg`,
   xai: `${P}/xai.svg`,
@@ -47,11 +47,11 @@ export const PROVIDER_MARKS: Record<string, string> = {
  * distilled from another (`deepseek-r1-distill-llama`) goes to its publisher.
  */
 const MAKERS: [RegExp, Mark][] = [
-  [/deepseek/, { name: "DeepSeek", src: `${P}/deepseek.svg` }],
+  [/deepseek/, { name: "DeepSeek", src: `${P}/whale-mark.svg` }],
   [/nemotron|nvidia/, { name: "NVIDIA", src: `${P}/nvidia.svg` }],
-  [/claude/, { name: "Anthropic", src: `${P}/anthropic.svg` }],
+  [/claude/, { name: "Anthropic", src: `${P}/letters-mark.svg` }],
   [/gemma|gemini/, { name: "Google", src: `${P}/google.ico` }],
-  [/gpt-|(^|\/)o[134](-|$)/, { name: "OpenAI", src: `${P}/openai.svg` }],
+  [/gpt-|(^|\/)o[134](-|$)/, { name: "OpenAI", src: `${P}/blossom-mark.svg` }],
   [/qwen|qwq/, { name: "Qwen", src: `${P}/qwen.svg` }],
   [/mistral|mixtral|ministral|magistral|codestral|devstral/, { name: "Mistral AI", src: `${P}/mistral.svg` }],
   [/kimi|moonshot/, { name: "Moonshot AI", src: `${P}/moonshot.svg` }],

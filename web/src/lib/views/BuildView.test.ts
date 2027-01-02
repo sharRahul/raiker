@@ -912,6 +912,24 @@ describe("Build project requirement", () => {
     expect(await screen.findByLabelText("Project for this build")).toBeVisible();
   });
 
+  it("says on screen why Run is off without a sandbox, and offers the mode that works", async () => {
+    setWorkProject("proj_1");
+    stubFetch(baseRoutes({
+      "GET /api/execution-environments": {
+        environments: [{ profile_id: "local_native", name: "Local sandbox", kind: "native", available: false, selected: true }],
+      },
+    }));
+    render(BuildView, { props: { projects: BUILD_PROJECTS } });
+    await fireEvent.input(await screen.findByLabelText("Describe the change"), {
+      target: { value: "Add a settings page" },
+    });
+    expect(await screen.findByTestId("run-needs-commands")).toHaveTextContent("Suggest changes still work");
+    expect(sendButton()).toBeDisabled();
+    await fireEvent.click(screen.getByRole("button", { name: "Use Suggest changes" }));
+    expect(screen.queryByTestId("run-needs-commands")).not.toBeInTheDocument();
+    expect(sendButton()).toBeEnabled();
+  });
+
   it("says why Run waits once there is something to run, and offers the choice", async () => {
     stubFetch(baseRoutes());
     render(BuildView, { props: { projects: BUILD_PROJECTS } });

@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from raiker.execution.commands.missing_module import missing_module, missing_module_note
-from raiker.runtime.executors.tier2_shell import _with_module_note
+from raiker.runtime.executors.tier2_shell import _ended, _with_module_note
 
 FAILURE = "C:\\Python313\\python.exe: No module named pytest\n"
 
@@ -42,3 +42,11 @@ def test_only_a_failed_run_gets_the_note(monkeypatch, tmp_path: Path) -> None:  
     assert failed.startswith("Shell command exit 1. The sandbox could not import pytest")
     passed = _with_module_note("Shell command exit 0.", {"returncode": 0, "stderr": FAILURE, "stdout": ""})
     assert passed == "Shell command exit 0."
+
+
+def test_a_run_stopped_by_its_limit_is_not_reported_as_a_crash() -> None:
+    ended, reason = _ended("Shell command", -9, {"state": "timed_out"}, 30.0)
+    assert "30-second limit" in ended and "-9" not in ended
+    assert reason == "command_timed_out"
+    assert _ended("Shell command", 2, {"state": "failed"}, 30.0) == ("Shell command exit 2", "exit_code:2")
+    assert _ended("Process", 0, {"state": "succeeded"}, 30.0) == ("Process exit 0", None)

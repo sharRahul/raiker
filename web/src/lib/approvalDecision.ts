@@ -19,9 +19,13 @@ export interface DecideOptions {
 /** Why an allowed action failed, in the words that follow "it did not succeed". */
 export function failedBecause(reasonCode: string | null): string {
   const code = (reasonCode ?? "").replace(/^target_not_executed:/, "");
+  if (code === "command_timed_out") return "it reached its time limit";
   const exit = /^exit_code:(-?\d+)$/.exec(code);
   return exit ? `exit code ${exit[1]}` : humanize(code || "no reason given").toLowerCase();
 }
+
+/** Said before the answer: the command's own words do not show that it stays running. */
+export const BACKGROUND_NOTE = "Keeps running in the background until it ends or you stop it, for up to 2 hours.";
 
 export interface ApprovalAsk {
   question: string;

@@ -13,8 +13,12 @@ from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 from typing import Any
 
-from raiker.models.contracts import ModelResponse, ModelStreamEvent
-from raiker.runtime.orchestrator import MAX_EMPTY_REPLIES, REPEATED_ANSWER_CUT_OFF
+from raiker.models.contracts import UNREADABLE_CALL, ModelResponse, ModelStreamEvent
+from raiker.runtime.orchestrator import (
+    MAX_EMPTY_REPLIES,
+    REPEATED_ANSWER_CUT_OFF,
+    UNREADABLE_CALL_FAILED,
+)
 from raiker.runtime.reply_guard import RepetitionGuard, nudge
 from tests.test_model_tool_call_loop import FakeRouter, _envelope, _events, _handle, _orchestrator
 
@@ -90,13 +94,16 @@ class StreamRouter(FakeRouter):
         self.closed.append(True)
         for kind, text in reply:
             self.pieces_sent[index] += 1
+            if kind == "unreadable":
+                break
             if kind == "reasoning":
                 yield ModelStreamEvent(event_type="reasoning_delta", reasoning_delta=text)
             else:
                 yield ModelStreamEvent(event_type="text_delta", text_delta=text)
             await asyncio.sleep(0)
         self.closed[index] = False
-        yield ModelStreamEvent(event_type="finish", finish_reason="stop")
+        unreadable = bool(reply) and reply[-1][0] == "unreadable"
+        yield ModelStreamEvent(event_type="finish", finish_reason=UNREADABLE_CALL if unreadable else "stop")
 
 
 def test_a_repeating_reply_is_stopped_and_the_turn_goes_on(tmp_path: Path) -> None:
@@ -156,3 +163,21 @@ def test_the_pull_request_link_can_be_opened_and_a_secret_in_one_cannot_hide() -
         assert secret not in redact_text(text)[0]
     token = "ghp_" + "a1B2" * 9
     assert token not in redact_text(f"https://github.com/{token}/demo/pull/2")[0]
+
+
+def test_a_call_that_could_not_be_read_is_asked_for_again(tmp_path: Path) -> None:
+    """Live, after an answered question, this ended the turn as a lost connection."""
+    router = StreamRouter([[("text", "Planning."), ("unreadable", "")], [("text", "All done.")]])
+    orchestrator = _orchestrator(tmp_path, router)
+    envelope = _envelope("plan it")
+    response = _handle(orchestrator, envelope)
+    assert response.status == "completed"
+    assert "Planning." in response.message and response.message.endswith("All done.")
+    assert "could not be read" in router.seen_messages[1][-1].content
+
+
+def test_calls_that_are_never_readable_end_the_turn_and_say_why(tmp_path: Path) -> None:
+    router = StreamRouter([[("unreadable", "")]])
+    response = _handle(_orchestrator(tmp_path, router), _envelope("plan it"))
+    assert response.status == "failed" and response.message == UNREADABLE_CALL_FAILED
+    assert router.calls == MAX_EMPTY_REPLIES + 1

@@ -547,8 +547,8 @@ installed there is the exception: the one version folder it lives in (for
 example `~/.local/share/uv/python/cpython-3.12.8-…`) is reachable read-only, and
 only when nothing inside it looks like a credential (`.npmrc`, `.netrc`,
 `credentials*`, `*.pem`, `id_*` …) and no link in it leads elsewhere. On Linux
-that folder is mounted read-only; on Windows and macOS, whose sandbox is a
-separate account, it is copied once into Raiker's toolchain cache in the
+that folder is mounted read-only; on Windows and macOS, whose sandbox opens
+nothing in your profile for it, it is copied once into Raiker's toolchain cache in the
 sandbox's own folder and run from there, so nothing in your profile is
 re-permissioned. Files Python itself ships, such as `secrets.py`, do not count as
 credentials. An interpreter anywhere else in your home is still passed over. If the

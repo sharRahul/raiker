@@ -1206,6 +1206,20 @@ def _live_command_runs(request: Request, principal: Principal) -> list[Any]:
     ]
 
 
+def _owned_live_images(
+    workspace: str | Path, store: SQLiteStore, principal: Principal
+) -> list[Any]:
+    """Images this computer is drawing. A hosted one has already been sent, so it is not here."""
+    from raiker.models.providers.stable_diffusion_cpp import live_images
+
+    owners = {principal.principal_id, store.principal_user_id(principal.principal_id)}
+    return [
+        image
+        for image in live_images(workspace)
+        if image.owner_principal_id in owners and not image.stop_requested
+    ]
+
+
 def _in_flight(request: Request, principal: Principal) -> dict[str, Any]:
     workspace = _ws(request)
     store = SQLiteStore(workspace)
@@ -1226,10 +1240,20 @@ def _in_flight(request: Request, principal: Principal) -> dict[str, Any]:
         commands = None
     return {
         "store": store,
+        # The conversations those tasks write their own answers in: such an
+        # answer is the task, so it is stopped with it and not counted again.
+        # Only a started task's own thread: a queued one is writing nothing, and
+        # one without a thread shares a conversation the owner may be using.
+        "task_sessions": {
+            task.thread_session_id
+            for task in tasks
+            if task.thread_session_id and task.status != "queued"
+        },
         "tasks": tasks,
         "turn_tasks": turn_tasks,
         "turns": turns,
         "commands": commands,
+        "images": _owned_live_images(workspace, store, principal),
     }
 
 
@@ -1242,14 +1266,16 @@ async def work_in_flight(
     _session, principal = _auth_data
     found = _in_flight(request, principal)
     commands = found["commands"]
-    turn_ids = {turn.turn_id for turn in found["turns"]} | {
-        str(task.parent_turn_id) for task in found["turn_tasks"]
+    own = found["task_sessions"]
+    turn_ids = {turn.turn_id for turn in found["turns"] if turn.session_id not in own} | {
+        str(task.parent_turn_id) for task in found["turn_tasks"] if task.session_id not in own
     }
     answer: WorkInFlight = {
         "tasks": len(found["tasks"]),
         "turns": len(turn_ids),
         # `None` when the command store could not be read: unknown, not zero.
         "commands": None if commands is None else len(commands),
+        "images": len(found["images"]),
         "turn_sessions": sorted(
             {turn.session_id for turn in found["turns"]}
             | {task.session_id for task in found["turn_tasks"]}
@@ -1298,7 +1324,8 @@ async def stop_all(
     for task in found["turn_tasks"]:
         cancel(task)
         reached.add(str(task.parent_turn_id))
-        turns.append({"session_id": task.session_id, "turn_id": str(task.parent_turn_id)})
+        if task.session_id not in found["task_sessions"]:
+            turns.append({"session_id": task.session_id, "turn_id": str(task.parent_turn_id)})
     for turn in found["turns"]:
         store.request_turn_stop(turn.session_id, turn.control_principal_id, reason=reason)
         writer.append(
@@ -1310,7 +1337,7 @@ async def stop_all(
                 payload={"target": "live_turn", "action_type": "cancel", "reason": reason},
             )
         )
-        if turn.turn_id not in reached:
+        if turn.turn_id not in reached and turn.session_id not in found["task_sessions"]:
             turns.append({"session_id": turn.session_id, "turn_id": turn.turn_id})
 
     commands: list[CommandStopRequested] = []
@@ -1329,10 +1356,14 @@ async def stop_all(
                 continue
             commands.append({"run_id": run.run_id, "state": str(stopped.state)})
 
+    for image in found["images"]:
+        image.stop()
+
     reached_all: StopAllResult = {
         "tasks": tasks,
         "turns": turns,
         "commands": commands,
+        "images": len(found["images"]),
         "failed": failed,
         "safe_boundary": True,
     }

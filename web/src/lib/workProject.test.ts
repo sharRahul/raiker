@@ -1,6 +1,7 @@
 // One Work project, and the three rules that keep it
 // from becoming the account-level "active project" that used to exist.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetWorkDrafts, workDraft } from "./workDraft.svelte";
 import { resetWorkProject, setWorkProject, startInBuild, workProject } from "./workProject.svelte";
 
 beforeEach(() => {
@@ -62,5 +63,23 @@ describe("the shared Work project", () => {
     startInBuild("proj_alpha");
     expect(workProject()).toBe("proj_alpha");
     expect(window.location.hash).toBe("#/build");
+  });
+});
+
+describe("a message typed before its project existed", () => {
+  afterEach(() => resetWorkDrafts());
+
+  it("comes along when Build starts in the new project", () => {
+    workDraft("", "build").text = "Fix the average";
+    startInBuild("proj_new");
+    expect(workDraft("proj_new", "build").text).toBe("Fix the average");
+  });
+
+  it("stays with its own project when another one is opened", () => {
+    setWorkProject("proj_alpha");
+    workDraft("proj_alpha", "build").text = "Alpha work";
+    startInBuild("proj_beta");
+    expect(workDraft("proj_beta", "build").text).toBe("");
+    expect(workDraft("proj_alpha", "build").text).toBe("Alpha work");
   });
 });

@@ -715,11 +715,11 @@
   {#if createError}
     <span class="error" role="alert">{createError}</span>
   {/if}
+  <p use:explain class="sub where-hint" data-testid="project-folder-hint">
+    A new project gets its own folder in <code>Raiker Projects</code> in your home folder, so you can open it in
+    your own editor too.
+  </p>
 </form>
-<p use:explain class="sub where-hint" data-testid="project-folder-hint">
-  A new project gets its own folder in <code>Raiker Projects</code> in your home folder, so you can open it in
-  your own editor too.
-</p>
 
 {#if attachOpen}
   <form
@@ -883,12 +883,15 @@
                  rather than inside the sentence about the work.
                  The counts and the age use the shared work vocabulary, in
                  the order a thread and a task use. -->
+            <!-- A folder named like its project is not named twice. -->
+            {#if (p.root_kind === "attached" ? p.root_label : p.root_subpath) !== p.name}
             <code
               class="project-root mono"
               title={p.root_kind === "attached"
                 ? "Build edits a copy of this folder. If it is a git repository, Build's git tools work here; commits and pushes still ask. Detach the folder to end that."
                 : undefined}
             >{p.root_kind === "attached" ? p.root_label : p.root_subpath}</code>
+            {/if}
             <WorkMeta
               detail={`${p.session_count} chat${p.session_count === 1 ? "" : "s"}`}
               activityAt={p.is_archived
@@ -1388,6 +1391,9 @@
     margin-bottom: var(--space-4);
     flex-wrap: wrap;
   }
+  /* Opened, the explanation takes the line under the controls. */
+  .create-row .where-hint { flex: 1 0 100%; margin: 0; }
+  .attach-form { margin-bottom: var(--space-4); }
   .create-row .input {
     max-width: 22rem;
   }

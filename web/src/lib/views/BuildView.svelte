@@ -196,7 +196,7 @@
   import ChoiceList from "../components/ChoiceList.svelte";
   import DecisionChoices from "../components/DecisionChoices.svelte";
   import TellInstead from "../components/TellInstead.svelte";
-  import { approvalAsk } from "../approvalDecision";
+  import { BACKGROUND_NOTE, approvalAsk } from "../approvalDecision";
   import ClarifyCard from "../components/ClarifyCard.svelte";
   import { OWNER_QUESTION_TOOL } from "../clarify";
   import {
@@ -708,9 +708,9 @@
   // to "apply" and nothing that can be refused: the composer shows the mode it
   // will send.
   let mode = $state<BuildMode>(DEFAULT_BUILD_MODE);
-  // Run (Auto) needs commands; Plan and Propose do not. Where
+  // Run (Auto) needs commands; Plan and Suggest changes do not. Where
   // the selected environment cannot run them, Run stays visible but disabled,
-  // with the reason as its tooltip. An unread environment blocks nothing.
+  // with the reason above the bar: a touch screen never shows a tooltip. An unread environment blocks nothing.
   let runEnvironment = $state<ExecutionEnvironment | null>(null);
   onMount(() => {
     void api
@@ -2624,7 +2624,7 @@
 
 {#snippet decisions(items: typeof review.approvals)}
   {#if items.length > 0}
-    <section class="decisions" aria-label="Waiting on you">
+    <section class="decisions" aria-label="Waiting on you" data-decision-waiting>
       <h2>Waiting on you</h2>
       {#each items as approval (approval.approval_id)}
         <div class="decision" class:question={approval.tool_name === OWNER_QUESTION_TOOL} use:shownInline={approval.approval_id}>
@@ -2637,6 +2637,7 @@
             {#if approval.target && !review.diffs[approval.approval_id]?.diff}
               <pre class="decision-subject">{approval.target}</pre>
             {/if}
+            {#if approval.background}<p class="decision-meta">{BACKGROUND_NOTE}</p>{/if}
             <p class="decision-meta">
               {humanize(approval.capability)} · raised {relativeTime(approval.created_at)}
             </p>
@@ -3495,6 +3496,11 @@
             {:else}
               <a href="#/projects">Create one in Projects →</a>
             {/if}
+          </p>
+        {:else if runRefusal !== null && draft.text.trim() !== ""}
+          <p class="line-notice run-refused" role="status" data-testid="run-needs-commands">
+            <span>{runRefusal}</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick={() => setMode("edit")}>Use Suggest changes</button>
           </p>
         {:else if standingNote !== null && standingNeedsAttention}
           <p class="line-notice" role="status">
@@ -4425,4 +4431,7 @@
     background: transparent; color: var(--text-2); cursor: pointer;
   }
   .pin-remove:hover:not(:disabled) { color: var(--danger); }
+  /* The button sits on its own line under a wrapped reason, not inside it. */
+  .run-refused { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); }
+  .run-refused .btn { margin-inline-start: -.6rem; }
 </style>

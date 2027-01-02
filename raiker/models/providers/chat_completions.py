@@ -11,6 +11,7 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 
 from raiker.models.contracts import (
+    UNREADABLE_CALL,
     EmbeddingRequest,
     EmbeddingResponse,
     ModelCapabilities,
@@ -637,6 +638,13 @@ class AsyncOpenAICompatibleProvider:
                     raise ProviderStreamError("malformed_ndjson") from exc
                 if not isinstance(decoded, dict):
                     continue
+                if ollama_native.call_was_unreadable(decoded):
+                    # Nothing in this reply runs, a call read before it included.
+                    rest = "" if holdback is None else holdback.finish([])
+                    if rest:
+                        yield ModelStreamEvent(event_type="text_delta", text_delta=rest)
+                    yield ModelStreamEvent(event_type="finish", finish_reason=UNREADABLE_CALL)
+                    return
                 ollama_native.raise_error(decoded, streaming=True)
                 raw = decoded.get("message")
                 message: dict[str, Any] = raw if isinstance(raw, dict) else {}

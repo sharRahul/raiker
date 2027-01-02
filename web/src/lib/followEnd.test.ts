@@ -24,4 +24,25 @@ describe("FollowEnd", () => {
     scrolled(follow, 600, 1200);
     expect(follow.following).toBe(true);
   });
+
+  it("stops at the first line of a decision taller than the window, until the reader moves", async () => {
+    const thread = document.createElement("div");
+    const card = document.createElement("section");
+    card.setAttribute("data-decision-waiting", "");
+    thread.append(card);
+    Object.defineProperties(thread, { scrollHeight: { value: 2000 }, clientHeight: { value: 400 } });
+    card.getBoundingClientRect = () => ({ top: 1100 - thread.scrollTop }) as DOMRect;
+    thread.scrollTo = ((to: { top: number }) => { thread.scrollTop = to.top; }) as typeof thread.scrollTo;
+    const follow = new FollowEnd();
+    follow.attach(thread);
+
+    await follow.toEnd();
+    expect(thread.scrollTop).toBe(1100);
+    scrolled(follow, 1100, 2000);
+    expect(follow.following).toBe(true);
+
+    scrolled(follow, 1300, 2000);
+    await follow.toEnd();
+    expect(thread.scrollTop).toBe(2000);
+  });
 });

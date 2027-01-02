@@ -34,8 +34,8 @@ from raiker.models.exceptions import (
     workspace_id_rejected,
 )
 from raiker.models.factory import ModelProviderFactory, ProviderRuntimePolicy
-from raiker.models.providers.anthropic_messages import _map_status as _anthropic_map_status
 from raiker.models.providers.http import provider_status_error
+from raiker.models.providers.messages_api import _map_status as _anthropic_map_status
 
 #: The hosted provider adapter's mapper, and the shared one the chat-completions
 #: adapter uses as-is.
@@ -183,13 +183,13 @@ class TestARejectedIdIsNotAMissingOne:
         assert provider_error_code(exc) == "provider_workspace_invalid:http_400"
 
     def test_it_does_not_steal_the_quota_case(self) -> None:
-        from raiker.models.providers.anthropic_messages import _map_status
+        from raiker.models.providers.messages_api import _map_status
 
         exc = _map_status(400, model="m", body='{"error":{"message":"credit balance is too low"}}')
         assert isinstance(exc, ProviderQuotaExhaustedError)
 
     def test_nothing_from_the_body_reaches_the_code(self) -> None:
-        from raiker.models.providers.anthropic_messages import _map_status
+        from raiker.models.providers.messages_api import _map_status
 
         body = INVALID_BODY.replace("valid workspace ID", "valid workspace ID for acct_secret9")
         code = provider_error_code(_map_status(400, model="m", body=body))
@@ -255,7 +255,7 @@ class TestTheRefusalIsClassifiedByWhatItMeansNotHowItIsWorded:
         assert workspace_id_rejected(400, LIVE_MISSING_BODY) is False
 
     def test_it_reaches_the_owner_as_a_repair_rather_than_a_status(self) -> None:
-        from raiker.models.providers.anthropic_messages import _map_status
+        from raiker.models.providers.messages_api import _map_status
 
         exc = _map_status(400, model="m", body=LIVE_MISSING_BODY)
         assert isinstance(exc, ProviderWorkspaceRequiredError)
@@ -291,7 +291,7 @@ class TestTheRefusalIsClassifiedByWhatItMeansNotHowItIsWorded:
         assert workspace_id_rejected(400, INVALID_BODY) is True
 
     def test_nothing_from_the_live_body_reaches_the_code(self) -> None:
-        from raiker.models.providers.anthropic_messages import _map_status
+        from raiker.models.providers.messages_api import _map_status
 
         body = LIVE_MISSING_BODY.replace("a workspace", "workspace wrkspc_secret9")
         code = provider_error_code(_map_status(400, model="m", body=body))

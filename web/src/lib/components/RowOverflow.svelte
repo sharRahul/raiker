@@ -86,9 +86,13 @@
     align = anchor.right - box.width < limit + 8 ? "start" : "end";
     const left = align === "end" ? anchor.right - box.width : anchor.left;
     const below = anchor.bottom + 4;
-    const top = below + box.height > window.innerHeight - 8 && anchor.top - box.height - 4 > 8
-      ? anchor.top - box.height - 4
-      : below;
+    // The top bar is drawn over the page, so a menu behind it is out of sight.
+    const bar = root?.closest("main") ? document.querySelector("header.topbar") : null;
+    const floor = Math.max(0, bar?.getBoundingClientRect().bottom ?? 0) + 8;
+    const last = window.innerHeight - 8 - box.height;
+    const above = anchor.top - box.height - 4;
+    // Room on neither side, as on a phone held sideways: over its own button.
+    const top = below <= last ? below : above >= floor ? above : Math.max(floor, last);
     place = { top, left: Math.max(8, left) };
     // A fixed menu would stay put while its row scrolls away: close instead.
     // Only when the row moved: the browser reports a scroll a frame late, and

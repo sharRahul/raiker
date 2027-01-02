@@ -130,7 +130,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "add",
     surfaces: ["build"],
     gate: "code_map_indexing",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=code_map_indexing",
     priority: 30,
   },
   {
@@ -159,7 +159,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "add",
     surfaces: ["design"],
     gate: "image_generation",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=image_generation",
     priority: 60,
   },
 
@@ -178,7 +178,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     surfaces: ["chat", "build", "design", "tasks"],
     gate: "web_fetch",
     readinessTool: "web_search",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=web_fetch",
     priority: 10,
   },
   {
@@ -190,7 +190,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     surfaces: ["chat", "build", "design", "tasks"],
     gate: "web_fetch",
     readinessTool: "web_fetch",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=web_fetch",
     priority: 11,
   },
   {
@@ -202,7 +202,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     surfaces: ["chat", "build", "design", "tasks"],
     gate: "web_fetch",
     readinessTool: "web_extract",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=web_fetch",
     priority: 12,
   },
   {
@@ -214,7 +214,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     surfaces: ["chat", "build", "design", "tasks"],
     gate: "web_fetch",
     readinessTool: "weather_lookup",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=web_fetch",
     priority: 13,
   },
   {
@@ -225,7 +225,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "tools",
     surfaces: ["build"],
     gate: "shell_execution",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=shell_execution",
     priority: 20,
   },
   {
@@ -257,7 +257,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "tools",
     surfaces: ["chat"],
     gate: "image_generation",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=image_generation",
     priority: 50,
   },
   {
@@ -268,7 +268,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "tools",
     surfaces: ["chat", "build"],
     gate: "task_management_runtime",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=task_management_runtime",
     priority: 60,
   },
   {
@@ -280,7 +280,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "tools",
     surfaces: ["chat"],
     gate: "task_management_runtime",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=task_management_runtime",
     priority: 55,
   },
   {
@@ -291,7 +291,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "tools",
     surfaces: ["chat", "build"],
     gate: "scheduled_routines",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=scheduled_routines",
     priority: 70,
   },
   {

@@ -353,4 +353,8 @@
     color: var(--danger);
     font-size: var(--text-xs);
   }
+  @media (max-width: 767px), (pointer: coarse) {
+    .use { min-width: 3.5rem; min-height: 44px; }
+    .search, .show-all { min-height: 44px; }
+  }
 </style>

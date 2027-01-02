@@ -338,6 +338,12 @@ also checked against an otherwise reachable loopback listener.
 Replay with `web/e2e/local-image-generation-live.spec.ts` and
 `RAIKER_LIVE_LOCAL_IMAGE=1` on a disposable prepared host.
 
+Design was also used from an iPhone and an iPad on 2027-01-01
+([RT-E2E-02 to RT-E2E-05](../architecture/WEB_APP_LIVE_TEST.md#result--2027-01-01-iphone-and-ipad-end-to-end)).
+An image took about three and a half minutes on a 16 GB M1 Pro. STOP counts an
+image being made and ends its worker. The engine and weights are left out of
+the private copies that tasks work in.
+
 The first integration supports one 1024 × 1024 image per request. Local editing
 and variations require separate support. The hosted provider gates still apply
 to hosted image models. Source-image refusal and consented research-reference

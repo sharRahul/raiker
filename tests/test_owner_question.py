@@ -120,6 +120,34 @@ def test_a_header_that_is_too_long_is_shortened_not_refused() -> None:
     assert action.arguments["questions"][0]["header"] == "far too long"
 
 
+def test_a_shortened_header_ends_at_a_whole_word() -> None:
+    """Live it read "Trip Plannin"."""
+    action = validate_tool_call(_proposal([{**QUESTIONS[0], "header": "Trip Planning"}]))
+    assert action.arguments["questions"][0]["header"] == "Trip"
+
+
+def test_one_question_sent_without_its_list_is_read_and_still_checked() -> None:
+    """What a 4B model sent live, three times in a row."""
+    sent = {**QUESTIONS[0], "options": json.dumps(QUESTIONS[0]["options"])}
+    action = validate_tool_call(ToolCallProposal("call_1", "ask_owner_question", sent))
+    assert action.arguments == {"questions": [QUESTIONS[0]]}
+    with pytest.raises(ToolCallRejected) as excinfo:
+        validate_tool_call(ToolCallProposal("call_1", "ask_owner_question", {**sent, "options": "Yes, No"}))
+    assert excinfo.value.reason == "question_options_missing"
+
+
+def test_questions_sent_as_json_text_are_read_and_still_checked() -> None:
+    def sent(text: str) -> ToolCallProposal:
+        return ToolCallProposal("call_1", "ask_owner_question", {"questions": text})
+
+    action = validate_tool_call(sent(json.dumps(QUESTIONS)))
+    assert action.arguments["questions"] == QUESTIONS
+    for text, reason in (("[]", "questions_missing"), ("Where to?", "questions_not_a_list"), ("[1]", "question_not_object")):
+        with pytest.raises(ToolCallRejected) as excinfo:
+            validate_tool_call(sent(text))
+        assert excinfo.value.reason == reason
+
+
 def test_five_questions_are_refused_like_the_reference_bounds() -> None:
     with pytest.raises(ToolCallRejected) as excinfo:
         validate_tool_call(

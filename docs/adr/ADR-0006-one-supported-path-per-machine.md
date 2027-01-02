@@ -5,6 +5,9 @@
 Accepted on 2026-11-16 and revised the same day with the owner's direction
 (native Windows sandbox without WSL2; always-on host; Pause that interrupts).
 Not built; delivered by the [ready-to-use plan](../plans/READY_TO_USE_PLAN.md).
+Revised on 2027-01-02: macOS uses its built-in sandbox with no setup, and the
+sandbox accounts are optional
+([why and what it does not hold](../architecture/NATIVE_SANDBOX_MIGRATION.md#macos-built-in-sandbox-by-default-2027-01-02)).
 
 ## Date
 
@@ -43,11 +46,12 @@ can reach*. reference personal agent and external assistant keep working after t
 |---|---|---|---|
 | Windows | **Restricted-account sandbox** (`RaikerSandbox` users, Job Object, outbound firewall rule, WFP loopback filter) — **no WSL2** | Raiker Setup › *Set up the command sandbox*: one UAC prompt | WSL2 (Linux toolchains); MXC after it passes the probe |
 | Linux | Bubblewrap + seccomp | Present on stock installs; Setup names the package if missing | — |
-| macOS | Sandbox account under Seatbelt | Raiker Setup, one administrator prompt | — |
+| macOS | Seatbelt, built into macOS | None | Sandbox accounts, for a guaranteed stop of detached processes: one administrator command |
 
 AppContainer is retired as an execution boundary. The probe still decides: a
 boundary that does not measure every mandatory observation enforced is
-refused. A restricted token derived from the owner's own account (subscription client's
+refused. On macOS the stop of a detached process is not mandatory, because the
+system cannot guarantee it to an ordinary user. A restricted token derived from the owner's own account (subscription client's
 `unelevated` mode) needs no administrator but cannot contain the network, so
 it is not a default.
 

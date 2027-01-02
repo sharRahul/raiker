@@ -52,7 +52,7 @@ rather than falling back. The kinds are `native`, `ssh` and
 
 | Profile | What the boundary really is |
 |---|---|
-| `native_sandbox` (**default**) | Windows restricted account or WSL2 / Linux Bubblewrap / macOS sandbox account: no network unless the owner allows downloads, a disposable copy of the project, `.raiker` denied, `.git` read-only, the whole process tree stopped with the run. Background runs and a terminal only where that stop was measured |
+| `native_sandbox` (**default**) | Windows restricted account or WSL2 / Linux Bubblewrap / macOS Seatbelt, with optional sandbox accounts: no network unless the owner allows downloads, a disposable copy of the project, `.raiker` denied, `.git` read-only, the whole process tree stopped with the run. Background runs and a terminal where that stop was measured, and on macOS Seatbelt, where a process that detaches on purpose can be missed but stays inside the sandbox |
 | `ssh_default`, `daytona_default` | Owner-configured remote backends with host-key pin and cost ceiling |
 
 **The boundary is measured, not declared.** `raiker-command-runner --probe`
@@ -118,6 +118,12 @@ on the host: every command still needs the sandbox.
 - **Command output enters the turn.** `stdout` and `stderr` are returned in the
   artifacts. Output from a command is untrusted content like a fetched page: it
   is data, never instruction, but it *is* in context.
+- **An approved command can outlive its answer.** With `background` set, `shell`
+  starts one program and returns. The approval card says it keeps running, a
+  "don't ask again in this conversation" rule made for the same command in the
+  foreground does not cover it, and the sandbox posture never starts one without
+  asking. An **Always allow** rule for the program does cover it. It ends at two
+  hours, on STOP, or when its lease lapses.
 - **A standing `run_command` grant is a real widening.** It substitutes for a
   per-command approval for as long as it lasts. It is listed and revocable, and
   it is the one place where an approved command shape runs again without a fresh

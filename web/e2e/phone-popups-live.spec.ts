@@ -72,3 +72,28 @@ for (const size of SIZES) {
     expect(opened).toBeGreaterThan(10);
   });
 }
+
+for (const size of SIZES) {
+  test(`a long folder path leaves Close and Use in reach at ${size.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await signInAsOwner(page, BASE);
+    await page.setViewportSize(size);
+    await page.goto(`${BASE}/#/build`);
+    // Named after whichever folder is picked, so found by what it is.
+    await page.locator(".repo-button").click();
+    await page.getByRole("button", { name: "Browse…" }).click();
+    const dialog = page.getByRole("dialog", { name: "Choose a folder in the workspace" });
+    await expect(dialog.locator(".here")).toContainText("/");
+    // Whatever this workspace is called, measure against a path that cannot fit.
+    await dialog.locator(".here, .picked").evaluateAll((all) => {
+      for (const el of all) el.textContent = `/${"a-long-folder-name/".repeat(12)}last`;
+    });
+    const frame = (await dialog.boundingBox())!;
+    for (const name of ["Close", "Use"]) {
+      const box = (await dialog.getByRole("button", { name, exact: true }).boundingBox())!;
+      expect(box.x, `${name} starts inside`).toBeGreaterThanOrEqual(frame.x);
+      expect(box.x + box.width, `${name} ends inside`).toBeLessThanOrEqual(frame.x + frame.width);
+    }
+    await capture(page, `${SHOTS}/${size.name}-folder-picker.png`);
+  });
+}

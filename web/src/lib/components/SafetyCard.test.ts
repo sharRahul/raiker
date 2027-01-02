@@ -438,3 +438,9 @@ it("says nothing ran only when the action was stopped before it ran", async () =
   expect(await screen.findByText(/Nothing ran/)).toBeInTheDocument();
   expect(onDecided).not.toHaveBeenCalled();
 });
+
+it("says in the open that a background command keeps running", async () => {
+  stub({ ...detail(), arguments: { command: "npm run dev", background: true } } as ApprovalDetailView);
+  render(SafetyCard, { props: { approval: INFO } });
+  expect(await screen.findByTestId("safety-background")).toHaveTextContent("until it ends or you stop it");
+});

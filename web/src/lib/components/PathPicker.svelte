@@ -81,6 +81,8 @@
   const chosen = $derived(
     readable ? (selected ?? (mode === "folder" ? current : null)) : null,
   );
+  /** Keeps a path reading left to right in a box that is cut at its start. */
+  const ltr = (text: string) => `\u200e${text}\u200e`;
   const separator = $derived(listing?.separator ?? "/");
   const root = $derived(insideWorkspace ? (listing?.workspace_root ?? "") : "");
   /** At the confine's own root there is nowhere above to go. */
@@ -170,7 +172,7 @@
     >
       <Icon name="folder-up" size="sm" />
     </button>
-    <span class="here" title={current}>{current || "This computer"}</span>
+    <span class="here" title={current}>{ltr(current || "This computer")}</span>
   </div>
 
   {#if failure !== null}
@@ -204,7 +206,7 @@
   {/if}
 
   <footer>
-    <span class="picked" title={chosen ?? ""}>{chosen || "Nothing selected"}</span>
+    <span class="picked" title={chosen ?? ""}>{ltr(chosen || "Nothing selected")}</span>
     <button type="button" class="btn btn-ghost btn-sm" onclick={onclose}>Cancel</button>
     <button
       type="button"
@@ -224,6 +226,9 @@
     width: min(30rem, 100%);
     max-height: min(80vh, 40rem);
     display: grid;
+    /* Bounded, or a long path widens the column past the dialog and takes
+       Close and Use out of reach with it. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     gap: var(--space-3);
     padding: var(--space-4);
@@ -244,7 +249,7 @@
      folder, so it truncates from the front rather than wrapping the dialog. */
   .here {
     flex: 1; min-width: 0;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left;
     font-size: var(--text-sm); color: var(--text-2);
   }
   .entries { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: grid; gap: 1px; }
@@ -262,9 +267,13 @@
   footer { display: flex; align-items: center; gap: var(--space-2); }
   .picked {
     flex: 1; min-width: 0;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left;
     font-size: var(--text-sm); color: var(--text-3);
   }
   .muted { margin: 0; color: var(--text-3); font-size: var(--text-sm); }
   .error { margin: 0; color: var(--danger); font-size: var(--text-sm); }
+  @media (max-width: 767px), (pointer: coarse) {
+    .icon-btn { min-width: 44px; min-height: 44px; }
+    .entry { min-height: 44px; }
+  }
 </style>

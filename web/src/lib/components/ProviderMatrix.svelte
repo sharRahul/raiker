@@ -44,7 +44,7 @@
   } from "../providerConnections";
   import Icon from "./Icon.svelte";
   import ProviderLogo from "./ProviderLogo.svelte";
-  import ChatgptSignIn from "./ChatgptSignIn.svelte";
+  import SubscriptionSignIn from "./SubscriptionSignIn.svelte";
   import AvailableModels from "../views/models/AvailableModels.svelte";
   import { brand, providerNote } from "../views/models/providerBrands";
 
@@ -991,7 +991,7 @@
           <button class="btn btn-ghost btn-sm" type="button" aria-expanded={switchingAccount} disabled={busy[row.profileId] !== undefined} onclick={() => (switchingAccount = !switchingAccount)}>Switch account</button>
           <button class="btn btn-ghost btn-sm" type="button" disabled={busy[row.profileId] !== undefined} onclick={() => void disconnectSubscription(row)}>Sign out</button>
           {#if switchingAccount}
-            <ChatgptSignIn label="Sign in to another account" onconnected={(plan) => void subscriptionConnected(row, plan)} />
+            <SubscriptionSignIn label="Sign in to another account" onconnected={(plan) => void subscriptionConnected(row, plan)} />
           {/if}
         {:else if subscriptionAvailable}
           <!-- The subscription client is signed in to somebody's subscription account. That
@@ -1000,12 +1000,12 @@
           <button class="btn btn-sm btn-primary" type="button" disabled={busy[row.profileId] !== undefined} onclick={() => void connectSubscription(row)}>{busy[row.profileId] === "saving" ? "Connecting…" : "Use this subscription"}</button>
           <button class="btn btn-ghost btn-sm" type="button" aria-expanded={switchingAccount} disabled={busy[row.profileId] !== undefined} onclick={() => (switchingAccount = !switchingAccount)}>Use a different account</button>
           {#if switchingAccount}
-            <ChatgptSignIn label="Sign in to another account" onconnected={(plan) => void subscriptionConnected(row, plan)} />
+            <SubscriptionSignIn label="Sign in to another account" onconnected={(plan) => void subscriptionConnected(row, plan)} />
           {/if}
         {:else}
           <!-- Install, browser sign-in, device code and adoption
                in one control shared with the Models page. -->
-          <ChatgptSignIn onconnected={(plan) => void subscriptionConnected(row, plan)} />
+          <SubscriptionSignIn onconnected={(plan) => void subscriptionConnected(row, plan)} />
           <button class="btn btn-ghost btn-sm" type="button" disabled={busy[row.profileId] !== undefined} onclick={() => void connectSubscription(row)}>Use existing sign-in</button>
         {/if}
       </div>
@@ -1233,6 +1233,9 @@
     border: 0; background: transparent; color: var(--text-3);
     font-size: var(--text-xl); line-height: 1; cursor: pointer; padding: 0.1rem 0.35rem;
   }
+  @media (max-width: 767px), (pointer: coarse) {
+    .picker-dialog .close { min-width: 44px; min-height: 44px; }
+  }
   .picker-dialog footer { display: flex; justify-content: flex-end; }
 
   .provider-matrix {
@@ -1317,6 +1320,10 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     min-width: 0;
+  }
+  @media (max-width: 40rem) {
+    .row { grid-template-columns: minmax(0, 1fr); }
+    .controls { justify-content: flex-start; }
   }
   /* An open subscription sign-in gets the row's full line. */
   .controls :global([data-expanded="true"]) { flex: 1 1 100%; }

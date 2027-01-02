@@ -91,10 +91,21 @@ afterEach(() => {
 });
 
 describe("beta scope (VD-3, VD-4)", () => {
+  it("follows a Documents link while Design is already open", async () => {
+    stubFetch(routes());
+    window.location.hash = "#/design";
+    render(DesignView);
+    expect(await screen.findByRole("tab", { name: "Images · Preview" })).toHaveAttribute("aria-selected", "true");
+    window.location.hash = "#/design?view=documents";
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Documents" })).toHaveAttribute("aria-selected", "true"));
+    window.location.hash = "#/design";
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Images · Preview" })).toHaveAttribute("aria-selected", "true"));
+  });
+
   it("labels image generation Preview", async () => {
     stubFetch(routes());
     render(DesignView);
-    expect(await screen.findByTestId("image-preview-note")).toHaveTextContent(/Preview.*not been verified/);
+    expect(await screen.findByTestId("image-preview-note")).toHaveTextContent(/Preview.*made on this computer are tested.*Hosted image providers are not yet/);
     expect(screen.getByRole("tab", { name: "Images · Preview" })).toBeInTheDocument();
   });
 
@@ -529,6 +540,50 @@ describe("what happens to a picture once it is made", () => {
     await waitFor(() => expect(screen.getAllByRole("img").length).toBeGreaterThan(0));
     // A refusal has nothing to put on a canvas, so no canvas is opened.
     expect(screen.queryByRole("button", { name: "Back to everything" })).not.toBeInTheDocument();
+  });
+
+  function answeringPost(answer: () => Promise<Response>) {
+    stubFetch({
+      ...routes({
+        "GET /api/models": MODELS,
+        "GET /api/projects": { projects: [], active_project_id: null },
+        "GET /api/read-capabilities": { web_read: { enabled: false } },
+        "GET /api/surface-models": { surfaces: {} },
+      }),
+      "GET /api/images": { sizes: ["1024x1024"], generations: GENERATIONS },
+    });
+    const stubbed = fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === "POST" && String(input).endsWith("/api/images") ? answer() : stubbed(input, init));
+  }
+
+  async function ask() {
+    render(DesignView);
+    const prompt = await screen.findByLabelText("Describe the image");
+    await fireEvent.input(prompt, { target: { value: "a birch leaf" } });
+    const button = screen.getByRole("button", { name: "Generate" });
+    await waitFor(() => expect(button).not.toBeDisabled());
+    return { prompt, button };
+  }
+
+  it("scrolls to the placeholder, so sending visibly starts something", async () => {
+    answeringPost(() => new Promise(() => {}));
+    const { button } = await ask();
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(1400);
+    await fireEvent.click(button);
+    expect(await screen.findByTestId("design-generating")).toBeInTheDocument();
+    await waitFor(() => expect(document.getElementById("panel-images")?.scrollTop).toBe(1400));
+  });
+
+  it("says an image the owner stopped was stopped, and keeps the prompt", async () => {
+    answeringPost(async () => ({
+      ok: false, status: 400, json: async () => ({ detail: { reason_code: "local_image_stopped" } }),
+    }) as Response);
+    const { prompt, button } = await ask();
+    await fireEvent.click(button);
+    expect(await screen.findByText(/You stopped this image before it finished\. Your prompt is kept here\./)).toBeInTheDocument();
+    expect(screen.queryByText(/may already exist/)).toBeNull();
+    expect(prompt).toHaveValue("a birch leaf");
   });
 });
 

@@ -19,7 +19,7 @@ from raiker.models.exceptions import (
     ProviderUnsupportedCapabilityError,
 )
 from raiker.models.factory import ModelProviderFactory, ProviderRuntimePolicy
-from raiker.models.providers.anthropic_messages import (
+from raiker.models.providers.messages_api import (
     AsyncAnthropicMessagesProvider,
     _to_anthropic_messages,
 )

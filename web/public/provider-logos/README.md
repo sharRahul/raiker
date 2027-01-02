@@ -2,6 +2,8 @@
 
 These assets are bundled unchanged and used only to identify the selected
 provider next to its model. They do not imply endorsement or sponsorship.
+Some files are named for the shape they draw; `src/lib/brandMarks.ts` says which
+provider each one stands for.
 
 | Provider | Asset source | Usage basis |
 | --- | --- | --- |

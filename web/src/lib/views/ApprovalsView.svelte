@@ -14,7 +14,7 @@
   import Icon from "../components/Icon.svelte";
   import ClarifyCard from "../components/ClarifyCard.svelte";
   import DecisionChoices from "../components/DecisionChoices.svelte";
-  import { failedBecause, type DecideOptions } from "../approvalDecision";
+  import { BACKGROUND_NOTE, failedBecause, type DecideOptions } from "../approvalDecision";
   import LimitRuleSuggestions from "../components/LimitRuleSuggestions.svelte";
   import IdentityChip from "../components/IdentityChip.svelte";
   import ListDetail from "../components/ListDetail.svelte";
@@ -1005,6 +1005,7 @@
             {#if undoError}<p class="error" role="alert">{undoError}</p>{/if}
           </div>
         {:else}
+          {#if selected.approval.background}<p class="hint">{BACKGROUND_NOTE}</p>{/if}
           {#key selected.approval.approval_id}
             <DecisionChoices
               approvalId={selected.approval.approval_id}

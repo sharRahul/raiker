@@ -72,12 +72,20 @@
   let atList = $state(namesNoSection());
   const listing = $derived(phone && atList);
   let layoutElement = $state<HTMLElement>();
-  async function backToList() {
+  function backToList() {
     const left = active;
     atList = true;
-    window.location.hash = "#/settings";
-    await tick();
-    layoutElement?.querySelector<HTMLElement>(`[data-section="${left}"]`)?.focus();
+    openThenFocus("#/settings", `[data-section="${left}"]`);
+  }
+  /**
+   * A new address moves focus to the page (`App.svelte`), a moment after it is
+   * set. Placing focus before that lost it again now and then, so it waits.
+   */
+  function openThenFocus(hash: string, selector: string) {
+    const place = () => void tick().then(() => layoutElement?.querySelector<HTMLElement>(selector)?.focus());
+    if (window.location.hash === hash) return place();
+    window.addEventListener("hashchange", () => setTimeout(place, 0), { once: true });
+    window.location.hash = hash;
   }
 
   function selectAdvanced(next: AdvancedSetting) {
@@ -395,10 +403,13 @@
 
   function selectSection(id: string) {
     active = id;
-    window.location.hash = `#/settings?tab=${encodeURIComponent(id)}`;
-    if (!phone) return;
+    const hash = `#/settings?tab=${encodeURIComponent(id)}`;
+    if (!phone) {
+      window.location.hash = hash;
+      return;
+    }
     atList = false;
-    void tick().then(() => layoutElement?.querySelector<HTMLElement>(".back")?.focus());
+    openThenFocus(hash, ".back");
   }
 
   /**
@@ -493,7 +504,7 @@
     {#if elsewhere}<p class="computer-note"><Icon name="host" size="sm" /><span>{COMPUTER_SECTIONS_NOTE}</span></p>{/if}
   </nav>
   {:else}
-    <button type="button" class="btn btn-ghost back" onclick={() => void backToList()}><Icon name="chevron-left" size="sm" /> All settings</button>
+    <button type="button" class="btn btn-ghost back" onclick={backToList}><Icon name="chevron-left" size="sm" /> All settings</button>
   {/if}
 
   <div class="section-body">
@@ -621,9 +632,11 @@
   @media (max-width: 960px) {
     .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
     .section-rail { position: static; gap: var(--space-2); }
-    .rail-section { display: flex; flex-wrap: wrap; align-items: center; }
+    /* The label keeps its own column, so a second row of links starts under
+       the first one and not under the label. */
+    .rail-section { display: flex; flex-wrap: wrap; align-items: center; padding-left: 7.5rem; }
     .rail-section + .rail-section { margin-top: 0; }
-    .rail-group { width: 7.5rem; margin: 0; }
+    .rail-group { width: 7.5rem; margin: 0 0 0 -7.5rem; }
   }
   .computer-note { display: flex; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0 var(--space-3); color: var(--text-2); font-size: var(--text-sm); }
   .computer-note :global(svg) { flex: none; margin-top: .15rem; }
@@ -631,7 +644,7 @@
   /* A narrow window or a phone on its side: one row to swipe. */
   @media (min-width: 40.01rem) and (max-width: 47.9rem) {
     .section-rail { flex-direction: row; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--space-2)); }
-    .rail-section { flex-wrap: nowrap; flex: none; }
+    .rail-section { flex-wrap: nowrap; flex: none; padding-left: 0; }
     .rail-group { display: none; }
     .rail-item { white-space: nowrap; }
     .computer-note { flex: 0 0 18rem; margin: 0; }
@@ -640,8 +653,8 @@
   @media (max-width: 40rem) {
     .settings-layout { gap: var(--space-2); }
     .section-rail { gap: var(--space-4); }
-    .rail-section { display: grid; gap: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); overflow: hidden; }
-    .rail-group { width: auto; padding: var(--space-3) var(--space-3) var(--space-1); }
+    .rail-section { display: grid; gap: 0; padding-left: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); overflow: hidden; }
+    .rail-group { width: auto; margin: 0; padding: var(--space-3) var(--space-3) var(--space-1); }
     .rail-item { grid-template-columns: auto 1fr auto auto; min-height: 3rem; border-radius: 0; }
     .rail-item + .rail-item { border-top: 1px solid var(--border); }
   }

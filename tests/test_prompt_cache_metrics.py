@@ -31,8 +31,8 @@ from raiker.models.contracts import (
     ModelResponse,
     summarize_model_usage,
 )
-from raiker.models.providers.anthropic_messages import AsyncAnthropicMessagesProvider
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
+from raiker.models.providers.messages_api import AsyncAnthropicMessagesProvider
 from raiker.models.session_state import TERMINAL_MODEL_SESSION_ID
 
 # ── Provider-agnostic usage normalisation ─────────────────────────────────────

@@ -448,6 +448,8 @@ describe("WorkbenchView", () => {
 
     const rail = await screen.findByRole("complementary", { name: "Needs your attention" });
     expect(await within(rail).findByText(/still checking Raiker itself/i)).toBeInTheDocument();
+    // Loading is not something to act on.
+    expect(within(rail).queryByText("Health check")).toBeNull();
     expect(within(rail).queryByText(/could not read/i)).toBeNull();
     expect(within(rail).queryByText(/nothing needs you right now/i)).toBeNull();
   });

@@ -79,7 +79,7 @@
   import { modelName } from "../modelPresentation";
   import { providerName, relativeTime } from "../format";
   import { offerDesignHandoff } from "../designHandoff.svelte";
-  import { isPhone } from "../phone.svelte";
+  import { byTouch, isPhone } from "../phone.svelte";
 
   let { projects = null }: { projects?: ProjectsList | null } = $props();
 
@@ -1434,7 +1434,7 @@
         {#if frame}
           <p class="stage-head muted">
             {#if enteredName}<span class="entered-note" data-testid="entered-group">Inside {enteredName} — Escape leaves the group.</span>{/if}
-            {frame.name} · {frame.width}×{frame.height} — {#if isPhone()}drag a layer to move it, or a handle to resize or rotate.{:else}double-click a group to select inside it; drag a layer to move it (it snaps to edges and centres; hold Alt to place freely), drag a handle to resize or rotate, Shift-click to select more. Arrow keys nudge (Shift for 10px), Delete removes, Ctrl+Z undoes.{/if}
+            {frame.name} · {frame.width}×{frame.height} — {#if isPhone() || byTouch()}drag a layer to move it, or a handle to resize or rotate.{:else}double-click a group to select inside it; drag a layer to move it (it snaps to edges and centres; hold Alt to place freely), drag a handle to resize or rotate, Shift-click to select more. Arrow keys nudge (Shift for 10px), Delete removes, Ctrl+Z undoes.{/if}
           </p>
           <!-- The canvas is one keyboard stop: arrows move the selected layer,
                Delete removes it, Escape clears the selection, Ctrl+Z undoes.
@@ -2039,6 +2039,10 @@
   @media (max-width: 79.9rem) {
     .workspace { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); }
     .right { grid-column: 1 / -1; }
+  }
+  @media (max-width: 767px), (pointer: coarse) {
+    .back, .layer-row { min-height: 44px; }
+    .icon-btn { min-width: 44px; min-height: 44px; }
   }
   /* A phone: one column, the canvas first and its frames and layers under it.
      Side by side left the canvas a strip and ran the page off the screen. */

@@ -126,12 +126,17 @@
 
   function toggle(): void {
     open = !open;
-    if (open) {
-      // Build remains mounted while the owner reviews an approval. Re-read on
-      // open so a command executed on that other page appears immediately.
-      void loadEnvironment();
-      void refresh();
-    }
+  }
+
+  /** Re-read only when a command was added or changed, so an open transcript stays still. */
+  async function findNewRuns() {
+    const target = sessionId;
+    try {
+      const view = await api.commandRuns(target ?? "build_workspace");
+      if (target !== sessionId) return;
+      const seen = (list: CommandRunView[]) => list.map((run) => `${run.run_id}:${run.state}`).join();
+      if (seen(view.runs) !== seen(runs)) await refresh();
+    } catch { /* The next look tries again. */ }
   }
 
   function statusLabel(run: CommandRunView | null): string {
@@ -139,7 +144,10 @@
     return humanize(run.state);
   }
 
+  // Runs again when the pane opens, from its own heading or from Build's
+  // toolbar, so a command that ran while it was closed is there.
   $effect(() => {
+    void open;
     if (!visible) return;
     void loadEnvironment();
     void refresh(sessionId);
@@ -147,7 +155,12 @@
 
   onMount(() => {
     if (fill) open = true;
-    timer = setInterval(() => { if (open && selected && !terminal) void refresh(); }, 800);
+    let idleTicks = 0;
+    timer = setInterval(() => {
+      if (!open || !visible) return;
+      if (selected && !terminal) void refresh();
+      else if (++idleTicks % 4 === 0) void findNewRuns();
+    }, 800);
     return () => { if (timer !== null) clearInterval(timer); };
   });
 </script>

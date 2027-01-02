@@ -354,4 +354,11 @@ describe("words for what happened", () => {
       collectReasoning([event("reasoning_delta", "Search "), event("reasoning_delta", "first."), event("tool"), event("reasoning_delta", "Nothing.")]),
     ).toBe("Search first.\n\nNothing.");
   });
+
+  it("starts a new paragraph when the model is asked again after a refused step", () => {
+    const event = (kind: string, text = "", event_type = "") => ({ kind, text, event_type, payload: {}, response: null }) as never;
+    expect(
+      collectReasoning([event("reasoning_delta", "Ask."), event("lifecycle", "", "model_request_started"), event("reasoning_delta", "Try again.")]),
+    ).toBe("Ask.\n\nTry again.");
+  });
 });
