@@ -320,7 +320,7 @@
             </td>
             <td class="summary-cell" class:none={!ev.summary}>{ev.summary ?? "—"}</td>
             <td class="mono ids">
-              <span>{shortId(ev.session_id)}</span>{#if ev.turn_id}<span class="dot" aria-hidden="true">{" · "}</span><span>{shortId(ev.turn_id)}</span>{/if}
+              <span>{shortId(ev.session_id)}</span>{#if ev.turn_id}<span class="dot" aria-hidden="true">·</span><span>{shortId(ev.turn_id)}</span>{/if}
             </td>
             <td class="when" title={ev.timestamp}>{relativeTime(ev.timestamp)}</td>
           </tr>
@@ -331,6 +331,7 @@
 {/if}
 
 <style>
+  .ids .dot { margin: 0 0.35em; }
   .subscriptions {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
