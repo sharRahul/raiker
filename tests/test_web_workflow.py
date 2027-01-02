@@ -1,4 +1,4 @@
-"""GCR-15 — the web job runs for the contracts the web client reads.
+"""The web job runs for the contracts the web client reads.
 
 The web job used to live in its own workflow triggered on `web/**` alone, so a
 backend-only change to an API route or a read DTO could merge without the client

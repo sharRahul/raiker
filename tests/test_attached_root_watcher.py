@@ -161,7 +161,7 @@ class TestWorker:
 
 
 class TestWatcherHealth:
-    """GCR-47 — the loop's own failures, which used to leave no trace at all.
+    """The loop's own failures, which used to leave no trace at all.
 
     `_cycle` was wrapped in `suppress(Exception)`. A failure inside it that
     happened *before* any project was reached — enumerating the indexed roots,

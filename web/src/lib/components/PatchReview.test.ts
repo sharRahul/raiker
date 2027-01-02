@@ -1,5 +1,5 @@
 /**
- * BR-D04 — the Changes pane reviews the exact patch once, and shows the stored
+ * The Changes pane reviews the exact patch once, and shows the stored
  * review of the same patch instead of a second set of findings.
  */
 import { fireEvent, render, screen } from "@testing-library/svelte";

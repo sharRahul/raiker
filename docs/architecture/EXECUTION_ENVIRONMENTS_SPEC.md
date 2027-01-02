@@ -1,9 +1,9 @@
 # Execution Environments Specification
 
-Raiker can execute work locally or in isolated, remote, containerised, or cloud environments according to phase-scheduled execution profiles. Execution environments are high-risk because they can mutate files, consume resources, leak data, or run untrusted code.
+Raiker runs commands in this machine's native sandbox, or on a remote target the owner configured. Execution environments are high-risk because they can mutate files, consume resources, leak data, or run untrusted code.
 
-Local native and contained container execution remain available through
-policy-gated tools. Owner-configured SSH and existing Daytona sandboxes now have
+Every local command runs in the native sandbox or is refused; Docker and Podman
+were removed ([migration record](NATIVE_SANDBOX_MIGRATION.md)). Owner-configured SSH and existing Daytona sandboxes now have
 real, approval-required executors. Other profile types remain documented and
 fail closed until they receive an executor and the controls below.
 
@@ -20,7 +20,7 @@ fail closed until they receive an executor and the controls below.
 - Chat, Build, and Schedule display the same selected profile and capacity
   facts. Selection grants no authority: the capability gate, decision mode,
   policy review, approval, and owner/profile match are rechecked at execution.
-- No surface silently falls back from local/container to SSH or cloud.
+- No surface silently falls back from the local sandbox to SSH or cloud.
 
 The provider-spend interface accepts cumulative billing snapshots. When a
 deployment cannot supply them, the Runtime UI says `provider unavailable` and
@@ -36,7 +36,7 @@ Raiker execution environments must support:
 
 1. local native tool execution;
 2. command approval gates;
-3. container sandboxing;
+3. native sandboxing;
 4. Git worktree isolation;
 5. SSH remote hosts;
 6. VPS and persistent sandbox profiles;
@@ -54,9 +54,10 @@ Raiker execution environments must support:
 
 | Environment | Build phase | Default policy | Profile state |
 |---|---:|---|---|
-| `local_native` | Phase 1 | tools policy-gated | enabled |
+| `native_sandbox` | shipped | tools policy-gated | enabled where measured as enforced |
+| `local_native` | retired | resolves to `native_sandbox` | stored selections only |
 | `git_worktree` | Phase 2 | needs approval | disabled until configured |
-| `container` | Phase 4 | disabled until configured | profile available |
+| `container` | removed | refused (`container_environment_retired`) | stored profiles are inert history |
 | `ssh` | Phase 4 | disabled until configured | profile available |
 | `vps` | Phase 4 | disabled until configured | profile available |
 | `kubernetes` | Phase 5 | disabled until configured | profile available |
@@ -72,7 +73,7 @@ Raiker execution environments must support:
 {
   "schema_version": "1.0",
   "execution_profile_id": "local-safe",
-  "environment_type": "local_native",
+  "environment_type": "native_sandbox",
   "build_phase": "phase_1",
   "default_state": "enabled",
   "workspace_root": "/workspace/project",
@@ -105,9 +106,9 @@ Raiker execution environments must support:
 
 ---
 
-## Local Native Execution
+## Local Execution
 
-Local native execution is allowed only through tool broker actions.
+Local execution is allowed only through tool broker actions, inside the native sandbox.
 
 Requirements:
 
@@ -134,24 +135,6 @@ Rules:
 - checkpoints must link to worktree;
 - diff/merge plan must be shown before applying to main workspace;
 - worktree state appears in TUI/Desktop/Web dashboard.
-
----
-
-## Container Execution
-
-Container execution must define:
-
-- image source;
-- image digest/checksum;
-- network mode;
-- mounted paths;
-- user ID;
-- resource limits;
-- secret reference policy;
-- artifact paths;
-- cleanup policy.
-
-No unpinned image execution by default.
 
 ---
 
@@ -194,6 +177,9 @@ Execution artifacts must include artifact ID, source task/action, path or storag
 ---
 
 ## Events
+
+> Part of the design target: a name here that is not in `EVENT_TYPES`
+> (`raiker/contracts/models.py`) is not emitted.
 
 Required events:
 

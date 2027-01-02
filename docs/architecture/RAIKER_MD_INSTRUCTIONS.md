@@ -5,8 +5,7 @@
 to [FIXED-1474](../plans/FIXED_ITEMS.md#fixed-1474--builds-context-inspector-did-not-say-which-instruction-files-a-turn-follows)).
 **Design date:** 2026-11-10. The owner approved global plus project-root scope with the
 reviewed-revision design below, then removed nested (subdirectory) files. This
-document began as `docs/plans/RAIKER_PROJECT_INSTRUCTIONS_DESIGN.md` and moved
-here once every step of its plan shipped.
+document began as a plan and moved here once every step of it shipped.
 
 ## As built
 

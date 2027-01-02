@@ -1,6 +1,8 @@
 # Self-Improvement Model
 
-Status: specification (no runtime self-improvement is enabled in code today). This doc makes
+Status: specification, with one part built: lessons from Raiker's own completed work are kept as
+memory the owner can undo (`raiker/memory/lessons.py`; see the [memory guide](../guide/memory.md)).
+The learned skills and other artifacts below are not built. This doc makes
 self-improvement a first-class Raiker capability instead of a sub-section of
 `docs/architecture/EIDETIC_MEMORY_AND_LEARNING_SPEC.md`. It defines what Raiker may learn, how learning is
 proposed, reviewed, stored, and verified, and the safety boundaries that keep self-improvement
@@ -125,7 +127,7 @@ one — it is evaluated against two sets on the same execution profile:
    `skill_trace` retrieval mode of `EIDETIC_MEMORY_AND_LEARNING_SPEC.md`.
 
 **Replay eligibility.** A historical task is replayed only when every recorded tool call was
-read-only or confined to a disposable workspace (Build sandbox or governed container).
+read-only or confined to a disposable workspace (the native sandbox).
 Tasks with outside effects — sends, publishes, connector writes, purchases, anything with a
 provider receipt — are never replayed; they are represented by fixtures with stubbed effects or
 left out. Replay runs through the normal broker and policy path under the original task's

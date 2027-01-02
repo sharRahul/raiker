@@ -298,7 +298,7 @@ def test_receipt_canonical_json_matches_digest() -> None:
 
 
 def test_the_backend_column_names_what_ran_the_command(store: CommandStore) -> None:
-    """BUG-197 — the row the owner browses must agree with the receipt.
+    """The row the owner browses must agree with the receipt.
 
     Every ``command_runs`` row carried ``backend = ''`` while the receipt
     recorded the real backend, so the immutable record knew what ran a command

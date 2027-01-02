@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * 06 §5 — choose the project preset this conversation starts its next turns
+   * choose the project preset this conversation starts its next turns
    * with. A preset names a persona and/or a model; it grants no tool, and a
    * turn's own persona or model choice still wins. "Save current as preset"
    * stores the composer's model under a name, scoped to this project.
@@ -56,6 +56,8 @@
   }
 </script>
 
+<!-- With nothing saved and nothing to save, the only choice would be None. -->
+{#if presets.length > 0 || chosen || naming || notice || problem || (modelProfile && model)}
 <div class="preset">
   <label>Preset
     <select bind:value={chosen} onchange={() => void choose()}>
@@ -74,6 +76,7 @@
   {#if notice}<span class="note" role="status">{notice}</span>{/if}
   {#if problem}<span class="problem" role="alert">{problem}</span>{/if}
 </div>
+{/if}
 
 <style>
   .preset{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap;font-size:var(--text-sm)}

@@ -1,4 +1,4 @@
-"""ADR-0005 — what the persona routes answer with."""
+"""What the persona routes answer with."""
 
 from __future__ import annotations
 

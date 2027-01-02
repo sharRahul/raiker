@@ -1,4 +1,4 @@
-"""BUG-194 — Raiker's half of the supervisor channel.
+"""Raiker's half of the supervisor channel.
 
 `SupervisedProcess` is deliberately shaped like `RunningProcess`: `poll`,
 `wait`, `write`, `terminate`. The service does not have two lifecycles to
@@ -65,7 +65,7 @@ SUPERVISOR_DIRECTORY = Path(".raiker") / "command-supervisors"
 #: on Linux, 104 on macOS — and it is the *path string* that has to fit, not the
 #: file. A workspace nested deeply enough would therefore make the socket
 #: unbindable while every other part of the run worked, which is exactly the
-#: class of failure BUG-216 records elsewhere in this repository. So the control
+#: class of failure described here elsewhere in this repository. So the control
 #: endpoint does not live beside the journal: it lives in a short, per-workspace
 #: directory under the platform's runtime area, 0700, with the socket itself
 #: 0600. The security argument does not rest on where the file is — the channel

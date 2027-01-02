@@ -287,7 +287,7 @@ for every row that is not `Implemented`, `N/A` or `Different by design`.
 | Reference capability | Platform(s) | Raiker surface | Status | Where | Gap | Beyond? |
 |---|---|---|---|---|---|---|
 | A human decision before a risky action | All | Approvals | Implemented | `raiker/approvals/`, Approvals view | — | PARITY |
-| Approving actually performs the action | All | Approvals | Implemented | `EXECUTABLE_ON_APPROVAL` — 12 capabilities relayed and re-governed | `process`, `network` and every other capability stay decision-only, deliberately | **YES — improvement** |
+| Approving actually performs the action | All | Approvals | Implemented | `EXECUTABLE_ON_APPROVAL` — each capability relayed and re-governed | `process` and every other capability stay decision-only, deliberately | **YES — improvement** |
 | The approval says what will happen *before* the decision | Partially — reference products show the tool call | Approvals | Implemented | `raiker/approval_previews.py`, `approval_preview_registry.py` | — | **YES — improvement** |
 | Re-governing at execution time, not only at proposal time | None | Shared runtime | Implemented | `ApprovalExecutionBridge` re-checks gate, policy and posture | — | **YES — differentiator** |
 | A step-up for opening a higher-risk gate | Managed policy in external coding assistant and connected-workspace assistant | Permissions | Implemented | `runtime_gate_manager` + reason + typed phrase + threat-model acknowledgement | The typed phrase is intent, not a credential — WebAuthn step-up is ADD-15 | **YES — differentiator** |
@@ -301,19 +301,19 @@ for every row that is not `Implemented`, `N/A` or `Different by design`.
 
 | Reference capability | Platform(s) | Raiker surface | Status | Where | Gap | Beyond? |
 |---|---|---|---|---|---|---|
-| OS-enforced filesystem isolation for commands | external coding assistant (Seatbelt / bubblewrap+seccomp), local subscription client, reference platform (containers) | Build, shared runtime | Implemented | `native/` runner: Windows AppContainer, Linux bubblewrap, macOS Seatbelt | — | PARITY |
+| OS-enforced filesystem isolation for commands | external coding assistant (Seatbelt / bubblewrap+seccomp), local subscription client, reference platform (containers) | Build, shared runtime | Implemented | `native/` runner: Windows restricted account or WSL2, Linux bubblewrap, macOS Seatbelt | — | PARITY |
 | A native **Windows** OS sandbox | local subscription client only — external coding assistant's Bash sandbox does **not** support native Windows and directs users to WSL2 | Build | Implemented | AppContainer + Job Object with `KILL_ON_JOB_CLOSE` | local subscription client additionally layers a restricted token; Raiker does not, and says so | **YES — improvement** |
-| Network denied by default inside the sandbox | external coding assistant, local subscription client, reference platform (`network: none`) | Build | Partial | `native_sandbox` holds no network capability; container uses `--network none` | `local_native` is the default selection and has no OS egress boundary | PARITY |
+| Network denied by default inside the sandbox | external coding assistant, local subscription client, reference platform (`network: none`) | Build | Partial | `native_sandbox` holds no network capability, and every governed command runs in it or is refused | Allow-listed downloads are off by default and not measured on every platform | PARITY |
 | The boundary is **measured**, not declared | None | Build, Observability | Implemented | `raiker-command-runner --probe`: six differential observations with control arms; `indeterminate` when the control fails | — | **YES — differentiator** |
 | Filtered domain egress from inside the sandbox | external coding assistant `network.allowedDomains` + proxy | Build | Partial | Policy, HMAC run tokens, CONNECT proxy, address pinning and revocation are built | `filtered_network` stays false without a live bypass/revocation proof | PARITY |
 | Credential masking with sentinel substitution at the proxy | external coding assistant `sandbox.credentials` `mask` + `injectHosts` | Platform-wide | Proposed | Nearest built control is the git-credential loan (`raiker/runtime/git_credential.py`) | No general sentinel/substitution path for arbitrary credentials | **YES — improvement** |
 | Credential files and env vars denied to sandboxed commands | external coding assistant `credentials.files` / `credentials.envVars` `deny` | Build | Implemented | Minimal child environment; `.raiker` denied, `.git` read-only | No owner-authored per-path credential deny list | PARITY |
-| A persistent session environment | external coding assistant, reference platform, reference platform | Build | Implemented | Container name is a function of owner+session+profile; reset controls ship with it | `native_sandbox` stays per-run deliberately — a predictable AppContainer name is a hole | PARITY |
+| A persistent session environment | external coding assistant, reference platform, reference platform | Build | Partial | A task keeps one disposable project copy for its session; the sandbox itself is built per run | A persistent sandbox left with the container backend | PARITY |
 | Background start / poll / wait / log / kill | external coding assistant, local subscription client, reference platform, reference platform | Build | Implemented | `run_command background:true`, `background_run`, lease reconciliation | POSIX only for PTY and restart reattachment | PARITY |
 | PTY / interactive input | external coding assistant, local subscription client, reference platform | Build | Partial | `openpty` on POSIX | Windows ConPTY is unreachable from an AppContainer token (BUG-194) | PARITY |
 | Remote SSH / cloud sandbox backends | reference platform (local, Docker, SSH, Singularity, Modal, Daytona, Vercel Sandbox), local subscription client cloud, reference platform (`ssh`, `openshell`) | Build | Partial | SSH and Daytona adapters with host-key pin, cost ceiling and no host fallback | Supervisor install/upgrade lifecycle and live remote proof remain open | PARITY |
 | An escape hatch that runs a command outside the sandbox | external coding assistant `dangerouslyDisableSandbox`, local subscription client `danger-full-access` | Build | Different by design | — | Raiker refuses the concept: an unavailable environment is refused, never rerouted to the host | **AVOID — see [4.2](#42-an-escape-hatch-out-of-the-sandbox)** |
-| VM-strength containment | external workspace assistant | Build | Proposed | — | Shared-kernel containers only (ADD-12) | NO — complexity |
+| VM-strength containment | external workspace assistant | Build | Proposed | — | Operating-system sandbox only (ADD-12) | NO — complexity |
 
 ### 2.5 Extensibility — hooks
 
@@ -467,7 +467,7 @@ for every row that is not `Implemented`, `N/A` or `Different by design`.
 | Web egress control | external coding assistant `network.allowedDomains` (allowlist) | Settings → Web access | Different by design | Owner **blocklist** plus an address guard that cannot be switched off | — | **Different — see [3.8](#38-a-blocklist-plus-an-address-guard-instead-of-an-allowlist)** |
 | Redaction before storage or display | Coding agents suppress known secrets in logs | Platform-wide | Implemented | Incremental UTF-8 redaction at every split, exact loaned secrets, PEM blocks, stream boundaries | — | **YES — improvement** |
 | Owner-visible containment of a misbehaving component | Config-level disable in external coding assistant and local subscription client | Settings → Security | Implemented | Per-subject `active`/`paused`/`killed`, revocable in one press | — | **YES — differentiator** |
-| Signed, verifiable releases | Not established by cited source | Platform-wide | Partial | `.github/workflows/release.yml` refuses to build without signing identities | No signed artifact has been published yet | PARITY |
+| Signed, verifiable releases | Not established by cited source | Platform-wide | Partial | `.github/workflows/release.yml` signs each download with the repository's GitHub identity | No platform certificates; no release has been published yet | PARITY |
 | A hardware root of trust for the owner credential | None | Platform-wide | Proposed | — | ADD-14 | **YES — differentiator** |
 
 ### 2.13 Interfaces and developer controls
@@ -797,7 +797,7 @@ had to be true first:
 | # | Capability | Proposed action | Governance effect | Beyond? |
 |---|---|---|---|---|
 | ~~5~~ | ~~Vector recall is linear (MEM-10 remainder)~~ | **Done 2026-08-28 — [FIXED-301](../plans/FIXED_ITEMS.md#fixed-301--every-memory-recall-rebuilt-and-linearly-scanned-the-entire-vector-space).** Revision-checked cache with exact small-corpus ranking and bounded approximate lookup plus exact re-ranking | Cache invalidation follows every vector, projection and eligibility mutation, so performance never widens recall | PARITY |
-| 6 | Filtered domain egress unproven | Complete the container proof for allowed traffic, bypass denial and mid-stream revocation | `filtered_network` stays false until the boundary is measured, which is the rule the sandbox card is built on | PARITY |
+| 6 | Filtered domain egress unproven | Complete the native-sandbox proof for allowed traffic, bypass denial and mid-stream revocation | `filtered_network` stays false until the boundary is measured, which is the rule the sandbox card is built on | PARITY |
 | 7 | Credential delivery and delta quarantine | Finish copy-on-write delivery and the two-pass delta merge | Post-use quarantine of what a credentialed run left behind is a control no compared product exposes | **YES — differentiator** |
 | 8 | Windows PTY and restart reattachment (BUG-194) | Design an authorised Windows transport rather than porting the POSIX one | A named pipe is reachable by name from any session; the authorisation story has to come first | PARITY |
 
@@ -853,7 +853,7 @@ had to be true first:
 | # | Capability | Proposed action | Governance effect | Beyond? |
 |---|---|---|---|---|
 | 31 | LSP surface (BUG-227) | Decide whether Raiker wants a language-server client at all before building one to satisfy a manifest field | The code map already answers part of the need | NO — little advantage |
-| 32 | Ephemeral micro-VMs (ADD-12) | Replace shared-kernel containers for the highest-risk work | A different class of boundary; only external workspace assistant has one | NO — complexity |
+| 32 | Ephemeral micro-VMs (ADD-12) | Replace the operating-system sandbox for the highest-risk work | A different class of boundary; only external workspace assistant has one | NO — complexity |
 | 33 | IDE extension | Phase 8 deferred | No governance effect; a surface question | NO — little advantage |
 
 ---

@@ -32,7 +32,7 @@ _BUILTIN_CONFIG_RESOURCES = {
 class BuiltinConfigSource:
     """Where a built-in registry was actually read from, and why.
 
-    GCR-45 — independent of the working directory the owner launched from, and
+    Independent of the working directory the owner launched from, and
     reported, because a resolution nobody can see is a resolution nobody can
     check.
     """
@@ -93,7 +93,7 @@ def resolve_builtin_config(path: str | Path) -> BuiltinConfigSource:
 
     Order, and there are only two entries in it: the explicit
     ``RAIKER_CONFIG_DIR`` override, then the packaged resource that ships with
-    Raiker. The current working directory is not consulted (GCR-45) — for an
+    Raiker. The current working directory is not consulted — for an
     installed application it is incidental process state, and letting it win
     meant a stale checkout beside the terminal could silently replace the model
     registry.
@@ -136,7 +136,7 @@ class ModelProfileRegistry:
         provider_display_names: dict[str, str] | None = None,
     ) -> None:
         self.profiles = profiles
-        # OPT-14 — how a provider is named to the owner, declared once beside
+        # How a provider is named to the owner, declared once beside
         # the profiles it describes. Presentation only: nothing here is read by
         # policy, endpoint classification or any gate.
         self.provider_display_names = dict(provider_display_names or {})
@@ -219,7 +219,7 @@ class ModelProfileRegistry:
     def resolve(self, provider: str, model: str) -> ModelProfile:
         # A profile id in the provider position names one profile exactly. It is
         # how a turn names one of several slots that share a provider (four
-        # OpenAI-compatible endpoints), which a provider name cannot.
+        # chat-completions endpoints), which a provider name cannot.
         by_id = next((profile for profile in self.profiles if profile.profile_id == provider), None)
         if by_id is not None and by_id.provider != provider:
             if by_id.model == model or not model or "<" in model or ">" in model:
@@ -246,7 +246,7 @@ class ModelProfileRegistry:
     def turn_token(self, profile: ModelProfile) -> str:
         """What a turn calls ``profile`` by: its provider, unless that is ambiguous.
 
-        Several placeholder profiles under one provider (the OpenAI-compatible
+        Several placeholder profiles under one provider (the chat-completions
         slots) cannot be told apart by provider name — every lookup would land on
         the first — so they are named by profile id instead.
         """
@@ -279,7 +279,7 @@ class ModelProfileRegistry:
 #: The one place a provider name a caller wrote becomes the name the registry
 #: files profiles under.
 #:
-#: GCR-17 — there were three. ``resolve()`` folded underscores to hyphens and
+#: There were three. ``resolve()`` folded underscores to hyphens and
 #: aliased ``llama-cpp`` to ``llama.cpp``; ``profiles_for_provider()`` did both
 #: too; ``find()`` did only the first. So ``find("llama_cpp", model)`` returned
 #: nothing about a profile ``resolve("llama_cpp", model)`` returns, and a caller

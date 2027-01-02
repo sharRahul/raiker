@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Leave a session's sandbox copy the way a sandboxed command would (BD-3, BD-4).
+"""Leave a session's sandbox copy the way a sandboxed command would.
 
 The live Build review needs a copy with changes in it. Producing one through a
 real command needs a host whose native sandbox is enforced; this harness writes

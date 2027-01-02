@@ -1,6 +1,6 @@
 """Engines Raiker installs and runs itself: model servers and speech engines.
 
-Voice spec §10. The llama.cpp work (PR #245) built the pieces every managed
+The llama.cpp work built the pieces every managed
 engine needs — hardware detection, a verified download, safe unpacking, a
 contained process with a log and a pid file, orphan reaping. Speech engines
 reuse those same functions rather than copies of them; this package is where a

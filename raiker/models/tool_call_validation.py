@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from raiker.contracts.ids import new_id
@@ -31,7 +32,7 @@ _TOOL_DESCRIPTIONS = TOOL_DESCRIPTIONS
 
 # A projected MCP tool (``mcp__<server>__<tool>``) is deliberately *not* in the
 # registry: the tools a turn may call depend on which servers the owner
-# connected (BUG-12), so the set is dynamic and validation checks the *shape*
+# connected, so the set is dynamic and validation checks the *shape*
 # and stays store-free. Whether that server and tool actually exist is answered
 # at execution, where the capability gate, the decision mode, containment, and
 # the advertised tool list all apply. Reaching a registered server runs code
@@ -57,7 +58,7 @@ class ToolCallRejected(ValueError):
         self.tool_name = tool_name
 
 
-# ADD-22 — the shape a question has to have before it reaches the owner.
+# The shape a question has to have before it reaches the owner.
 #
 # The bounds match the reference contract (1-4 questions, 2-4 options each, a
 # short header) because they are good bounds and because a Raiker skill an owner
@@ -71,7 +72,7 @@ MIN_OWNER_QUESTION_OPTIONS = 2
 MAX_OWNER_QUESTION_CHARS = 400
 MAX_OWNER_HEADER_CHARS = 12
 MAX_OWNER_OPTION_CHARS = 200
-#: TOOL-08 — an option's preview (a snippet, a layout, a draft line) is shown
+#: An option's preview (a snippet, a layout, a draft line) is shown
 #: only when the owner looks at that option, so it may be longer than a label.
 MAX_OWNER_PREVIEW_CHARS = 1200
 
@@ -87,8 +88,47 @@ def _text(value: object, limit: int, field: str) -> str:
     return text
 
 
+def _shortened(text: str, limit: int) -> str:
+    """*text* within *limit*, ending at a whole word where there is one."""
+    cut = text[:limit]
+    if not text[limit].isspace() and " " in cut:
+        cut = cut.rsplit(" ", 1)[0]
+    return cut.rstrip()
+
+
+def _list_from_text(value: object) -> object:
+    """The list in *value* when a small model wrote it as JSON text."""
+    if not isinstance(value, str):
+        return value
+    try:
+        decoded = json.loads(value)
+    except ValueError:
+        return value
+    return decoded if isinstance(decoded, list) else value
+
+
+def _owner_question_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
+    """The questions in their one shape, however a small model wrapped them.
+
+    It often sends a single question with no list around it, and the choices as
+    JSON text. What is read here is checked like any other question.
+    """
+    questions = arguments.get("questions")
+    if questions is None and "question" in arguments:
+        questions = [dict(arguments)]
+    questions = _list_from_text(questions)
+    if isinstance(questions, list):
+        questions = [
+            {**entry, "options": _list_from_text(entry.get("options"))} if isinstance(entry, dict) else entry
+            for entry in questions
+        ]
+    return {"questions": questions}
+
+
 def _validate_owner_questions(value: object) -> None:
     """Refuse a malformed question before the owner is ever shown one."""
+    if isinstance(value, str) and value.strip():
+        raise ToolCallRejected("questions_not_a_list", tool_name=OWNER_QUESTION_TOOL)
     if not isinstance(value, list) or not value:
         raise ToolCallRejected("questions_missing", tool_name=OWNER_QUESTION_TOOL)
     if len(value) > MAX_OWNER_QUESTIONS:
@@ -105,10 +145,10 @@ def _validate_owner_questions(value: object) -> None:
             raise ToolCallRejected("duplicate_question", tool_name=OWNER_QUESTION_TOOL)
         seen.add(question)
         # A label one word too long is shortened, not refused: sent back to a small
-        # model, it cost the whole question (FIXED-1706).
+        # model, it cost the whole question.
         header = entry.get("header")
         if isinstance(header, str) and len(header.strip()) > MAX_OWNER_HEADER_CHARS:
-            entry["header"] = header.strip()[:MAX_OWNER_HEADER_CHARS].rstrip()
+            entry["header"] = _shortened(header.strip(), MAX_OWNER_HEADER_CHARS)
         _text(entry.get("header"), MAX_OWNER_HEADER_CHARS, "header")
         options = entry.get("options")
         if not isinstance(options, list):
@@ -127,7 +167,7 @@ def _validate_owner_questions(value: object) -> None:
                 raise ToolCallRejected("duplicate_option", tool_name=OWNER_QUESTION_TOOL)
             labels.add(label)
             _text(option.get("description"), MAX_OWNER_OPTION_CHARS, "option_description")
-            # TOOL-08 — a recommendation is the model's suggestion, drawn as a
+            # A recommendation is the model's suggestion, drawn as a
             # tag by the app; it never pre-selects, so it is a marker and only
             # one option per question may carry it.
             if "recommended" in option:
@@ -180,7 +220,7 @@ def tool_spec(name: str) -> ToolSpec:
     """
     required = [*_REQUIRED_ARGS.get(name, ()), *_REQUIRED_LIST_ARGS.get(name, ())]
     schemas = _ARG_SCHEMAS.get(name, {})
-    # Claude's tool shape: every property has a type and a description. A
+    # Every property has a type and a description. A
     # tool's own schema wins; otherwise the shared parameter docs fill it in.
     properties: dict[str, Any] = {
         arg: {**(arg_doc(name, arg) or {"type": "string"}), **schemas.get(arg, {})}
@@ -227,7 +267,13 @@ def validate_tool_call(proposal: ToolCallProposal) -> ToolAction:
             proposed_by="model",
         )
     if tool_name == OWNER_QUESTION_TOOL:
+        arguments = _owner_question_arguments(arguments)
         _validate_owner_questions(arguments.get("questions"))
+    # Small models send a yes or no as text, and "false" would read as true.
+    for field, schema in _ARG_SCHEMAS.get(tool_name, {}).items():
+        said = arguments.get(field)
+        if schema.get("type") == "boolean" and isinstance(said, str) and said.strip().lower() in {"true", "false"}:
+            arguments = {**arguments, field: said.strip().lower() == "true"}
     for required in _REQUIRED_ARGS.get(tool_name, ()):
         value = arguments.get(required)
         if not isinstance(value, str) or value == "":
@@ -236,7 +282,7 @@ def validate_tool_call(proposal: ToolCallProposal) -> ToolAction:
         listed = arguments.get(required)
         if not isinstance(listed, list) or not listed:
             raise ToolCallRejected(f"missing_argument:{required}", tool_name=tool_name)
-    # TOOL-99 — `old_text` became optional so `insert_line` could exist, not so
+    # `old_text` became optional so `insert_line` could exist, not so
     # an edit could name neither: a call with no insert line still has to say
     # what it replaces, refused here exactly as when it was a required string.
     if tool_name == "edit_file" and arguments.get("insert_line") in (None, ""):

@@ -1,4 +1,4 @@
-"""MEM-HISTORY-03 — the session-history search boundary.
+"""The session-history search boundary.
 
 History search answers "we discussed this before". It must stay owner-scoped,
 deterministic, bounded and sensitivity-filtered, and a hit must never promote

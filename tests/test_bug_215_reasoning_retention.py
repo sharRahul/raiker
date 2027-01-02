@@ -1,4 +1,4 @@
-"""BUG-215 — reasoning was shown live and then forgotten.
+"""Reasoning was shown live and then forgotten.
 
 With **Thinking** on, a turn streamed the model's own working into a collapsed
 block above the answer. Re-open the conversation and the block was gone: the

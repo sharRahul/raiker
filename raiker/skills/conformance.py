@@ -19,7 +19,7 @@ what to change.
 
 **One field is read and deliberately not honoured.** `allowed-tools` is a skill
 pre-approving the tools it may use — exactly the grant
-`REFERENCE_PLATFORM_COMPATIBILITY.md` §3.5 ("a skill is instruction-only")
+the rule that "a skill is instruction-only"
 exists to prevent. Ignoring the field silently would leave an author believing it
 did something. Raiker parses it and says out loud that it does not, which is the
 stronger answer and the one difference here that is a deliberate divergence

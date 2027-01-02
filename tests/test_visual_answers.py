@@ -1,6 +1,6 @@
 """The visual answer vocabulary: each block validated, refused with a reason, or shown as text.
 
-Quiet UI plan 04 (QUI-A01 to A07). Every new block follows the path the table
+Every new block follows the path the table
 and chart already take — fence, runtime validation, ``ContentPart``, component —
 and these hold the rules the plan adds on top: the runtime, not the model,
 marks the best value in a comparison; every figure has a unit; numbers with no
@@ -68,7 +68,7 @@ COMPARE = {
 }
 
 
-# ── Key figures (QUI-A04) ───────────────────────────────────────────────────
+# ── Key figures ───────────────────────────────────────────────────
 
 
 def test_key_figures_carry_their_units_and_owners() -> None:
@@ -100,7 +100,7 @@ def test_a_figure_without_what_makes_it_a_figure_is_refused(payload: dict, reaso
     assert (part.type, part.reason_code) == (PART_REFUSED, reason)
 
 
-# ── Comparison (QUI-A05) ────────────────────────────────────────────────────
+# ── Comparison ────────────────────────────────────────────────────
 
 
 def test_the_runtime_marks_the_best_value_from_the_stated_rule() -> None:
@@ -143,7 +143,7 @@ def test_a_comparison_raiker_cannot_stand_behind_is_refused(change: dict, reason
     assert (part.type, part.reason_code) == (PART_REFUSED, reason)
 
 
-# ── Measure, callout, pros and cons, steps (QUI-A06, A07) ───────────────────
+# ── Measure, callout, pros and cons, steps ───────────────────
 
 
 def test_a_measure_is_one_value_on_its_scale() -> None:
@@ -185,7 +185,7 @@ def test_pros_and_cons_and_steps_validate() -> None:
     assert _one("steps", {"steps": [{"label": str(n)} for n in range(13)]}).reason_code == "steps_too_many"
 
 
-# ── Diagrams (QUI-A08) ─────────────────────────────────────────────────────
+# ── Diagrams ─────────────────────────────────────────────────────
 
 FLOW = {
     "caption": "Sign-in",
@@ -257,7 +257,7 @@ def test_a_diagram_reads_as_each_step_and_where_it_leads() -> None:
     ]
 
 
-# ── New chart kinds (QUI-A01 to A03) ────────────────────────────────────────
+# ── New chart kinds ────────────────────────────────────────
 
 
 def _chart(kind: str, series: list[dict]) -> dict:
@@ -417,7 +417,7 @@ def test_the_settings_route_keeps_only_an_offered_answer_style(tmp_path: Path) -
 
 
 def test_a_block_whose_json_opens_on_the_fence_line_is_still_the_block() -> None:
-    """Found live (RT-QUI-37): Haiku wrote ```raiker:figures { on one line, and
+    """Found live: Haiku wrote ```raiker:figures { on one line, and
     the block was drawn as a code sample of itself."""
     text = 'Intro.\n\n```raiker:callout {\n"tone": "verdict", "text": "Pick the Air."\n}\n```\n\nOutro.'
     parts = content_parts(text)
@@ -426,7 +426,7 @@ def test_a_block_whose_json_opens_on_the_fence_line_is_still_the_block() -> None
 
 
 def test_blocks_written_entirely_on_their_fence_lines_stay_separate() -> None:
-    """Found live (RT-QUI-37, second round): every block's JSON on its fence
+    """Found live (second round): every block's JSON on its fence
     line, closing fence straight after. The first match ran into the next block
     and the whole answer was refused as invalid JSON."""
     text = (

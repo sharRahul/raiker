@@ -17,7 +17,7 @@ dependencies = [
     "fastapi>=0.110",
     "uvicorn>=0.30",
     "cryptography>=41",
-    # DIST-04 — cryptography 49+ publishes no Intel-Mac wheel. Built from source
+    # Cryptography 49+ publishes no Intel-Mac wheel. Built from source
     # there it links the runner's OpenSSL, which collides with Python's own in
     # the frozen host (`Symbol not found: _SSL_get0_group_name`). Intel Macs
     # stay on 48.x, the last line with a universal2 wheel; every other platform
@@ -42,11 +42,11 @@ dependencies = [
     #
     # SQLite is SQLCipher's own baseline: SQLCipher is a fork of SQLite, so its
     # version cannot be chosen separately. 4.19.0 is built on 3.53.4 and no
-    # SQLCipher release yet carries 3.54 (docs/plans/TO_BE_FIXED.md).
+    # SQLCipher release yet carries 3.54.
     #
     # FTS5 is required: a build without it refuses to open the store, and CI
     # and the packaging smoke test assert FTS5 with `bm25()` before anything
-    # else runs (RAIKER-2025).
+    # else runs.
     "sqlcipher3>=0.6.4",
     "pystray>=0.19.5",
     "Pillow>=10.4",
@@ -58,10 +58,10 @@ dependencies = [
     # workers directly instead of needing a thread bridged back into the loop.
     "watchfiles>=0.21",
     # Apple's local MLX runtime. The marker keeps non-Apple-silicon installations
-    # clean (MLX publishes no Intel-Mac wheels, DIST-04);
+    # clean (MLX publishes no Intel-Mac wheels);
     # the UI still explains that MLX serving is available only on Apple silicon.
     "mlx-lm>=0.31.3; platform_system == 'Darwin' and platform_machine == 'arm64'",
-    # DIST-08 — the connector vault key in the macOS Keychain or the Linux
+    # The connector vault key in the macOS Keychain or the Linux
     # Secret Service (raiker/auth/os_keystore.py). Windows uses DPAPI through
     # ctypes and needs no package.
     "keyring>=25.6; platform_system != 'Windows'",
@@ -82,7 +82,7 @@ dependencies = [
 #
 # This is hygiene, not a fix: the resolver walks *every* package, so narrowing
 # one leg moves the cost to the next. What actually stops the download storm is
-# the interpreter check in `setup.py` — see FIXED-407.
+# the interpreter check in `setup.py`.
 dev = ["pytest>=8", "ruff>=0.15", "mypy>=1.10,<2.5", "PyYAML>=6.0", "types-PyYAML>=6.0.12", "httpx2>=2.9", "pyinstaller>=6.10"]
 
 [project.scripts]
@@ -93,7 +93,7 @@ raiker-app = "raiker.app.launcher:main"
 # The service entry point, unchanged: explicit workspace, explicit port, and the
 # deliberate --allow-public path for reaching Raiker from another machine.
 raiker-web = "raiker.api.serve:main"
-# The release build (BUG-44). `.github/workflows/release.yml` calls this on each
+# The release build. `.github/workflows/release.yml` calls this on each
 # target's own runner; keeping it a console script rather than `python -m` keeps
 # the import of `raiker.app` from happening twice.
 raiker-release = "raiker.app.release:main"

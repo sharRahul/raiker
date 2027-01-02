@@ -168,7 +168,7 @@ def test_the_previous_event_is_found_by_position_not_by_a_whole_second_timestamp
 
 
 class TestIndexAndLogCannotDiverge:
-    """GCR-40 - the JSONL append and the index write are two different stores."""
+    """The JSONL append and the index write are two different stores."""
 
     @staticmethod
     def _event(session_id: str, event_type: str = "prompt_received"):  # type: ignore[no-untyped-def]

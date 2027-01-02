@@ -2,7 +2,7 @@
   import CheckRaiker from "../components/CheckRaiker.svelte";
   /**
    * Workbench — the default screen: a board over the work, opened by a
-   * composer that hands its message to Chat (QUI-H01). Home still never sends a
+   * composer that hands its message to Chat. Home still never sends a
    * prompt itself: the one governed send path is Chat's.
    *
    * It answers "what is Raiker doing right now" in three groups that are three
@@ -53,9 +53,9 @@
   import GuideLink from "../components/GuideLink.svelte";
   import { stopRun, stopTurn } from "../taskLifecycle";
   import { haltAction, taskActionLabel } from "../taskPhase";
-  // REM-HOME-01 asked a deduplicated row to "link to the canonical Tasks
+  // An earlier change asked a deduplicated row to "link to the canonical Tasks
   // detail", and the dedupe landed without the link because there was no such
-  // route. BUG-299 built it; this is the row honouring the promise.
+  // route. An earlier change built it; this is the row honouring the promise.
   import { taskDetailHref } from "../taskHistory";
   import { isActiveTask, isBlockedTask, taskBadge, taskStatusLabel } from "../statusMaps";
   import {
@@ -68,7 +68,7 @@
     valueOf,
   } from "../freshness";
 
-  // C18 — "continue working" includes the threads a routine is advancing on
+  // "continue working" includes the threads a routine is advancing on
   // its own, not only the conversations the owner typed. One read answers both.
   let sessions = $state<WorkThread[] | null>(null);
   let tasks = $state<TaskView[] | null>(null);
@@ -77,7 +77,7 @@
     typeof localStorage === "undefined" ? null : (() => { try { return localStorage.getItem(MORNING_BRIEF_OFFER_KEY); } catch { return null; } })(),
   );
   let approvals = $state<ApprovalView[] | null>(null);
-  // DEC-02 — the server's attention feed. Approvals and blocked work keep their
+  // The server's attention feed. Approvals and blocked work keep their
   // own tiles below; the feed adds what has no tile — a proposed memory, a
   // delivery to review, a tool held for review, a containment signal.
   let feed = $state<AttentionFeedView | null>(null);
@@ -86,19 +86,19 @@
   const feedItems = $derived((feed?.items ?? []).filter((item) => !TILED_KINDS.has(item.origin_kind)));
   const feedUnknown = $derived(feedFailed || (feed?.unknown ?? []).length > 0);
   let projects = $state<ProjectsList | null>(null);
-  // NEW-HOME-01 — not read yet, read and failed, and nothing to report are
+  // Not read yet, read and failed, and nothing to report are
   // three states, never one `null`. A readiness claim nobody checked is worse
   // than no claim, because it is acted on.
   let health = $state<Freshness<Diagnostics>>(freshnessLoading());
   let unavailable = $state(false);
   let updatedAt = $state<Date | null>(null);
-  // QUI-H05 — read with the board; `null` until read, so a failed read never
+  // Read with the board; `null` until read, so a failed read never
   // recommends a backup the owner may already have.
   let backups = $state<BackupView[] | null>(null);
   const backupNote = $derived(backupReminder(backups, updatedAt ?? new Date()));
   let busyTask = $state<string | null>(null);
   let notice = $state<string | null>(null);
-  // BUG-299 — where to look when the runtime could not say what happened.
+  // Where to look when the runtime could not say what happened.
   let noticeHref = $state<string | null>(null);
 
   /**
@@ -114,7 +114,7 @@
    * A cycle is in flight, or parked mid-flight. `queued` is deliberately excluded
    * here and handled below: the scheduler stores an *armed* task as `queued` with
    * its next slot in `scheduled_at`, so counting every queued row as running is
-   * exactly the overcount BUG-09 was filed about. A queued row with no scheduled
+   * exactly the overcount to avoid. A queued row with no scheduled
    * time is about to start and does belong here.
    */
   const IN_FLIGHT = ["running", "continuing", "waiting_for_approval", "waiting_for_children", "paused"];
@@ -125,7 +125,7 @@
     active.filter((task) => IN_FLIGHT.includes(task.status) || !armed(task)),
   );
   /**
-   * REM-HOME-01 — a standing agent whose cycle is in flight is one row, not two:
+   * A standing agent whose cycle is in flight is one row, not two:
    * one piece of work is never counted twice or given two Stop buttons.
    *
    * The cycle wins the row while it is in flight, and it carries the
@@ -170,7 +170,7 @@
   );
   const scheduled = $derived(active.filter((task) => !repeats(task) && armed(task)));
   const named = $derived((sessions ?? []).filter((s) => s.title.trim() !== ""));
-  // QUI-H01 — the one thread Home offers to continue: the most recently moved.
+  // The one thread Home offers to continue: the most recently moved.
   const latestThread = $derived(
     [...named].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0] ?? null,
   );
@@ -190,7 +190,7 @@
     return readinessGaps(diagnostics.missing_config, diagnostics.production_ready_local_single_user_runtime);
   });
   const healthIsCurrent = $derived(isCurrent(health));
-  // BUG-357 — a Chat choice is remembered per surface and never sets the
+  // A Chat choice is remembered per surface and never sets the
   // default, so the default-model gap stayed beside a Chat that answered. The
   // gap offers that model as the default; it is never set without the press.
   let chatModel = $state<SurfaceModel | null>(null);
@@ -213,7 +213,7 @@
       defaultBusy = false;
     }
   }
-  // QUI-H01 — the owner's chosen name, as Chat greets them (RR-IDENTITY-01).
+  // The owner's chosen name, as Chat greets them.
   let ownerName = $state("");
   /** The owner's name has been read; until then the greeting waits for it. */
   let nameRead = $state(false);
@@ -232,7 +232,7 @@
 
   const healthLine = $derived(freshnessLabel(health, "Runtime health"));
 
-  // NEW-HOME-01 — a run that is running is progress, not attention. The rail
+  // A run that is running is progress, not attention. The rail
   // counted every active task, so a healthy overnight routine made Home look
   // like it had something for the owner, every time they opened it. Only work
   // that will not move again until a person acts belongs here.
@@ -243,7 +243,7 @@
   // `runtimeIssues` because it reads it: a `$derived` re-runs lazily so the
   // earlier position worked, and named a binding in its own temporal dead zone.
   //
-  // NEW-HOME-01 — and it now requires readiness to have actually been read.
+  // It now requires readiness to have actually been read.
   // "Nothing needs you right now" is a claim about three things, and it may
   // only be made when all three were looked at.
   const nothingNeedsAttention = $derived(
@@ -253,7 +253,7 @@
       healthIsCurrent &&
       runtimeIssues === 0 &&
       blocked.length === 0 &&
-      // DEC-02 — and the feed was read whole, with nothing in it.
+      // The feed was read whole, with nothing in it.
       feed !== null &&
       !feedUnknown &&
       feedItems.length === 0,
@@ -273,17 +273,17 @@
   );
 
   /**
-   * NEW-HOME-01 — Home reloads every fifteen seconds, so two reads are
+   * Home reloads every fifteen seconds, so two reads are
    * routinely in flight at once and the network is free to answer them in
    * either order. Nothing stopped an older response from landing on top of a
-   * newer one, which is the same defect a project home had (FIXED-497) and the
+   * newer one, which is the same defect a project home had and the
    * same fix: each load takes a number, and only the newest one commits.
    */
   let loadSeq = 0;
 
   let goals = $state<GoalView[]>([]);
   const goalGroups = $derived(homeGoalGroups(goals));
-  // QUI-H01 — finished outcomes named, not counted.
+  // Finished outcomes named, not counted.
   const thisWeek = $derived(weekOutcomes(tasks ?? [], goals, updatedAt ?? new Date(), taskDetailHref));
   const GOAL_GROUPS = [
     { key: "needsYou", title: "Needs you" },
@@ -296,9 +296,9 @@
     try {
       const [loadedSessions, loadedTasks, loadedApprovals, loadedProjects] = await Promise.all([
         // Threads, not sessions: the owner's own conversations plus the
-        // threads a routine is advancing (C11/C18). The Inbox — the
+        // threads a routine is advancing. The Inbox — the
         // server-owned session task bookkeeping lands in — is still not
-        // something to resume and is still not listed (BUG-10).
+        // something to resume and is still not listed.
         api.workThreads(),
         api.tasks(),
         api.approvals(),
@@ -312,7 +312,7 @@
       projects = loadedProjects;
       void loadLiveDetail(seq);
       try {
-        // PA-D06 — goals are supplementary to the board, like readiness: a
+        // Goals are supplementary to the board, like readiness: a
         // failed read leaves the last answer in place rather than erasing it.
         const loadedGoals = await contract.listGoals();
         if (seq !== loadSeq) return;
@@ -361,7 +361,7 @@
   /**
    * Ask one run to stop at its next safe boundary. Never a hard kill.
    *
-   * REM-TASK-02 — through the shared controller, so this board, the Tasks page
+   * Through the shared controller, so this board, the Tasks page
    * and Build's side panel report the same three outcomes for the same request.
    * The reason string stays local because it is the audit trail's record of
    * *where* the owner pressed it.
@@ -392,7 +392,7 @@
   }
 
   /**
-   * QUI-H01 — a thread's real next step, from what the runtime reports about
+   * A thread's real next step, from what the runtime reports about
    * it: what it waits on, when a routine runs next, or when it last moved.
    * Never an invented "next".
    */
@@ -414,7 +414,7 @@
 
   // A board has to be live or it is a stale screenshot of one. The same 15-second
   // cadence the Tasks page uses, because it is the same data.
-  // QUI-H04 — the version to announce, once, after an update.
+  // The version to announce, once, after an update.
   let updatedTo = $state<string | null>(null);
   function dismissUpdate() {
     if (updatedTo !== null) markVersionSeen(updatedTo);
@@ -453,7 +453,7 @@
 <!-- `data-ready` is Home's own signal that the greeting has its name and the
      board its first answer: what a test waits for instead of guessing. -->
 <section class="workbench" class:settling={sessions === null} aria-labelledby="workbench-title" data-ready={nameRead && tasks !== null ? "true" : "false"}>
-  <!-- REM-HOME-03 — the next action, before the commentary.
+  <!-- The next action, before the commentary.
        Home opened with a greeting, a sentence restating counts the boards
        below state exactly, and a platform-state strip, so an owner met three
        rows of Raiker describing itself before the thing they came to do. One
@@ -464,7 +464,7 @@
        the guide link moved below the start row: they are true, and they are
        not the reason anybody opened this page. -->
   <div class="intro">
-    <!-- QUI-H01 — a greeting for the owner's time of day, and one fact under
+    <!-- A greeting for the owner's time of day, and one fact under
          it only when that fact is true. "Welcome" stays for a first day. -->
     <h2 id="workbench-title" class="display">{greeting}</h2>
     {#if fact !== null}
@@ -476,7 +476,7 @@
   </div>
 
   {#if updatedTo !== null}
-    <!-- QUI-H04 — one dismissible line after an update; never a modal. -->
+    <!-- One dismissible line after an update; never a modal. -->
     <p class="whats-new" role="status">
       <span>Raiker was updated to {updatedTo}.</span>
       <a href="#/settings?tab=updates" onclick={dismissUpdate}>What's new</a>
@@ -484,9 +484,9 @@
     </p>
   {/if}
 
-  <!-- QUI-H01 / QUI-Q02 — the composer replaces the five start cards. They
+  <!-- The composer replaces the five start cards. They
        repeated the sidebar and the Chat · Build · Design switch; the composer
-       starts work in one step and opens it in Chat. QUI-H02 — on a first day
+       starts work in one step and opens it in Chat. On a first day
        the four starters sit under it, and nothing else does. -->
   <div class="start"><HomeComposer showStarters={tasks !== null && !hasActivity} /></div>
 
@@ -501,7 +501,7 @@
 
   <div class="columns-room"><div class="columns">
     {#if latestThread !== null}
-      <!-- QUI-H01 — the last conversation or routine, and its real next step, as
+      <!-- The last conversation or routine, and its real next step, as
            one card. The full list is Work → Threads. -->
       <section class="board card continue-card" aria-labelledby="resume-h">
         <div class="card-head">
@@ -548,7 +548,7 @@
              the moment its own count is not zero. -->
         <p class="all-clear">Nothing needs you right now.</p>
       {:else if partialAllClear}
-        <!-- NEW-HOME-01 — the same rail when readiness could not be read. Two
+        <!-- The same rail when readiness could not be read. Two
              of the three things were looked at and both are clear; the third
              is named rather than counted as zero, which is what turned a
              failed read into "Nothing needs you right now." -->
@@ -563,16 +563,18 @@
             Raiker could not read its own readiness, so this is not an all-clear.
           {/if}
         </p>
-        {@render item("Health check", healthLine, "#/observe?tab=diagnostics", "Open diagnostics")}
+        {#if health.kind !== "loading"}
+          {@render item("Health check", healthLine, "#/observe?tab=diagnostics", "Open diagnostics")}
+        {/if}
       {:else}
         {#if approvals.length > 0}
           {@const first = approvals[0]}
-          <!-- QUI-H01 — one decision row, then View all. Approvals are listed
+          <!-- One decision row, then View all. Approvals are listed
                in queue order, so the first is the one to take first. -->
           <div class="item" data-testid="home-decision">
             <div class="row-main">
               <strong>{first.tool_name === "ask_owner_question" ? "Answer a question" : `Review ${humanize(first.tool_name).toLowerCase()}`}</strong>
-              <!-- QUI-F02 — a question is answered where it was asked. -->
+              <!-- A question is answered where it was asked. -->
               <span>{first.tool_name === "ask_owner_question" ? "Raiker is waiting for your answer" : capabilityLabel(first.capability)}{first.age_seconds !== null ? ` · waiting ${relativeTime(first.created_at)}` : ""}</span>
             </div>
             {#if first.tool_name === "ask_owner_question" && first.session_id}
@@ -585,13 +587,16 @@
             <a class="view-all" href="#/approvals">View all {approvals.length} decisions</a>
           {/if}
         {/if}
-        {#if !healthIsCurrent}
-        <!-- NEW-HOME-01 — an unread readiness check is its own row, and it
+        {#if health.kind === "loading"}
+        <!-- A first read still on its way asks nothing of the owner. -->
+        <p class="all-clear">Still checking Raiker itself.</p>
+        {:else if !healthIsCurrent}
+        <!-- An unread readiness check is its own row, and it
              carries when it was last true. It is not a count, because there is
              no number to give: nobody looked. -->
         {@render item("Health check", healthLine, "#/observe?tab=diagnostics", "Open diagnostics")}
         {:else if gaps.length > 0 || reconnectProfile}
-        <!-- QUI-Q01 — each gap as a sentence with the action that fixes it.
+        <!-- Each gap as a sentence with the action that fixes it.
              This was a "Runtime issues" tile: a large number and a line about
              readiness evidence that named neither the problem nor the fix. -->
         <ul class="feed" aria-label="Setup Raiker still needs">
@@ -620,7 +625,7 @@
         </ul>
         {/if}
         {#if blocked.length > 0}
-        <!-- NEW-HOME-01 — blocked work, not all work. Every running task used
+        <!-- Blocked work, not all work. Every running task used
              to appear here, so a healthy overnight routine put Home permanently
              in a state that said something needed the owner; the board below
              already lists running work, with the same Stop control. What is
@@ -630,12 +635,12 @@
         <!-- Item 9 — the check runs quietly; Home shows a dot only on failure. -->
         <CheckRaiker quiet />
         {#if backupNote !== null}
-          <!-- QUI-H05 — a backup is recommended only when there is none or the
+          <!-- A backup is recommended only when there is none or the
                newest is a week old. -->
           {@render item(backupNote.text, null, backupNote.href, backupNote.label)}
         {/if}
         {#if feedItems.length > 0}
-          <!-- DEC-02 — each item names what waits and the one place it is
+          <!-- Each item names what waits and the one place it is
                resolved; it goes when its own subsystem says it is done. -->
           <ul class="feed" aria-label="Also waiting on you">
             {#each feedItems as entry (entry.id)}
@@ -774,7 +779,7 @@
         {/if}
 
         {#if thisWeek.length > 0}
-          <!-- QUI-H01 — the week's finished outcomes, by name. This is where
+          <!-- The week's finished outcomes, by name. This is where
                the sense of progress lives: what got done, not how many. -->
           <section class="board card week" aria-labelledby="week-h">
             <div class="card-head">
@@ -808,16 +813,17 @@
   .workbench { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--space-5); width: 100%; }
   .intro { display: grid; gap: var(--space-2); }
   .start { min-width: 0; }
-  /* BUG-37 — the greeting is display type: Raiker speaking to the owner, not a
+  /* The greeting is display type: Raiker speaking to the owner, not a
      control label. Size, face and tracking come from the shared `.display` rule
      so this page cannot drift from the spec. */
   .intro h2 { margin: 0.15rem 0; }
   .lead { color: var(--text-2); max-width: 62ch; margin: 0; }
   .all-clear { color: var(--text-3); font-size: var(--text-sm); margin: 0; }
+  .all-clear:not(:last-child) { margin-bottom: var(--space-3); }
   /* Below the start row now: freshness and a guide link are true and are not
      what anybody opened Home for. */
   .refresh-state { display: flex; align-items: center; gap: var(--space-1); color: var(--text-3); font-size: var(--text-sm); }
-  /* QUI-H01 — in the order an owner reads it: continue, what needs you, what is
+  /* In the order an owner reads it: continue, what needs you, what is
      in progress, this week, what is coming. Side by side where there is room. */
   /* What waits keeps its own column, so its length never opens a hole between
      the cards beside it. */
@@ -875,7 +881,7 @@
     .rows li:has(.row-actions) .row-main { grid-column: 1 / -1; }
   }
   .row-main { display: grid; gap: 0.15rem; min-width: 0; }
-  /* The row's own title is the link to its attempt history (BUG-299). It keeps
+  /* The row's own title is the link to its attempt history. It keeps
      the weight a title had so the board does not suddenly read as a list of
      links, and underlines on hover so it is discoverable as one. */
   .row-title { color: var(--text-1); font-weight: 500; text-decoration: none; }

@@ -191,10 +191,10 @@ async def _resolve_use_model(
 
 
 def _owner_router(workspace_root: str | Path, writer: EventLogWriter | None = None) -> ModelRouter:
-    """A router that reads this terminal's owner's saved connections (BUG-351).
+    """A router that reads this terminal's owner's saved connections.
 
-    The terminal's ``/model`` commands built a router with no owner, so after
-    ADR-0004 every hosted provider refused them with
+    The terminal's ``/model`` commands built a router with no owner, so
+    every hosted provider refused them with
     ``model_connection_required`` even when the owner had connected it in
     Models. They now resolve the bootstrapped local owner, exactly as Chat
     turns do, and fall back to the ownerless router only when there is none.
@@ -404,7 +404,7 @@ def handle_checkpoints(command: str = "/checkpoints", *, workspace_root: str | P
 
 
 def _render_fork(service: CheckpointService, checkpoint_id: str) -> str:
-    """Materialize a new session forked from a checkpoint (B3).
+    """Materialize a new session forked from a checkpoint.
 
     Fork mutates no workspace files, so — unlike restore — it runs directly:
     it branches session state (seeded from the checkpoint's summary + memory
@@ -423,7 +423,7 @@ def _render_fork(service: CheckpointService, checkpoint_id: str) -> str:
 
 
 def _render_restore_plan(service: CheckpointService, checkpoint_id: str) -> str:
-    """Metadata-only dry-run preview of a checkpoint restore (B2).
+    """Metadata-only dry-run preview of a checkpoint restore.
 
     Restore is an approval-required governed mutation: this command only previews
     the per-file diff. Actual execution runs through the governed
@@ -465,7 +465,7 @@ def _request_restore(
     *,
     workspace_root: str | Path = ".",
 ) -> str:
-    """Raise the governed approval that performs the restore (BUG-230).
+    """Raise the governed approval that performs the restore.
 
     This command performs no restore. It recomputes the preflight — a caller
     never names the files — records the proposal, and hands back an approval id.
@@ -625,7 +625,7 @@ def handle_plugin_plan(command: str, *, workspace_root: str | Path = ".") -> str
         f"execution_enabled: {plan['execution_enabled']}",
         f"permissions: {','.join(plan['permissions'])}",
         f"reasons: {','.join(plan['reasons']) if plan['reasons'] else 'none'}",
-        # BUG-221 — a plan that lists permissions and never says what the plugin
+        # A plan that lists permissions and never says what the plugin
         # would provide is why installing one felt like it did nothing.
         f"contributed_hooks: {contributions.get('hooks', 0)}"
         + (
@@ -648,7 +648,7 @@ def handle_plugin_plan(command: str, *, workspace_root: str | Path = ".") -> str
     ]
     if contributions.get("refused"):
         lines.append(f"contributions_refused: {','.join(contributions['refused'])}")
-    # DEC-15 step 10 — an update is read against what is installed, so growth
+    # An update is read against what is installed, so growth
     # in authority is the first thing the owner sees rather than a list to diff
     # by eye.
     diff = None
@@ -669,7 +669,7 @@ def handle_plugin_plan(command: str, *, workspace_root: str | Path = ".") -> str
                     "permissions listed above."
                 )
     if install_flag and plan["status"] != "denied":
-        # GEP-04 — the install is a governed action, never a direct
+        # The install is a governed action, never a direct
         # `record_plugin_install`, which would skip the `plugin_install` gate and
         # let the terminal install what the owner holds off on Capabilities.
         from raiker.control.service import RuntimeControlService
@@ -2084,7 +2084,7 @@ async def handle_model_command_async(command: str, *, workspace_root: str | Path
                 else profile_with_model(profile, resolved_model)
             )
             # Validate the effective profile (concrete model + endpoint + provider
-            # policy) without connecting — GCR-01/GCR-02: through the router's own
+            # policy) without connecting — through the router's own
             # factory, so the owner's saved connection is what gets validated, and
             # through `validate`, so the comment above is finally true. This used
             # to build a provider from the shipped defaults and close it again.
@@ -3007,7 +3007,7 @@ def handle_export_command(command: str, *, workspace_root: str | Path = ".") -> 
         for d in result["details"]:
             if d.get("hash_matches") is False or d.get("chain_gap"):
                 lines.append(f"  FAIL: event={d['event_id']} error={d.get('error', 'chain_gap')}")
-        # GCR-40 - lines the log holds that the index has never heard of.
+        # Lines the log holds that the index has never heard of.
         # They are not "failed events", because the index cannot count
         # them at all; they are the divergence this check must surface.
         for orphan in result["unindexed_lines"]:

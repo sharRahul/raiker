@@ -307,7 +307,7 @@ _BUBBLEWRAP_INSTALL = {
 
 
 def bubblewrap_install_command(os_release: str) -> str | None:
-    """RU-04 — the install line for this distribution, from ``/etc/os-release``.
+    """The install line for this distribution, from ``/etc/os-release``.
 
     ``ID`` first, then each ``ID_LIKE`` family; ``None`` when none is known.
     """
@@ -343,7 +343,7 @@ def _sandbox_view(request: Request, choice: str) -> CommandSandboxView:
 
 
 def sandbox_view(workspace_root: str | Path, choice: str) -> CommandSandboxView:
-    """The command-sandbox readiness Settings and Health (RU-08) both read."""
+    """The command-sandbox readiness Settings and Health both read."""
     import sys  # noqa: PLC0415
 
     from raiker.execution.commands.backends.native import NativeSandboxDriver  # noqa: PLC0415
@@ -374,6 +374,8 @@ def sandbox_view(workspace_root: str | Path, choice: str) -> CommandSandboxView:
         if outdated
         else [name for name in _WSL_REQUIREMENTS if not (status or {}).get(name)]
     )
+    proof = driver.probe()
+    enforced = proof.available
     return {
         "windows_backend": choice,
         "applies": applies,
@@ -382,7 +384,14 @@ def sandbox_view(workspace_root: str | Path, choice: str) -> CommandSandboxView:
         "wsl_setup_command": setup,
         "native_ready": native_ready,
         "native_install_command": native_install,
-        "enforced": driver.probe().available,
+        # The accounts are optional: macOS's own sandbox runs commands without
+        # them. Offered until they are what commands run as.
+        "macos_runner_path": (
+            str(runner)
+            if sys.platform == "darwin" and runner is not None and proof.boundary != "macos_account"
+            else None
+        ),
+        "enforced": enforced,
         "mxc": cast(MxcProbeView | None, driver.last_mxc_probe()) if applies else None,
     }
 
@@ -414,7 +423,7 @@ def put_command_sandbox(
     from raiker.execution.commands.sandbox_backend import save_windows_backend  # noqa: PLC0415
 
     if body.windows_backend == "mxc":
-        # RU-05 — offered only after Raiker's own probe enforced every observation here.
+        # Offered only after Raiker's own probe enforced every observation here.
         from raiker.execution.commands.backends.native import NativeSandboxDriver  # noqa: PLC0415
 
         measured = NativeSandboxDriver(request.app.state.workspace_root).last_mxc_probe()
@@ -434,7 +443,7 @@ def probe_command_sandbox_mxc(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """RU-05 — measure Microsoft's MXC ProcessContainer on this PC now.
+    """Measure Microsoft's MXC ProcessContainer on this PC now.
 
     Windows only. Runs the runner's own probe (synthetic fixtures, MXC
     telemetry routing off in Raiker's build) and keeps the verdict, which the
@@ -708,7 +717,7 @@ def undo_task_workspace_promotion(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """SB-5 — put the project back as it was before an Apply.
+    """Put the project back as it was before an Apply.
 
     Refused, touching nothing, when any file the Apply wrote has changed since:
     undoing then would destroy the owner's later work.

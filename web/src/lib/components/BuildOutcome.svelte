@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * BR-D01 — what a finished Build turn may claim about the change it made.
+   * What a finished Build turn may claim about the change it made.
    *
    * Read from the server, which reads only the runtime's own records — the
    * turn's tool actions and command runs — against the checks the owner
@@ -74,7 +74,7 @@
 </script>
 
 {#if outcome && outcome.outcome !== "no_change"}
-  <!-- BR-09 — a turn waiting on a write it has not been allowed yet says so
+  <!-- A turn waiting on a write it has not been allowed yet says so
        too: "nothing changed" is true, and incomplete. -->
   <div class="build-outcome" data-outcome={outcome.outcome} data-testid="build-outcome">
     <p>
@@ -90,7 +90,7 @@
         {/each}
       </ul>
       {#if outcome.checks.some((check) => check.result === "not_run" || check.result === "ran_before_change")}
-        <!-- RU-22 — say what makes the claim stronger, not only that it is weak:
+        <!-- Say what makes the claim stronger, not only that it is weak:
              a check counts only when run exactly as written after the change. -->
         <p class="hint" data-testid="build-outcome-next">
           To verify, ask Build to run each check exactly as written; a different form of the same command does not count.
@@ -122,7 +122,7 @@
       </p>
     {:else if outcome.target}
       <p class="where">
-        <!-- RU-J4 — a project's own folder is recorded as "."; "Ran in .."
+        <!-- A project's own folder is recorded as "."; "Ran in .."
              read as a typo, so it is named in words. -->
         {#if !outcome.target.folder || outcome.target.folder === "."}Ran in the project's folder{:else}Ran in <code>{outcome.target.folder}</code>{/if}{outcome.target.branch ? ` on ${outcome.target.branch}` : ""}{outcome.target.head ? ` from ${outcome.target.head}` : ""}.
       </p>

@@ -14,7 +14,7 @@ class LoginResultView(View):
     """A sign-in step: a full session, or a ticket that MFA must upgrade.
 
     ``csrf_token`` pairs with the reload-surviving session cookie and is set
-    only on a full session (BUG-253).
+    only on a full session.
     """
 
     stage: Literal["session", "mfa_required"]
@@ -69,7 +69,7 @@ class WhoamiView(View):
 
 @dataclass(frozen=True)
 class SessionStateView(View):
-    """Who this browser is — all three null when nobody is (BUG-267)."""
+    """Who this browser is — all three null when nobody is."""
 
     principal_id: str | None
     display_name: str | None
@@ -78,7 +78,7 @@ class SessionStateView(View):
 
 @dataclass(frozen=True)
 class AccountDeletionPreview(View):
-    """What deleting this account removes and keeps, counted by the server (DEC-10 step 8).
+    """What deleting this account removes and keeps, counted by the server.
 
     ``username`` is what the confirmation asks the owner to type; ``kept`` is
     what the delete does not reach, said rather than implied.
@@ -106,7 +106,7 @@ class DeviceSessionView(View):
     expires_at: str | None
     scope: str
     current: bool
-    #: BUG-358 — ``local`` (this computer) or ``remote`` (another device).
+    #: ``local`` (this computer) or ``remote`` (another device).
     origin: str = "local"
     #: Verified with a code from the MFA enrolment in force now.
     mfa_verified: bool = False

@@ -1,9 +1,9 @@
-"""CR-01 — a real executor runs only when the runtime authority dispatches it.
+"""A real executor runs only when the runtime authority dispatches it.
 
-The security review's P0: nothing made it *impossible* to fetch a side-effecting
+The gap this closes: nothing made it *impossible* to fetch a side-effecting
 executor and call it without the reference monitor. The registry now hands out
 each executor behind the dispatch token ``RuntimeAuthority.route_action`` issues
-for one capability and one action (CR-03), and the one other way to reach an
+for one capability and one action, and the one other way to reach an
 executor — constructing its class — is held to a short, reasoned list here.
 
 The review's acceptance test is the first one below: a synthetic direct

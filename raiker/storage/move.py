@@ -1,4 +1,4 @@
-"""Move Raiker to another machine (RU-17).
+"""Move Raiker to another machine.
 
 A backup (``raiker.storage.backup``) opens only with the workspace key of the
 machine that made it, so it cannot carry Raiker to a new computer. A *move

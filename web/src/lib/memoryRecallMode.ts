@@ -1,5 +1,5 @@
 /**
- * MEM-MODE-02 — the owner's ambient-recall mode, and how a turn says which one
+ * The owner's ambient-recall mode, and how a turn says which one
  * it ran under.
  *
  * The server decides; this module only words it. `recall_mode` is the owner's

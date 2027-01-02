@@ -1,4 +1,4 @@
-"""PA-D01 / PA-D02 — durable goals and the execution profiles they run under.
+"""Durable goals and the execution profiles they run under.
 
 Every test drives the real routes, coordinator, task store and scheduler guard.
 Only the model chain is substituted, because it reads the owner's model
@@ -648,7 +648,7 @@ def test_every_goal_and_profile_change_reaches_the_audit_log(
         assert f"goal_{outcome}" in EVENT_TYPES
 
 
-# --- BUG-356: the active profile bounds Chat and Build too --------------------
+# --- The active profile bounds Chat and Build too --------------------
 
 
 def _ready(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -740,7 +740,7 @@ def test_a_goal_counts_a_loopback_server_as_inside_private_local(
 def test_a_scheduled_run_outside_the_active_profile_does_not_start(
     workspace: Path, account: tuple[str, str], chain: list[tuple[str, bool]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """BUG-356 — a scheduled task is new work, bounded like a typed turn."""
+    """A scheduled task is new work, bounded like a typed turn."""
     import asyncio
 
     from raiker.events.writer import EventLogWriter
@@ -787,7 +787,7 @@ def test_a_scheduled_run_outside_the_active_profile_does_not_start(
     assert started == [True]
 
 
-# --- BUG-355: a Build step's verified outcome is independent evidence ---------
+# --- A Build step's verified outcome is independent evidence ---------
 
 
 def _build_goal(client: TestClient, h: dict[str, str], *, surface: str = "build") -> dict[str, Any]:
@@ -853,7 +853,7 @@ def test_a_build_verified_criterion_is_met_only_by_a_verified_turn(
         assert view["criteria"][0]["evidence_kind"] is None
 
 
-# --- BUG-355: a destination read-back is evidence ------------------------------
+# --- A destination read-back is evidence ------------------------------
 
 
 @pytest.mark.parametrize(("confirmation", "met"), [("confirmed", True), ("mismatch", False)])

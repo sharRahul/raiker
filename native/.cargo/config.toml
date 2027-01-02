@@ -1,4 +1,4 @@
-# RU-05 — Raiker ships Microsoft's MXC (ProcessContainer) without its Required
+# Raiker ships Microsoft's MXC (ProcessContainer) without its Required
 # diagnostic telemetry. mxc-sdk's build script routes events to Microsoft only
 # when it embeds the signed telemetry component; an *empty*
 # MXC_TELEMETRY_COMPONENT_PATH forces an unrouted build for every profile.

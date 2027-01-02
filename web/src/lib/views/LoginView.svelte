@@ -33,7 +33,7 @@
   } = $props();
 
   let mode = $state<"login" | "register" | "recovery" | "recovery-complete" | "move">("login");
-  // RU-17 — first run's *I have a backup*: a move file from another machine.
+  // First run's *I have a backup*: a move file from another machine.
   let moveFile = $state<File | null>(null);
   let movePassphrase = $state("");
   let moved = $state<string | null>(null);
@@ -45,7 +45,7 @@
   let ticket = $state("");
   let recoveryCode = $state("");
   let bootstrapAllowed = $state(false);
-  // BUG-359 — the lock screen reached through Remote access is on another
+  // The lock screen reached through Remote access is on another
   // device, so "On this computer" was wrong there. The page's own address is
   // the honest signal: a loopback host is this computer, anything else is not.
   const signingInRemotely = isRemoteHost(typeof window === "undefined" ? "" : window.location.hostname);
@@ -63,12 +63,12 @@
   // null = probe not resolved yet — no state message is shown until real data
   // supports one.
   let runtimeReachable = $state<boolean | null>(null);
-  // BUG-86 — the store is a separate fact from reachability. A reachable server
+  // The store is a separate fact from reachability. A reachable server
   // whose store will not open is why sign-in fails, so the strip and the error
   // are both driven from this one value instead of contradicting each other.
   let storeState = $state<"ok" | "unavailable" | null>(null);
   let storeDetail = $state<string | null>(null);
-  // BUG-323 — why the store will not open, so the lock screen can offer a
+  // Why the store will not open, so the lock screen can offer a
   // backup when one can fix it: this key does not open the database, or a
   // newer Raiker shaped it. A missing key is not one — every backup needs it.
   let storeReason = $state<string | null>(null);
@@ -86,12 +86,12 @@
   const isFirstRun = $derived(bootstrapAllowed && mode === "login" && !instanceSetup);
   // First run has no account yet, so the primary CTA must create one, not log in.
   // Label, submit handler, confirm-password field, and autocomplete all follow
-  // this combined intent so the copy and the action never disagree (FIX-01).
+  // this combined intent so the copy and the action never disagree.
   const registerIntent = $derived(isRegister || isFirstRun);
   const isVerifying = $derived(runtimeState === "verifying");
   // A store that will not open cannot answer any credential, so the form is
   // disabled rather than left to fail on every attempt for a reason that has
-  // nothing to do with what was typed (BUG-86).
+  // nothing to do with what was typed.
   const formDisabled = $derived(busy || isVerifying || storeState === "unavailable");
 
   // State-aware Raiker message. Every branch is backed by real data: the
@@ -101,7 +101,7 @@
   // "attention" claims are made here.
   const hero = $derived.by(() => {
     if (storeState === "unavailable") {
-      // BUG-323 — said for the reason the server gave, so the line beside the
+      // Said for the reason the server gave, so the line beside the
       // backups does not blame the machine for a file or a newer version.
       const sub =
         storeReason === "store_schema_newer"
@@ -250,7 +250,7 @@
   $effect(() => {
     if (runtimeState === "verification_failed" && !reprobedAfterFailure) {
       // The mount-time answer predates the failure, and a store that stopped
-      // opening is the likeliest cause of it (BUG-86).
+      // opening is the likeliest cause of it.
       reprobedAfterFailure = true;
       void probeRuntime();
     }
@@ -265,7 +265,7 @@
 
   function messageFor(e: unknown): string {
     if (e instanceof ApiError) {
-      // BUG-265 — registration refused because this instance already has its
+      // Registration refused because this instance already has its
       // owner is not an authentication failure, and saying so sent an owner
       // hunting for a wrong password. The genericness below exists to avoid
       // confirming whether a *username* exists during sign-in; it was never
@@ -273,7 +273,7 @@
       if (registerIntent && e.status === 409) {
         return "This Raiker already has its owner. Unlock it below, or create a separate instance for another person.";
       }
-      // BUG-358 — answers about the host, not the account, said plainly so an
+      // Answers about the host, not the account, said plainly so an
       // owner at another device knows a password will not help.
       if (e.reasonCode === "remote_access_suspended") {
         return "Remote access is suspended because two-step sign-in is off. Turn it on, on the computer Raiker runs on.";
@@ -400,7 +400,7 @@
       }
     } catch (e) {
       error = messageFor(e);
-      // BUG-265 — the answer that refused this also settles whether registering
+      // The answer that refused this also settles whether registering
       // was ever possible. Re-reading it puts the screen back into the state it
       // should have been in, instead of leaving a form up that cannot succeed.
       if (e instanceof ApiError && e.status === 409 && registerIntent) {
@@ -479,7 +479,7 @@
 
   <main id="main" class="lock-layout" bind:this={layout} style:padding-bottom={keyboard > 0 ? `${keyboard}px` : undefined} onfocusin={aboveKeyboard} aria-busy={isVerifying || restoring} tabindex="-1">
     <section class="hero">
-      <!-- QUI-V03 / QUI-V04 — the Raiker Raven stands on its own. -->
+      <!-- The Raiker Raven stands on its own. -->
       <div class="core">
         <Logo size={168} />
       </div>
@@ -523,7 +523,7 @@
         </div>
       {/if}
       {#if storeState === "unavailable"}
-        <!-- BUG-86 — when the store is what failed, say so. Telling an owner
+        <!-- When the store is what failed, say so. Telling an owner
              that verification failed, next to a strip calling the runtime
              operational, describes neither the cause nor the remedy. -->
         <p class="error" role="alert" id="store-unavailable" tabindex="-1">
@@ -613,7 +613,7 @@
             ? "Set up your Raiker account on this device."
             : "Sign in to open your workspace."}
         </p>
-        <!-- BUG-341 — a sign-in form and a registration form are different
+        <!-- A sign-in form and a registration form are different
              forms, so the switch (bootstrap status answering, or "Create a User
              Account") draws the new one whole. Growing the sign-in form a second
              password field in place is what Chromium reported as a password form
@@ -713,7 +713,7 @@
             </button>
           {/if}
 
-          <!-- REM-LAUNCH-02 — a separate instance is a different thing from a
+          <!-- A separate instance is a different thing from a
                user account, and this button said the second while doing the
                first. It sat at the same weight as "Forgot password?" beneath
                the unlock form, labelled exactly as the register control above
@@ -813,7 +813,7 @@
     display: flex;
     flex-direction: column;
     /* Flat canvas: the raven is the one figure on this screen, and a glow
-       behind it was decoration (QUI-V03). */
+       behind it was decoration. */
     background: var(--bg);
     color: var(--text-1);
     --edge: clamp(1rem, 3vw, 2rem);
@@ -983,7 +983,7 @@
   .secondary:hover {
     border-color: var(--accent-border);
   }
-  /* REM-LAUNCH-02 — the isolation explanation belongs to the control, so it is
+  /* The isolation explanation belongs to the control, so it is
      grouped with it rather than floating as a fourth item in the stack. */
   .instance-option {
     display: grid;
@@ -1036,7 +1036,7 @@
     color: var(--text-2);
     margin: var(--space-2) 0 0;
   }
-  /* BUG-323 — above the unlock heading, so it needs room below as well. */
+  /* Above the unlock heading, so it needs room below as well. */
   .restored-notice { margin-bottom: var(--space-4); overflow-wrap: anywhere; }
   /* Shown only if the check takes longer than 400 ms, so a quick reload does not flash it. */
   @keyframes verify-appear { from { visibility: hidden; } to { visibility: visible; } }

@@ -71,3 +71,25 @@ it("a scroll closes the menu only when its row has moved", async () => {
   await fireEvent.scroll(window);
   expect(screen.queryByRole("menu")).toBeNull();
 });
+
+it("with room on neither side the menu stays below the top bar and inside the window", async () => {
+  const bar = document.createElement("header");
+  bar.className = "topbar";
+  bar.getBoundingClientRect = () => new DOMRect(0, 0, 750, 56);
+  const main = document.createElement("main");
+  document.body.append(bar, main);
+  const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(144);
+  vi.stubGlobal("innerHeight", 330);
+  try {
+    render(RowOverflow, { target: main, props: { label: "Stats", items: [{ label: "Archive", run: vi.fn() }] } });
+    const trigger = screen.getByRole("button", { name: "More actions for Stats" });
+    vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(new DOMRect(660, 175, 44, 44));
+    await fireEvent.click(trigger);
+    await waitFor(() => expect(screen.getByRole("menu").style.top).toBe("178px"));
+  } finally {
+    height.mockRestore();
+    vi.unstubAllGlobals();
+    bar.remove();
+    main.remove();
+  }
+});

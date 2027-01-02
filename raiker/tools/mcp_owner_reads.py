@@ -1,6 +1,6 @@
 """A connected MCP server's prompts and resources, read for the owner.
 
-Claude Code offers a server's prompt templates as slash commands
+Raiker offers a server's prompt templates as slash commands
 (``/mcp__server__prompt``) and its resources as ``@server:uri`` mentions. Both
 are the owner putting text into their own message, never a tool the model
 calls, so neither asks for approval. They follow the same rules a tool call

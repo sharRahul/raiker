@@ -3,16 +3,16 @@
  *
  * Three changes, and each one's claim is only true if an owner can see it:
  *
- * 1. **FIXED-280 (GEP-04)** — fifteen capability switches governed nothing. The
+ * 1. **Fifteen capability switches governed nothing. The
  *    Capabilities page has to say which switches decide anything, and what
  *    really governs the work where they do not. A toggle beside a running
  *    feature that it does not govern is the one failure mode a governance
  *    product cannot have.
- * 2. **FIXED-281 (ADD-21)** — `SKILL.md` is an open standard now. Every
+ * 2. **`SKILL.md` is an open standard now. Every
  *    installed skill has to say whether it would install anywhere else, and the
  *    one field Raiker reads and refuses — `allowed-tools` — has to say so out
  *    loud rather than being ignored.
- * 3. **FIXED-282 (BUG-218)** — Auto promised a review it did not perform. Its
+ * 3. **Auto promised a review it did not perform. Its
  *    label has to state the promise it now keeps, and no more than that.
  *
  * A real turn is not needed for any of the three: each is a surface claim about
@@ -27,7 +27,7 @@ import { LIVE_BASE as BASE } from "./live";
 const SHOTS = "../../docs/plans/screenshots/working";
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -86,7 +86,7 @@ test.describe("FIXED-280 — a switch says whether it decides anything", () => {
     test.setTimeout(120_000);
     await signIn(page);
     await page.goto(`${BASE}/#/capabilities`);
-    // GEP-04's second finding: `spawn_subagent` declared no capability, so this
+    // The second finding: `spawn_subagent` declared no capability, so this
     // switch governed nothing while subagents ran. It governs delegation now, so
     // it must read as an ordinary switch rather than as inert.
     const row = page.getByRole("button", { name: /^Subagents/i }).first();

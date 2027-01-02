@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Voice spec §13, real engines — opt in with ``RAIKER_VOICE_LIVE=1``.
+"""Real voice engines — opt in with ``RAIKER_VOICE_LIVE=1``.
 
 Downloads real catalogue items from their sources, verifies them against the
 catalogue's digests, starts the real engines and uses them. Skipped by default:

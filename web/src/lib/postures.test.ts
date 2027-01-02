@@ -36,7 +36,7 @@ describe("postures (RU-07)", () => {
   });
 
   it("offers Work in the sandbox only while the sandbox is enforced", () => {
-    const view = { windows_backend: "wsl", applies: true, wsl_configured: true, wsl_missing: [], wsl_setup_command: null, native_ready: null, native_install_command: null };
+    const view = { windows_backend: "wsl", applies: true, wsl_configured: true, wsl_missing: [], wsl_setup_command: null, native_ready: null, native_install_command: null, macos_runner_path: null };
     expect(sandboxEnforced(view)).toBe(false);
     expect(sandboxEnforced({ ...view, enforced: true })).toBe(true);
     expect(sandboxEnforced({ ...view, wsl_configured: false })).toBe(false);

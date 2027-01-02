@@ -66,7 +66,7 @@ it("clears the previous response's pressed state when another response takes own
   expect(playback.stop).toHaveBeenCalledOnce();
 });
 
-// BUG-269 — playback either stays on this machine or says it could not. The
+// Playback either stays on this machine or says it could not. The
 // message names the language because that is what is missing, not the feature.
 it("says which language has no on-device voice, and reads nothing", async () => {
   const playback = playbackFake();

@@ -1,4 +1,4 @@
-"""A status line from the owner's own command, as Claude Code's statusLine."""
+"""A status line from the owner's own command."""
 
 from __future__ import annotations
 

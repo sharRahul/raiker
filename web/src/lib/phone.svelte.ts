@@ -30,6 +30,11 @@ export function isPhone(): boolean {
   return query()?.matches ?? false;
 }
 
+/** A finger is the main pointer, whatever the screen's width. */
+export function byTouch(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches === true;
+}
+
 /** What the server refuses from another device should not be offered there. */
 export function onAnotherDevice(): boolean {
   return isRemoteHost(typeof window === "undefined" ? "" : window.location.hostname);

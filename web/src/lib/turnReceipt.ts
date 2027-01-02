@@ -1,7 +1,7 @@
 /**
- * QUI-F16 — a turn's receipt in one line, and in parts for its expanded view.
+ * A turn's receipt in one line, and in parts for its expanded view.
  *
- * "Claude Haiku 4.5 · ≈ $0.0143 · 2 files read · 1 change (approved 10:41) ·
+ * "Model name · ≈ $0.0143 · 2 files read · 1 change (approved 10:41) ·
  * nothing else left this computer". Every part comes from the receipt the
  * runtime built from the turn's audit events; this only words it.
  */
@@ -20,7 +20,7 @@ function at(iso: string): string {
   return Number.isNaN(parsed.getTime()) ? iso : localTime(parsed, { hour: "2-digit", minute: "2-digit" });
 }
 
-/** MD-5 — why the first candidate did not answer, in a few words. */
+/** Why the first candidate did not answer, in a few words. */
 const FALLBACK_REASONS: Record<string, string> = {
   provider_rate_limited: "was rate-limited",
   provider_subscription_limit_reached: "had reached its usage limit",
@@ -32,7 +32,7 @@ const FALLBACK_REASONS: Record<string, string> = {
   provider_context_exceeded: "could not fit the conversation",
 };
 
-/** "Anthropic was rate-limited", or null when no fallback answered. */
+/** "Provider A was rate-limited", or null when no fallback answered. */
 export function fallbackReason(receipt: TurnReceipt): string | null {
   const fallback = receipt.fallback;
   if (!fallback) return null;
@@ -227,7 +227,7 @@ function asTurn(receipt: TaskReceipt): TurnReceipt {
   };
 }
 
-/** QUI-F16 for a task: "Across 3 turns · Claude Haiku 4.5 · ≈ $0.03 · …". */
+/** For a task: "Across 3 turns · Model name · ≈ $0.03 · …". */
 export function taskReceiptLine(receipt: TaskReceipt): string {
   if (receipt.turns === 0) return "Nothing has run yet.";
   const parts = receiptParts(asTurn(receipt));

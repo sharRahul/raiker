@@ -1,4 +1,4 @@
-"""QUI-F15 — the Library: everything Raiker has made, and the blocks pinned to it.
+"""The Library: everything Raiker has made, and the blocks pinned to it.
 
 Three rules hold for every route here:
 

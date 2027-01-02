@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Fail a change that adds an unreviewed static-analysis security finding (DEC-24 step 7).
+"""Fail a change that adds an unreviewed static-analysis security finding.
 
 The rules are ruff's port of Bandit (``S``), narrowed to the ones that mean
 something in this codebase: SQL built from strings, a shell, unsafe

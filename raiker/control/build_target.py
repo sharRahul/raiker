@@ -1,4 +1,4 @@
-"""BR-D02 — the execution target a Build turn works against, stated and fingerprinted.
+"""The execution target a Build turn works against, stated and fingerprinted.
 
 A project label is not a target. What a coding turn actually changes is a
 folder, inside one repository, on one branch, executed through one command
@@ -189,7 +189,7 @@ def turn_target_drift(
     """:func:`target_drift`, less the branch this very turn created and moved to.
 
     Creating a work branch is a step of the turn, so finding itself on it is not
-    the owner moving the target underneath it (FIXED-1707). Only the branch its
+    the owner moving the target underneath it. Only the branch its
     last successful ``git_branch`` names counts; any other still has drifted.
     """
     changed = target_drift(started, current)
@@ -207,7 +207,7 @@ def turn_target_drift(
     return changed
 
 
-# ── The authority a turn started under (BR-07) ──────────────────────────────
+# ── The authority a turn started under ──────────────────────────────
 
 
 def _github_repository(target: dict[str, Any]) -> str:
@@ -226,7 +226,7 @@ def _github_repository(target: dict[str, Any]) -> str:
 
 
 def authority_snapshot(store: Any, owner_principal_id: str, target: dict[str, Any]) -> dict[str, Any]:
-    """BR-07 — the delegations and Git credential a Build turn starts under.
+    """The delegations and Git credential a Build turn starts under.
 
     Recorded with the target, never fingerprinted: they are not *where* the turn
     runs but *what it may do there*, and a resume compares them on their own.
@@ -258,7 +258,7 @@ def authority_snapshot(store: Any, owner_principal_id: str, target: dict[str, An
 
 
 def delegation_summary(store: Any, owner_principal_id: str, target: dict[str, Any]) -> dict[str, Any]:
-    """BR-01 — the repository delegations a Build turn here would act under, for the owner to read.
+    """The repository delegations a Build turn here would act under, for the owner to read.
 
     Only active delegations on this target's GitHub identity, each with the
     operations it allows, its branch pattern, whether it may open a pull
@@ -336,7 +336,7 @@ def authority_drift(store: Any, owner_principal_id: str, started: dict[str, Any]
     return sorted(set(reasons))
 
 
-# ── A scheduled Build task's repository (BR-02 / BR-D03) ────────────────────
+# ── A scheduled Build task's repository ────────────────────
 
 
 def record_task_target(store: Any, *, owner_principal_id: str, task_id: str, target: dict[str, Any]) -> bool:
@@ -428,6 +428,77 @@ def load_turn_target(store: Any, *, owner_principal_id: str, turn_id: str) -> di
     return value if isinstance(value, dict) else None
 
 
+def approval_repository(
+    store: Any, workspace: Path, *, owner: str, session: str, turn: str,
+) -> str | None:
+    """Return the verified Build folder, "" for an explicit non-local target, or None for other turns.
+
+    Unlike the display lookup, a missing or unreadable Build record must
+    never implicitly authorize a write against today's session binding.
+    """
+    from raiker.events.query import EventViewer
+    from raiker.execution.commands.backends.native import task_workspace_registry
+
+    with store.connect() as connection:
+        row = connection.execute(
+            "SELECT session_id, target_json, fingerprint FROM build_turn_targets "
+            "WHERE owner_principal_id = ? AND turn_id = ?",
+            (owner, turn),
+        ).fetchone()
+    if row is None:
+        # A conversation may move between Chat and Build. Prefer the exact
+        # turn's recorded surface, then the session origin for legacy turns.
+        surface = None
+        if turn:
+            viewer = EventViewer(store)
+            events = viewer.list_events(session_id=session, turn_id=turn, event_type="prompt_received", limit=1)
+            if events:
+                event = viewer.read_event_payload(events[0]["event_id"])
+                if not event:
+                    raise ValueError("unreadable prompt evidence")
+                surface = event["payload"].get("surface")
+                if surface is not None:
+                    from raiker.contracts.models import normalize_prompt_surface
+
+                    surface = normalize_prompt_surface(surface)
+        if surface is None:
+            registry = task_workspace_registry(workspace)
+            conversation = store.load_session(session)
+            # Standalone approvals can have an action scope but no conversation.
+            if not turn and conversation is None and registry.bound_root(owner, session) is None:
+                return None
+            # Ordinary Chat turns can also have a disposable task root.
+            if registry.bound_repository(owner, session) is not None:
+                raise ValueError("missing turn evidence for a bound repository")
+            surface = (conversation or {}).get("origin")
+        if not surface or surface == "build":
+            raise ValueError("missing Build target")
+        return None
+
+    if row["session_id"] != session:
+        raise ValueError("wrong Build session")
+    target = json.loads(row["target_json"])
+    if not isinstance(target, dict):
+        raise ValueError("invalid Build target")
+    if target.get("fingerprint") != row["fingerprint"] or _fingerprint(target) != row["fingerprint"]:
+        raise ValueError("inconsistent Build target")
+    kind, state = target["repo_kind"], target["state"]
+    expected = None
+    if (kind, state) == ("local", "ready"):
+        folder = target["folder"]
+        if not isinstance(folder, str) or not folder.strip() or Path(folder).is_absolute():
+            raise ValueError("invalid Build folder")
+        expected = (workspace / folder).resolve(strict=True)
+        if not expected.is_dir() or not expected.is_relative_to(workspace):
+            raise ValueError("unavailable Build folder")
+    elif (kind, state) not in (("none", "no_repository"), ("github", "remote_only")):
+        raise ValueError("unavailable Build target")
+    registry = task_workspace_registry(workspace)
+    if registry.bound_root(owner, session) is None or registry.bound_repository(owner, session) != expected:
+        raise ValueError("Build repository changed")
+    return str(expected) if expected is not None else ""
+
+
 def running_turns_on_folder(
     store: Any,
     *,
@@ -436,7 +507,7 @@ def running_turns_on_folder(
     exclude_session_id: str,
     window_seconds: int,
 ) -> list[str]:
-    """BR-03 — other conversations' Build turns still running against *folder*.
+    """Other conversations' Build turns still running against *folder*.
 
     A turn counts while its row says ``running`` and it started within
     *window_seconds*: a host that died mid-turn leaves a row that would

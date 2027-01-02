@@ -82,7 +82,7 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     "telemetry_export": "telemetry_export",
     "checkpoint_restore": "checkpoint_restore_execution",
     "checkpoint_restore_execution": "checkpoint_restore_execution",
-    # BUG-62 — the two local planning mutations. Naming them here is what gives
+    # The two local planning mutations. Naming them here is what gives
     # the owner a switch over them and what lets an approval carry them out: an
     # unmapped tool has no gate to consult and no capability to relay into.
     "create_task": "task_management_runtime",
@@ -91,29 +91,29 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     "project_assignment_runtime": "project_assignment_runtime",
     "note_write": "note_write_execution",
     "note_write_execution": "note_write_execution",
-    # B11 — the git write path. Both tools answer to one capability, so the
+    # The git write path. Both tools answer to one capability, so the
     # owner has a single switch over "may the agent change my repository".
     "git_branch": "git_write_execution",
     "git_commit": "git_write_execution",
     "git_write_execution": "git_write_execution",
-    # BUG-67 — a push is not a local write. It carries repository content off the
+    # A push is not a local write. It carries repository content off the
     # machine with the owner's credential, so it answers to its own switch: an
     # owner who lets the agent commit has not thereby let it publish.
     "git_push": "git_push_execution",
     "git_push_execution": "git_push_execution",
-    # ADD-27 GH-23 — fetch and clone share one capability: both bring a
+    # Fetch and clone share one capability: both bring a
     # repository's history onto this machine over the network.
     "git_fetch": "git_fetch_execution",
     "git_clone": "git_fetch_execution",
     "git_fetch_execution": "git_fetch_execution",
-    # B11 — a GitHub write is the same credential reaching the same host as
+    # a GitHub write is the same credential reaching the same host as
     # `github_read`, so it answers to the connector's own gate rather than
     # inventing a second one.
     "github_write": "connector_github_runtime",
     # An Outlook mail or calendar write answers to the connector's own gate.
     "outlook_write": "connector_outlook_runtime",
     "shell": "shell_execution",
-    # BUG-308 — the router's own reclassification of a code-running command that
+    # The router's own reclassification of a code-running command that
     # would run with the host's network (`_place_code`). Named here so its gate,
     # its decision mode and its executor are found like any other capability's.
     "host_network_code_execution": "host_network_code_execution",
@@ -121,7 +121,7 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     "cloud_execute": "cloud_execution_cap",
     "process": "process_execution",
     "web_fetch": "web_fetch",
-    # B12/C7 — search is the same capability pointed at an owner-configured
+    # Search is the same capability pointed at an owner-configured
     # endpoint, so it answers to the same gate and the same decision mode.
     "web_search": "web_fetch",
     # Structured extraction and weather are the same
@@ -133,14 +133,14 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     "browser_act": "web_fetch",
     "weather_lookup": "web_fetch",
     "graph_indexing": "graph_indexing_runtime",
-    # B9 — the repository code map. `code_map_search` is a *read* of a local,
+    # The repository code map. `code_map_search` is a *read* of a local,
     # derived index, so it is read-shaped in the policy engine; naming it here is
     # what gives the owner one switch over the whole feature — the scan and the
     # search alike — instead of a gate that only covers half of it.
     "code_map_search": "code_map_indexing",
     "code_map_references": "code_map_indexing",
     "code_map_indexing": "code_map_indexing",
-    # B10 — language intelligence. Its own gate rather than a second meaning for
+    # Language intelligence. Its own gate rather than a second meaning for
     # `code_map_indexing`: that one governs *writing a derived index of the
     # owner's machine*, and these three read a file `read_file` would already
     # open. One switch meaning two postures is the defect this codebase keeps
@@ -151,7 +151,7 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     "semantic_memory": "semantic_memory_runtime",
     "vector_embedding": "vector_embedding_runtime",
     "model_provider": "model_provider_runtime",
-    # FIXED-542 — the Design surface. This row is the whole of the owner's
+    # The Design surface. This row is the whole of the owner's
     # switch: `run_image_generation` routes an `image_generation` action and
     # says in its own docstring that "the `image_generation` gate … appl[ies]",
     # and without a name here `check_capability_gate` found no gate, returned
@@ -159,7 +159,7 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     # action approval-required, which is why nothing looked wrong: the owner was
     # asked every time, and turning the capability **off** changed neither the
     # asking nor the answer. Found by writing `CAPABILITY_AUTHORITY` out per
-    # capability (BUG-293) — it is the one real executor the inverted gate map
+    # capability — it is the one real executor the inverted gate map
     # had no key for.
     "image_generation": "image_generation",
     "plugin_install": "plugin_install",
@@ -184,7 +184,7 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
     "mcp_call_tool": "mcp_connector_runtime",
     "mcp_connector_runtime": "mcp_connector_runtime",
     "subagents": "subagents",
-    # GEP-04 — the tool an owner actually meets. Naming it here is what gives
+    # The tool an owner actually meets. Naming it here is what gives
     # them one switch over delegation, the same way `code_map_search` above
     # gives them one switch over the whole code map rather than half of it.
     "spawn_subagent": "subagents",
@@ -204,12 +204,12 @@ CAPABILITY_GATE_MAP: dict[str, str] = {
 
 @dataclass(frozen=True)
 class CriticalConfirmation:
-    """A live human's manual confirmation of one parked critical action (F7).
+    """A live human's manual confirmation of one parked critical action.
 
     Produced *only* by :meth:`RuntimeAuthority.resolve_critical_approval`, after
     it has verified the resolver is human, the approving session is valid, step-up
     was satisfied, and the intent is unchanged. It rides on the target action
-    through the Workstream A relay into :meth:`RuntimeAuthority.route_action`,
+    through the approval relay into :meth:`RuntimeAuthority.route_action`,
     where it is the single signal that lets a critical action past the deny floor.
     It is never constructed on the AI-proposed path, and the router re-validates
     it against persisted state (human principal + a claimed critical approval), so
@@ -286,7 +286,7 @@ def relays_memory_write(store: Any, action_type: str, arguments: dict[str, Any])
 
 
 #: Capabilities an account starts with switched on, rather than off until the
-#: owner turns them on. Memory saving is on by default, as in Claude and Hermes;
+#: owner turns them on. Memory saving is on by default;
 #: Incognito and memory off still keep nothing, and sensitive saves still ask.
 _ON_FOR_ACCOUNTS = frozenset({"image_generation", "memory_write_execution"})
 
@@ -312,7 +312,7 @@ class RuntimeAuthority:
 
     @property
     def capture_service(self) -> CheckpointCaptureService:
-        """Lazily-built pre-image capture service (Workstream B / B1).
+        """Lazily-built pre-image capture service.
 
         Records the pre-image of every workspace-file mutation routed through
         this authority into a content-addressed blob store, so mutations become
@@ -415,7 +415,7 @@ class RuntimeAuthority:
         Isolated in try/except: a checkpoint-capture failure is recorded as a
         metadata event but never propagates into the mutation result.
         """
-        # BUG-235 — file the pre-image under the *conversation*, not the inbox.
+        # File the pre-image under the *conversation*, not the inbox.
         # A file write approved from the Approvals inbox executes under the API
         # session that resolved it, while the checkpoints it must be restorable
         # from belong to the chat that proposed it. `compute_restore_plan`
@@ -484,7 +484,7 @@ class RuntimeAuthority:
         mode: DecisionMode | None = None,
         grant_applied: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Build the F1 (ZT-3) posture snapshot for a governed action.
+        """Build the F1 posture snapshot for a governed action.
 
         Extends the base identity/session/auth-strength snapshot with the
         *decision path* — which decision mode governed the action and which
@@ -884,7 +884,7 @@ class RuntimeAuthority:
     def _carry_command_enable_to_host_network_code(
         self, capability: str, target_state: str, principal: Principal, now: str
     ) -> None:
-        """Turning shell on keeps `python` working, as a row the owner can see (BUG-308).
+        """Turning shell on keeps `python` working, as a row the owner can see.
 
         The owner's decision was that nothing that worked before starts
         refusing. Before, turning *Shell commands* on was all it took for a
@@ -951,7 +951,7 @@ class RuntimeAuthority:
             "is_expired": principal.expires_at is not None and utc_now() > principal.expires_at,
         }
 
-    # ── scoped standing grants (Workstream F / F3, ZT-5) ──────────────────────
+    # ── Scoped standing grants ──────────────────────
 
     def create_standing_grant(
         self,
@@ -972,7 +972,7 @@ class RuntimeAuthority:
         Returns a reason-code string on refusal or the persisted grant row on
         success. Only a human may create a grant, the ceiling must be strictly
         sub-critical, and the grant is created for a *sub-critical* action shape:
-        if the requested action type itself classifies as critical (F6), it can
+        if the requested action type itself classifies as critical, it can
         never be pre-authorized by a grant and creation is refused.
         """
         critical_match = classify_critical(action_type, tool_name, {})
@@ -1026,7 +1026,7 @@ class RuntimeAuthority:
             "risk_ceiling": risk_ceiling,
             "expires_at": record["expires_at"],
             "reason": reason,
-            # QUI-P03 — what the rule is limited to, so the audit trail says
+            # What the rule is limited to, so the audit trail says
             # which limits the owner chose, not only that a grant exists.
             **({"limits": limits} if limits else {}),
         })
@@ -1053,7 +1053,7 @@ class RuntimeAuthority:
         self._event("standing_grant_revoked", revoker.principal_id, {"grant_id": grant_id})
         return None
 
-    # ── repository delegations (ADD-27 GH-50, GH-52) ──────────────────────────
+    # ── Repository delegations ──────────────────────────
 
     def repository_write_target(
         self, action: GovernedAction, principal: Principal
@@ -1090,7 +1090,7 @@ class RuntimeAuthority:
         )
         if row is None:
             return None, ["delegation_required"], service
-        # BUG-338 — a push or a pull request is checked against GitHub itself:
+        # A push or a pull request is checked against GitHub itself:
         # the repository still exists by that name and still has the id the
         # delegation was made for. A local branch or commit is not, since it
         # reaches nothing on GitHub.
@@ -1100,7 +1100,7 @@ class RuntimeAuthority:
         return (None, problems, service) if problems else (row, [], service)
 
     def _delegation_http(self) -> Any:
-        """The client revalidation asks GitHub with (BUG-338); tests replace it."""
+        """The client revalidation asks GitHub with; tests replace it."""
         from raiker.github.http import GitHubHttp
 
         return GitHubHttp()
@@ -1162,7 +1162,7 @@ class RuntimeAuthority:
         for row in self.store.find_active_standing_grants(
             principal.principal_id, action.action_type
         ):
-            # QUI-P03 — a rule with limits is the broker's to apply, where the
+            # A rule with limits is the broker's to apply, where the
             # conversation, its profile and the action's targets are known. Here
             # it would cover the bare action shape, so it covers nothing.
             if grant_limits.load(row) is not None:
@@ -1177,7 +1177,7 @@ class RuntimeAuthority:
                 return row
         return None
 
-    # ── critical approval lifecycle (Workstream F / F7, ZT-7) ─────────────────
+    # ── Critical approval lifecycle ─────────────────
 
     def _critical_confirmation_valid(
         self, action: GovernedAction, principal: Principal
@@ -1210,7 +1210,7 @@ class RuntimeAuthority:
         principal: Principal,
         critical_match: Any,
     ) -> GovernedActionResult:
-        """Park a critical action as an approval and notify the owner (F7).
+        """Park a critical action as an approval and notify the owner.
 
         Replaces the old silent flat-deny of AI-proposed critical actions: the
         action's resting state is deny, but the owner is always told, and the
@@ -1305,9 +1305,9 @@ class RuntimeAuthority:
         """Resolve a parked critical approval by a live human's manual decision.
 
         The only path that can move a critical action off its deny resting state.
-        Enforced here (F7): only a human may resolve; approving requires step-up
+        Enforced here: only a human may resolve; approving requires step-up
         verification and a non-degraded posture; the immutable intent and TTL are
-        re-checked; and execution runs through the Workstream A relay with a
+        re-checked; and execution runs through the approval relay with a
         one-shot :class:`CriticalConfirmation` so the target is re-verified at
         execution time. Any non-human attempt, manual reject, expiry, tamper, or
         degraded posture resolves to deny (or, for step-up, parks it unchanged so
@@ -1448,7 +1448,7 @@ class RuntimeAuthority:
             )
 
         # Human-approved with step-up satisfied. Log the resolution, then execute
-        # through the Workstream A relay with a one-shot confirmation so the target
+        # through the approval relay with a one-shot confirmation so the target
         # is re-governed (gate + policy + posture) at execution time.
         self._event(
             event_type="critical_approval_resolved",
@@ -1507,7 +1507,7 @@ class RuntimeAuthority:
     def _place_code(
         self, action: GovernedAction, principal: Principal
     ) -> tuple[GovernedAction, GovernedActionResult | None]:
-        """Name the capability a code-running command really exercises (BUG-308).
+        """Name the capability a code-running command really exercises.
 
         A ``shell`` or ``process`` action whose program runs code is placed by
         :func:`raiker.execution.code_placement.place_code`. Inside the sandbox,
@@ -1652,7 +1652,7 @@ class RuntimeAuthority:
                 message=cap_gate,
             )
 
-        # F6 (ZT-7) — production critical-risk classification. The in-code table
+        # Production critical-risk classification. The in-code table
         # (raiker/runtime/authority/critical.py) is the single source of truth for
         # what "critical" means in production. A critical action is routed to the
         # human-confirmation floor here — before policy review and decision-mode
@@ -1702,7 +1702,7 @@ class RuntimeAuthority:
                     session_id=action.session_id,
                     turn_id=action.turn_id,
                 )
-            # F7 (ZT-7) — critical approval lifecycle. A live human's manual
+            # Critical approval lifecycle. A live human's manual
             # confirmation (issued only by `resolve_critical_approval`, re-verified
             # against persisted state) is the *only* thing that lets a critical
             # action past the deny floor. Everything else — an AI principal, or a
@@ -1820,7 +1820,7 @@ class RuntimeAuthority:
                 action = replace(
                     action, authority_kind="sandbox_preparation", authority_id=action.action_id,
                 )
-        # Read-only shell commands run without asking, as in Claude Code: `ls`,
+        # Read-only shell commands run without asking: `ls`,
         # `cat`, `git status`, `git diff`, `grep` and the like, every part of a
         # compound command included. Deny still wins (checked first), the
         # capability's own switch still applies, and the command still meets
@@ -1861,7 +1861,7 @@ class RuntimeAuthority:
         else:  # ASK (default) forces approval for AI-proposed actions
             effective_needs_approval = True
 
-        # F3 (ZT-5) — scoped standing grant. Before parking an AI-proposed action
+        # Scoped standing grant. Before parking an AI-proposed action
         # for approval, check for an active, non-expired, human-created grant that
         # covers this exact action shape at or above its (sub-critical) risk. A
         # match satisfies the approval requirement without a fresh prompt — this
@@ -1876,11 +1876,11 @@ class RuntimeAuthority:
                 grant_applied = grant
                 effective_needs_approval = False
 
-        # GH-50 — a push or a GitHub write leaves the machine under the owner's
+        # A push or a GitHub write leaves the machine under the owner's
         # GitHub identity. Neither a standing grant nor a standing decision mode
         # is enough for that on its own: it runs unprompted only under a
         # delegation the owner made for this repository and operation, and that
-        # still holds now (GH-52). Otherwise it asks, and says why.
+        # still holds now. Otherwise it asks, and says why.
         delegation_applied: dict[str, Any] | None = None
         if (
             principal.principal_type != PrincipalType.HUMAN
@@ -1950,7 +1950,7 @@ class RuntimeAuthority:
                 message="authorization_validated",
             )
 
-        # F1 (ZT-3) — capture the per-action posture snapshot once, so every
+        # Capture the per-action posture snapshot once, so every
         # governed execution/failure event carries "who was in control, on what
         # session, how strongly authenticated, and by what decision path" as
         # metadata. The decision-mode / grant used is recorded alongside it.
@@ -1958,7 +1958,7 @@ class RuntimeAuthority:
             principal, action, mode=mode, grant_applied=grant_applied
         )
 
-        # F3 — a matching standing grant satisfied the approval requirement. Log
+        # a matching standing grant satisfied the approval requirement. Log
         # its use (with the grant id) before executing, so the audit trail shows
         # the grant that authorized this unprompted run.
         if grant_applied is not None:
@@ -1984,14 +1984,14 @@ class RuntimeAuthority:
         capability = CAPABILITY_GATE_MAP.get(action.action_type, action.action_type)
         executor = self.executor_registry.get(capability)
         if executor is not None:
-            # B1 capture: snapshot the target file's pre-image *before* the
+            # Capture: snapshot the target file's pre-image *before* the
             # executor overwrites it, so the mutation is reversible. Best-effort
             # and fully isolated — a capture failure must never fail or block the
             # real mutation.
             pre_image, checkpoint_capture = self._snapshot_pre_image(
                 capability, action.arguments, action.origin_session_id or action.session_id
             )
-            # CR-03 — the one place a service may be told governance already
+            # The one place a service may be told governance already
             # happened. The token lives only for this call.
             with routed_dispatch(capability, action.action_id):
                 result = executor.execute(action, principal)

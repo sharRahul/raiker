@@ -1,7 +1,7 @@
 """Where the agent's own web reads may go, and where they may never.
 
 The posture is the one the rest of Raiker takes: **allow, monitor, and give
-the owner a precise instrument for the things they want stopped** (RAIKER-2021).
+the owner a precise instrument for the things they want stopped**.
 An agent that cannot read a documentation page answers from training instead,
 which is its own kind of unsafe, so an empty owner blocklist means "anywhere
 public" — never "anywhere".
@@ -305,12 +305,12 @@ class EgressDecision:
     reason: str = ""
     detail: str = ""
     addresses: tuple[str, ...] = ()
-    #: DEC-21 (Web access) — the blocklist rule that refused it, as written.
+    #: The blocklist rule that refused it, as written.
     rule: str = ""
-    #: TOOL-91 (2026-10-25, owner's decision) — the owner's own rules a web read
+    #: The owner's own rules a web read
     #: matched. A web read is never refused for them; it is fetched and alerted.
     flagged: tuple[str, ...] = ()
-    #: ``direct`` (dialled at a checked address) or ``proxy`` (BUG-353: this
+    #: ``direct`` (dialled at a checked address) or ``proxy`` (this
     #: machine cannot resolve names itself and the owner's proxy carries it).
     route: str = "direct"
     proxy: str = ""
@@ -324,7 +324,7 @@ _DEFAULT_RULES = frozenset(DEFAULT_BLOCKED_NAMES)
 
 
 def web_proxy_for(scheme: str, host: str, port: int | None = None) -> str:
-    """The owner's proxy for *scheme*://*host*, or ``""`` (BUG-353).
+    """The owner's proxy for *scheme*://*host*, or ``""``.
 
     Read from the process environment (``HTTPS_PROXY``, ``HTTP_PROXY``,
     ``ALL_PROXY`` minus ``NO_PROXY``), exactly as the model transport does.
@@ -440,7 +440,7 @@ def evaluate_host(
     cloud metadata services — still refuse, as the address guard does, because
     neither is a page on the internet.
 
-    ``allow_proxy`` (BUG-353): when this machine cannot resolve the name at all
+    ``allow_proxy``: when this machine cannot resolve the name at all
     and the owner's environment names a proxy for the scheme, the read goes
     through that proxy. A name that resolves here to a private address is still
     refused; only an unresolvable one takes the proxy route, and only when it has
@@ -478,7 +478,7 @@ def evaluate_host(
 
     addresses = resolve_public_addresses(target, port)
     if not addresses:
-        # DEC-21 — "resolves to a private address" was said of a name that
+        # "resolves to a private address" was said of a name that
         # does not resolve at all, sending the owner to look for a network
         # they do not have. Both are refused; only the reason differs.
         if literal is None and not resolves_at_all(target, port):
@@ -560,7 +560,7 @@ def refusal_message(reason_code: str) -> str:
 
 
 def pinned_http_opener(address: str) -> Any:
-    """A urllib opener that dials *address* for a plain-http read (TOOL-91).
+    """A urllib opener that dials *address* for a plain-http read.
 
     The Host header keeps the name; only the dialled address is pinned, for the
     same rebinding reason as :func:`pinned_https_opener`. Plain http is read

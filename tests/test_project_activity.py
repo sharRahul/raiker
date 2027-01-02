@@ -1,4 +1,4 @@
-"""QUI-L11 — a project's activity: the events of its own conversations."""
+"""A project's activity: the events of its own conversations."""
 
 from __future__ import annotations
 

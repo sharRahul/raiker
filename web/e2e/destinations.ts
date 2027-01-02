@@ -132,8 +132,7 @@ export async function horizontalBleed(
  * Attach this to a page before the sweep starts. It watches for a 5xx from the
  * Hub routes; `filter` then drops matching console lines **only if one was
  * seen**, and the caller is expected to assert that the panel is telling the
- * owner the Hub could not be reached
- * ([FIXED-414](../../../docs/plans/FIXED_ITEMS.md)). A silent panel and a `503`
+ * owner the Hub could not be reached. A silent panel and a `503`
  * is still a failure.
  */
 export function hubReachability(page: import("@playwright/test").Page): {
@@ -161,14 +160,14 @@ export function hubReachability(page: import("@playwright/test").Page): {
  * Several views render their shell immediately and then hydrate API-backed
  * panels. Reading or capturing before those settle files a screenshot of a
  * loading state under the name of the page it was going to become — the same
- * class of wrong evidence FIXED-313 is about, one layer up.
+ * class of wrong evidence described here, one layer up.
  *
  * **Found live on 2026-09-21.** Four specs each carried their own copy of this,
  * and all four matched any text *beginning* with `loading`, `reading`,
  * `checking` or `verifying`. The composer's readiness strip says **"Checking
  * this model — you can still send."** — a sentence whose whole point is that
  * the page is usable, shown whenever a model's readiness observation has aged
- * out (the five-minute TTL of BUG-83). So the width sweep, which exists to be
+ * out (after five minutes). So the width sweep, which exists to be
  * re-runnable against a workspace that has been worked in, timed out on Chat
  * the moment anyone had worked in it, and reported a stuck panel that was a
  * standing state.

@@ -1,5 +1,5 @@
 /**
- * Which key sends a prompt (QUI-C04, 2026-11-07).
+ * Which key sends a prompt.
  *
  * `enter`, the default: Enter sends and Shift + Enter starts a new line.
  * `mod_enter`: Enter starts a new line and Ctrl + Enter (⌘ + Enter on a Mac)

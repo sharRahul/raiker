@@ -1,4 +1,4 @@
-"""Deterministic OpenAI-compatible model for Raiker's live browser scenarios.
+"""Deterministic chat-completions model for Raiker's live browser scenarios.
 
 Only the upstream model is replaced. The API, orchestration, policy, approval,
 suspension, resume, and UI paths exercised by the Playwright specs remain the

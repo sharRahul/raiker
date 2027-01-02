@@ -1,4 +1,4 @@
-"""The agent's plan for the work in front of it (B6).
+"""The agent's plan for the work in front of it.
 
 Build ran a genuine agentic loop with nothing tracking what it intended to do
 next. A long change therefore had no visible spine and no recovery point: a
@@ -45,7 +45,7 @@ ACTIVE_STATUS = "in_progress"
 MAX_PLAN_STEPS = 20
 MAX_TITLE_CHARS = 200
 MAX_NOTE_CHARS = 280
-#: TOOL-04 — how many other steps one step may wait on.
+#: How many other steps one step may wait on.
 MAX_BLOCKED_BY = 5
 
 
@@ -64,7 +64,7 @@ class PlanStep:
     title: str
     status: str
     note: str = ""
-    #: TOOL-04 — the 1-based numbers of the steps this one waits on.
+    #: The 1-based numbers of the steps this one waits on.
     blocked_by: tuple[int, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:

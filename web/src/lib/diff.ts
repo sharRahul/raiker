@@ -1,5 +1,5 @@
 /**
- * B14 — reading a unified diff, so a proposed change can be reviewed where it
+ * reading a unified diff, so a proposed change can be reviewed where it
  * was proposed instead of as one block of monospaced text in another route.
  *
  * This parses only what a unified diff states and invents nothing: a line that
@@ -17,7 +17,7 @@ export interface DiffLine {
   oldLine: number | null;
   newLine: number | null;
   /**
-   * B14 — which hunk of this file the line belongs to, 0-based, or null for the
+   * which hunk of this file the line belongs to, 0-based, or null for the
    * file's own header lines. It is what lets a reviewer accept one hunk and not
    * another: the id the server validates is `<file index>:<hunk index>`, and
    * both are positions in this same parse.
@@ -34,7 +34,7 @@ export interface DiffFile {
   /** How many hunks this file section holds. */
   hunks: number;
   /**
-   * B14 — whether this section began at a `---`/`+++` pair, which is the only
+   * whether this section began at a `---`/`+++` pair, which is the only
    * shape the server's patch applier and its hunk selector both understand. A
    * section split off a bare `diff --git` renders, but its hunks have no id the
    * server would recognise, so it is never offered for per-hunk acceptance.
@@ -56,7 +56,7 @@ function newFile(path: string, anchored: boolean): DiffFile {
 }
 
 /**
- * B14 — the id of one hunk, as the server validates it.
+ * the id of one hunk, as the server validates it.
  *
  * `raiker/tools/patch_selection.py` derives exactly the same string from the
  * same diff, which is what lets a browser send a selection without either side

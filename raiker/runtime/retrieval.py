@@ -110,7 +110,7 @@ class RetrievalAugmentor:
         index = VectorIndex(_DIMENSIONS)
         # The same control scope the gate was read under, so the vectors a turn
         # can recall are the owner's own — never wider than the account whose
-        # switch admitted the read (GEP-01).
+        # switch admitted the read.
         owner_principal_id = self._admission().control_scope
         for row in self._store.list_active_memory_vector_embeddings(
             LOCAL_EMBEDDING_MODEL, owner_principal_id=owner_principal_id

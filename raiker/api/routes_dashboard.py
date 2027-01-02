@@ -315,7 +315,7 @@ async def mint_session(
     result = service.mint_owner_session(body.as_principal)
     if not isinstance(result, AuthSessionView):
         raise refusal(status.HTTP_403_FORBIDDEN, result.reason_code)
-    # BUG-253 — the bootstrap path gets the same reload-surviving session the
+    # The bootstrap path gets the same reload-surviving session the
     # lock screen does. Without this, the one install that has no account yet is
     # the one install where a refresh still loses the session.
     csrf_token = issue_session_cookie(request, response, result.token) if result.token else None
@@ -342,7 +342,7 @@ async def work_thread_page(
     archived: bool = False,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """The work index: one filtered, faceted, bounded page of it (NEW-THREAD-01).
+    """The work index: one filtered, faceted, bounded page of it.
 
     Beside `/api/work-threads`, which stays the unfiltered first page for
     callers that want exactly that. This one exists because Threads was doing
@@ -355,7 +355,7 @@ async def work_thread_page(
     with their own filter lifted, and only then is the answer paged. Owner-scoped
     exactly like the listing beside it, and read-only.
 
-    ``archived`` is a scope rather than a filter (BUG-303): the two sets do not
+    ``archived`` is a scope rather than a filter: the two sets do not
     overlap and every other filter applies within whichever one is read. Both
     counts come back either way, so a thread archived from this page can be
     found and restored from this page.
@@ -380,7 +380,7 @@ async def list_work_threads(
     limit: int = 100,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> list[dict[str, Any]]:
-    """What this owner is working on, across chats, projects and routines (C18).
+    """What this owner is working on, across chats, projects and routines.
 
     Chat search answers *"where did I say that"*. This answers *"what am I
     working on"*, which is a different question and had no reader: it spans the
@@ -408,8 +408,8 @@ async def list_sessions(
 
     Defaults to active sessions only; ``include_archived=true`` also returns the
     caller's archived sessions. ``origin=chat`` narrows the list to conversations
-    the owner typed, leaving out the server-owned sessions task runs execute in
-    (BUG-10); omitting it lists every session. Listing is always owner-scoped —
+    the owner typed, leaving out the server-owned sessions task runs execute in;
+    omitting it lists every session. Listing is always owner-scoped —
     neither flag ever widens visibility beyond the caller's own sessions.
     """
     user_id = auth_data[1].delegated_by_user_id
@@ -447,7 +447,7 @@ async def list_mcp_offers(
     Read-only and inert: an offer is a description, not a connection. Adding one
     posts to the ordinary create routes below, so the capability gate, the
     decision mode and the audit event all apply exactly as they would if the
-    owner had typed the same fields in themselves (BUG-221).
+    owner had typed the same fields in themselves.
     """
     return serialize_dto(_service(request).list_mcp_offers(auth_data[0].principal_id))
 
@@ -457,7 +457,7 @@ async def list_mcp_directory(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> list[dict[str, Any]]:
-    """Official remote MCP servers Raiker lists, as Claude's connector directory does.
+    """Official remote MCP servers Raiker lists.
 
     Inert: adding one posts to the ordinary remote create route, and signing in
     is the browser sign-in on the server's card.
@@ -488,7 +488,7 @@ async def get_session_plan(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """The agent's standing plan for one conversation (B6), or an empty plan.
+    """The agent's standing plan for one conversation, or an empty plan.
 
     Owner-scoped: the row is keyed by (session, principal), so one account can
     never read another's plan. Read-only — a plan is written by the model
@@ -519,7 +519,7 @@ def _mcp_result(result: Any) -> dict[str, Any]:
     reason = result.reason_code or ""
     if (
         reason.startswith("mcp_invalid_server_name")
-        # RR-MCP-02 — every endpoint refusal is a statement about the URL the
+        # Every endpoint refusal is a statement about the URL the
         # owner just typed, so it belongs with the other unprocessable inputs
         # rather than reading as "you are not allowed to do this".
         or reason.startswith("mcp_remote_")
@@ -559,9 +559,9 @@ async def create_local_mcp_server(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """MCP-HOST — add a local server by its command; it runs as the owner.
+    """Add a local server by its command; it runs as the owner.
 
-    Claude Desktop's `mcpServers` and Codex's `[mcp_servers]`: the program and
+    Another assistant's `mcpServers` and the subscription client's `[mcp_servers]`: the program and
     its arguments, and its own variables. Test-connect runs the handshake and
     lists the tools it declares for the owner to accept.
     """
@@ -640,7 +640,7 @@ async def delete_mcp_server(
     """Delete one owner-scoped MCP server profile and its generated template
     file (human-only).
 
-    §13.2 item 6 — ``expected_name`` is the server the confirmation named; one
+    ``expected_name`` is the server the confirmation named; one
     renamed since is refused 409 ``mcp_server_conflict`` and kept."""
     result = _service(request).delete_mcp_server(
         auth_data[0].principal_id, server_id, expected_name
@@ -651,7 +651,7 @@ async def delete_mcp_server(
     return serialize_dto(answer)
 
 
-# ── DEC-15 step 2 — secrets one local server is given ────────────────────────
+# ── Secrets one local server is given ────────────────────────
 def _mcp_secret_result(result: Any) -> dict[str, Any]:
     if result.ok:
         return {"ok": True, **result.data}
@@ -766,7 +766,7 @@ async def start_mcp_sign_in(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Begin the browser sign-in to a remote server, as Claude's Connect button does."""
+    """Begin the browser sign-in to a remote server."""
     result = _service(request).control.start_mcp_sign_in(
         auth_data[0].principal_id, server_id, str(request.base_url), body.client_id, body.client_secret
     )
@@ -793,7 +793,7 @@ async def set_mcp_server_call_mode(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """MCP-HOST — `allow` lets this server's accepted tools be used without asking."""
+    """`allow` lets this server's accepted tools be used without asking."""
     answer = cast(
         McpCallModeSet,
         _mcp_result(
@@ -831,7 +831,7 @@ async def resume_mcp_server(
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
     """Resume a paused/killed connection — only if it passes its connection test
-    again (DEC-15 step 12). Human-only, owner-scoped."""
+    again. Human-only, owner-scoped."""
     answer = cast(
         McpResumed,
         _mcp_result(
@@ -867,7 +867,7 @@ async def approve_mcp_tools(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Accept tools a server holds for review, as declared now (DEC-15 step 10).
+    """Accept tools a server holds for review, as declared now.
 
     Human-only, owner-scoped. A tool is held when the server added it, or
     changed how it declares it, after the owner accepted the server; until it
@@ -929,7 +929,7 @@ async def list_backups(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-24 step 5 — the encrypted backups of this workspace's database, newest first."""
+    """The encrypted backups of this workspace's database, newest first."""
     answer: BackupsView = _service(request).list_backups()
     return serialize_dto(answer)
 
@@ -1006,7 +1006,7 @@ async def rotate_workspace_key(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BUG-354 — re-key the workspace database in place, after a verified backup.
+    """Re-key the workspace database in place, after a verified backup.
 
     It replaces the one secret the workspace has, so it takes a recent step-up
     (an elevated session), as deleting a managed project does.
@@ -1029,7 +1029,7 @@ async def discard_retired_key(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BUG-354 — discard a retired key; backups made with it can no longer be opened."""
+    """Discard a retired key; backups made with it can no longer be opened."""
     if auth_data[0].scope != "elevated":
         raise refusal(status.HTTP_403_FORBIDDEN, "key_rotation_requires_step_up")
     result = _service(request).discard_retired_key(auth_data[0].principal_id, fingerprint)
@@ -1047,7 +1047,7 @@ async def notification_delivery(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-21a — whether notices may interrupt now, and what quiet hours held.
+    """Whether notices may interrupt now, and what quiet hours held.
 
     Every tab, the approval card and the desktop alert read this one answer, so
     two tabs cannot disagree about whether it is quiet.
@@ -1064,7 +1064,7 @@ async def acknowledge_held_notifications(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-21a — the end-of-interval summary was seen; it is not offered again.
+    """The end-of-interval summary was seen; it is not offered again.
 
     The notices stay unread: seeing that three things arrived is not reading them.
     """
@@ -1081,7 +1081,7 @@ async def send_test_notice(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-21 — a test notice through the same record and policy as a real one."""
+    """A test notice through the same record and policy as a real one."""
     answer: TestNoticeSent = {
         "notification": _service(request).send_test_notice(auth_data[0].principal_id)
     }
@@ -1129,7 +1129,7 @@ async def list_security_findings(
 async def list_capability_containment(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """Containment state for every monitored capability, not only MCP (BUG-77)."""
+    """Containment state for every monitored capability, not only MCP."""
     return serialize_dto(_service(request).list_capability_containment(auth_data[0].principal_id))
 
 
@@ -1170,7 +1170,7 @@ async def list_hooks(
 async def list_plugins(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """Installed plugins with the signature verification level each one earned (BUG-79)."""
+    """Installed plugins with the signature verification level each one earned."""
     return serialize_dto(_service(request).list_plugins())
 
 
@@ -1196,7 +1196,7 @@ async def scan_security(
 async def get_attention(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """DEC-02 — everything waiting on the owner, read from each subsystem's own record.
+    """Everything waiting on the owner, read from each subsystem's own record.
 
     References and counts only; an item is gone when its subsystem says it is
     resolved. A subsystem that cannot be read is listed in ``unknown``.
@@ -1257,7 +1257,7 @@ async def get_build_turn_outcome(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BR-D01 — whether a turn's change was verified by the project's declared checks.
+    """Whether a turn's change was verified by the project's declared checks.
 
     Read-only, and read from the runtime's own records, never from the model's
     account of what it ran.
@@ -1280,7 +1280,7 @@ async def get_turn_receipt(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-F16 — what one turn used, read, changed and sent, from its own records."""
+    """What one turn used, read, changed and sent, from its own records."""
     data = _service(request).turn_receipt(
         session_id, turn_id,
         user_id=auth_data[1].delegated_by_user_id,
@@ -1298,7 +1298,7 @@ async def get_task_receipt(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-F16 — what a task used, read, changed and sent, across its own conversation."""
+    """What a task used, read, changed and sent, across its own conversation."""
     data = _service(request).task_receipt(
         task_id,
         user_id=auth_data[1].delegated_by_user_id,
@@ -1323,7 +1323,7 @@ async def get_session(
     )
     if view is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Unknown session: {session_id}")
-    # BUG-34: transcript restoration carries the metadata-only approval link
+    # Transcript restoration carries the metadata-only approval link
     # for unresolved parked turns. Conversation/model state remains encrypted
     # server-side; the projection is scoped to the authenticated principal.
     answer = SessionDetail(
@@ -1352,7 +1352,7 @@ async def get_session_export_manifest(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """What an export of this conversation would contain (BUG-22).
+    """What an export of this conversation would contain.
 
     Read before choosing a format, so the owner reviews the exact messages, the
     exact files, and the redaction policy that will be applied — rather than
@@ -1475,7 +1475,7 @@ async def set_session_profile(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-P02 — remember a conversation's profile (Careful or Standard).
+    """Remember a conversation's profile (Careful or Standard).
 
     The profile is sent with every turn as a narrowing override the runtime
     enforces; storing it on the conversation lets every device open it the same
@@ -1759,7 +1759,7 @@ async def list_knowledge_sources(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BUG-305 — one answer to "what can Raiker read", over both kinds."""
+    """One answer to "what can Raiker read", over both kinds."""
     return serialize_dto(_service(request).knowledge_sources(owner_principal_id=auth_data[0].principal_id))
 
 
@@ -1923,7 +1923,7 @@ async def set_execution_environment_enabled(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-11 step 6 — turn a configured environment off (stopping what runs there) or on."""
+    """Turn a configured environment off (stopping what runs there) or on."""
     enabled = body.get("enabled")
     if not isinstance(enabled, bool):
         raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_enabled")
@@ -1943,7 +1943,7 @@ async def remove_execution_environment(
     move_to: str | None = None,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-11 step 6 — remove a configured environment nothing depends on.
+    """Remove a configured environment nothing depends on.
 
     Refused 409 ``execution_environment_in_use`` while commands run there, and
     ``execution_environment_selected`` while it is where work runs by default
@@ -2017,7 +2017,7 @@ async def reset_execution_environment(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Discard a session's persistent execution boundary (BUG-194).
+    """Discard a session's persistent execution boundary.
 
     Offered only for a boundary that really persists; anything else is refused
     by name, because a reset control on an environment that rebuilds itself
@@ -2101,7 +2101,7 @@ def get_build_boundary(
 ) -> dict[str, Any]:
     """Where a Build turn would run: Project → repository → environment → model.
 
-    DEC-06 step 1. Resolved from the same stored selections a turn reads, with
+    Resolved from the same stored selections a turn reads, with
     the first link that would stop a turn named and its one remedy. The
     project is the client's proposal, resolved against this owner's projects;
     an id that names none comes back as no project.
@@ -2160,7 +2160,7 @@ async def get_code_map_status(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """B9 — the code map's state for the repository Build is pointed at.
+    """The code map's state for the repository Build is pointed at.
 
     Metadata only: the gate, the decision mode, the repository, and the counts.
     Never a path, never a symbol, so the status call cannot become a listing of
@@ -2178,7 +2178,7 @@ async def get_code_map_paths(
     limit: int = 12,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """B19 — completion for an `@`-mention in the Build composer.
+    """Completion for an `@`-mention in the Build composer.
 
     Paths and languages only, read out of the index the owner explicitly built,
     behind the same `code_map_indexing` gate as every other code-map read. It
@@ -2253,7 +2253,7 @@ async def create_code_worktree(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BR-03 — a separate worktree on a new ``raiker/`` branch, for concurrent Build work.
+    """A separate worktree on a new ``raiker/`` branch, for concurrent Build work.
 
     Creates ``<repo>.worktrees/<name>`` from HEAD and connects it as its own
     repository. The main checkout is untouched; an existing branch, or one
@@ -2337,7 +2337,7 @@ async def create_project(
     )
     if not result.ok:
         # A name another project already has is a conflict with that project,
-        # not a refusal of the owner's right to make one (found by the
+        # not a refusal of the owner's right to make one (seen in the
         # 2026-10-13 live round). An attachment the owner asked for and the
         # server refused is a bad request about that folder.
         if result.reason_code in {"duplicate_project_name", "duplicate_project_root"}:
@@ -2459,7 +2459,7 @@ async def project_deletion_preview(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """UX-PROJ-07 — what a delete would remove, counted, before it is asked for."""
+    """What a delete would remove, counted, before it is asked for."""
     result = _service(request).project_deletion_preview(project_id, auth_data[0].principal_id)
     if not result.ok:
         raise refusal(_project_refusal_status(result.reason_code), result.reason_code)
@@ -2477,7 +2477,7 @@ async def delete_project(
     if x_project_delete_confirm != project_id:
         raise refusal(status.HTTP_409_CONFLICT, "project_delete_confirmation_required")
     service = _service(request)
-    # UX-PROJ-07 / DEC-04 step 9 — removing a managed project removes a folder
+    # Removing a managed project removes a folder
     # Raiker owns from disk, so it takes a recent step-up, the same elevated
     # session account deletion takes. An attached folder is never touched, and
     # its delete keeps the ordinary session.
@@ -2569,7 +2569,7 @@ async def restore_project(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """UX-PROJ-05 — undo an archive: the project and what was archived with it."""
+    """Undo an archive: the project and what was archived with it."""
     result = _service(request).restore_project(project_id, auth_data[0].principal_id)
     if not result.ok:
         raise refusal(_project_refusal_status(result.reason_code), result.reason_code)
@@ -2621,7 +2621,7 @@ async def get_task_detail(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """One task's attempts, in order (BUG-299).
+    """One task's attempts, in order.
 
     The address a task did not have. Home's deduplicated row and Build's task
     panel link here, and the Stop control's honest `outcome_unknown` settlement
@@ -2646,7 +2646,7 @@ async def create_task(
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
     idempotency_key: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    """Create a task. §13.2 item 6 — ``Idempotency-Key`` makes a resend return the first answer."""
+    """Create a task. ``Idempotency-Key`` makes a resend return the first answer."""
     session, _principal = auth_data
     guard = IdempotencyGuard(
         SQLiteStore(request.app.state.workspace_root),  # type: ignore[attr-defined]
@@ -2688,7 +2688,7 @@ async def _create_task(
     ):
         raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, f"unknown_project:{body.project_id}")
     if body.draft:
-        # 06 §1 — a routine drafted from a conversation carries no secret from it.
+        # a routine drafted from a conversation carries no secret from it.
         from raiker.memory.policy import MemorySensitivity, classify_memory_sensitivity
 
         if classify_memory_sensitivity(" ".join((title, body.description))) in {
@@ -2697,7 +2697,7 @@ async def _create_task(
             raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, "routine_draft_secret_like")
     if body.description.strip() and not body.draft:
         try:
-            # BUG-238 — a task whose model observation aged out is not a task
+            # A task whose model observation aged out is not a task
             # with no model. Re-check before refusing, exactly as the prompt
             # routes and the gateway do.
             await ModelReadinessService(
@@ -2713,7 +2713,7 @@ async def _create_task(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=exc.detail(),
             ) from exc
-    # QUI-F06 — a channel delivery is checked before anything is created, so a
+    # A channel delivery is checked before anything is created, so a
     # refused one leaves no routine behind that silently does not deliver.
     deliver_to = (body.deliver_to or "").strip() or None
     if deliver_to is not None:
@@ -2790,7 +2790,7 @@ async def list_routine_deliveries(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-F06 — which routines also send their results to a channel, and how the last send went."""
+    """Which routines also send their results to a channel, and how the last send went."""
     from raiker.tasks.routine_delivery import deliveries
 
     store = SQLiteStore(request.app.state.workspace_root)  # type: ignore[attr-defined]
@@ -2808,7 +2808,7 @@ async def stop_routine_delivery(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-F06 — stop sending this routine's results to a channel. Home and its conversation keep them."""
+    """Stop sending this routine's results to a channel. Home and its conversation keep them."""
     from raiker.tasks.routine_delivery import clear_delivery
 
     store = SQLiteStore(request.app.state.workspace_root)  # type: ignore[attr-defined]
@@ -2824,7 +2824,7 @@ async def task_doctor(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-12 step 8 — whether this routine will be able to run, read from records.
+    """Whether this routine will be able to run, read from records.
 
     Nothing is sent to a provider and nothing is started: the answer comes from
     the scheduler's pass record, the stored model check, the schedule's terms
@@ -2846,7 +2846,7 @@ async def set_task_run_limit(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-12 step 6 — how long one run of this routine may take."""
+    """How long one run of this routine may take."""
     _session, principal = auth_data
     view = _service(request).set_task_run_limit(
         task_id,
@@ -2869,7 +2869,7 @@ async def update_task_draft(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """06 §1 — edit a routine draft. Only a draft: a live routine is not rewritten here."""
+    """Edit a routine draft. Only a draft: a live routine is not rewritten here."""
     _session, principal = auth_data
     store = SQLiteStore(request.app.state.workspace_root)  # type: ignore[attr-defined]
     task = store.load_task_for_user(task_id, principal.delegated_by_user_id)
@@ -2896,7 +2896,7 @@ async def activate_task_draft(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """06 §1 — switch a routine draft on, once its schedule, model and destination check out.
+    """Switch a routine draft on, once its schedule, model and destination check out.
 
     The same checks the routine doctor shows; a blocked one refuses with its
     reason, and the draft stays a draft.
@@ -2945,7 +2945,7 @@ async def run_task(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Record explicit owner intent to run one parked task now (BUG-64)."""
+    """Record explicit owner intent to run one parked task now."""
     _session, principal = auth_data
     try:
         view = _service(request).run_task_now(
@@ -2971,7 +2971,7 @@ async def resume_task(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Continue one parked scheduled run whose approval has been granted (BUG-25).
+    """Continue one parked scheduled run whose approval has been granted.
 
     The scheduler already does this on its own tick; this is the owner saying
     "try that again" when automatic continuation could not proceed — a browser
@@ -3061,7 +3061,7 @@ async def get_spend_limit(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-24 step 2 — the owner's one spending limit and the last 24 hours' spend."""
+    """The owner's one spending limit and the last 24 hours' spend."""
     session, _principal = auth_data
     store = SQLiteStore(request.app.state.workspace_root)  # type: ignore[attr-defined]
     answer = _spend_limit_view(store, session.principal_id)
@@ -3165,25 +3165,25 @@ CODEX_SUBSCRIPTION_PROFILE_ID = "chatgpt-codex-subscription"
 def _record_codex_connection(request: Request, principal_id: str, *, signed_in: bool) -> None:
     """Record — or clear — Raiker's marker that this owner adopted the subscription.
 
-    Signing in to ChatGPT through the local Codex client is a deliberate,
+    Signing in to the subscription service through the local subscription client is a deliberate,
     authenticated act, and recording it is what makes the subscription behave
     like any other connected provider: it survives a reload, it is what
     ``connection_configured`` reports, and it is the consent that
     ``provider_runtime_policy_from_gates`` reads, so an owner who has connected
     is not then sent to Permissions to flip a second switch.
 
-    **BUG-259 — it must not be called from a read.** A read that adopts an
+    *It must not be called from a read.** A read that adopts an
     account connects an identity nobody chose — on a machine where somebody
-    once signed Codex in, merely opening the setup page would do it — which is
+    once signed the subscription client in, merely opening the setup page would do it — which is
     exactly what "nothing is contacted until you ask" forbids. Only the two
     explicit routes below reach this — the owner pressing connect, or
     disconnect.
 
     The marker is the fact of the connection and nothing else. Access tokens,
-    refresh tokens and PKCE verifiers stay inside the Codex process, which is
+    refresh tokens and PKCE verifiers stay inside the subscription client process, which is
     the only thing that ever holds them. The sign-in page address and a device
     code go to the owner who started the sign-in, and are never stored or
-    audited (FIXED-1390).
+    audited.
     """
     store = SQLiteStore(request.app.state.workspace_root)
     already = get_model_connection(store, principal_id, CODEX_SUBSCRIPTION_PROFILE_ID) is not None
@@ -3221,7 +3221,7 @@ async def get_chatgpt_codex_status(
             unchecked: CodexStatus = {"connection_status": "not_connected", "plan_type": None}
             return serialize_dto(unchecked)
     except ProviderConfigurationError as exc:
-        # A device without Codex is a state to describe, not a failure to
+        # A device without the subscription client is a state to describe, not a failure to
         # report: the row can only tell the owner what to install if the read
         # answers.
         if safe_error(str(exc)) == "codex_app_server_not_installed":
@@ -3236,16 +3236,16 @@ async def get_chatgpt_codex_status(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={"reason_code": safe_error(str(exc))},
         ) from exc
-    # BUG-259 — a read reports; it does not adopt or start an unrequested check.
-    # "Codex is signed in" and "this owner chose to use it" are different facts
+    # A read reports; it does not adopt or start an unrequested check.
+    # "the subscription client is signed in" and "this owner chose to use it" are different facts
     # and collapsing them is what made a fresh install connect itself:
     #
     #   not_connected — no owner-started login or adopted connection; no sidecar.
     #   connected  — this owner has adopted the subscription.
-    #   available  — Codex is signed in, and nobody here has said to use it.
-    #   signed_out — Codex has no session to offer.
+    #   available  — the subscription client is signed in, and nobody here has said to use it.
+    #   signed_out — the subscription client has no session to offer.
     if adopted and not account.signed_in:
-        # The Codex session went away underneath a connection Raiker recorded.
+        # The subscription session went away underneath a connection Raiker recorded.
         # Leaving the marker would keep offering models nothing can serve.
         _record_codex_connection(request, session.principal_id, signed_in=False)
         adopted = False
@@ -3265,10 +3265,10 @@ async def connect_chatgpt_codex(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Adopt the ChatGPT subscription the local Codex client is signed in to.
+    """Adopt the subscription the local subscription client is signed in to.
 
-    BUG-259 — the explicit act, never performed by a read. It refuses when
-    Codex has no session, because recording a connection
+    The explicit act, never performed by a read. It refuses when
+    the subscription client has no session, because recording a connection
     to an account that does not exist would put a provider in the pickers that
     cannot answer anything.
     """
@@ -3298,9 +3298,9 @@ async def start_chatgpt_codex_login(
     body: CodexLoginRequest | None = None,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Start a ChatGPT sign-in and hand the owner what finishes it.
+    """Start a subscription sign-in and hand the owner what finishes it.
 
-    FIXED-1390 — the sign-in page used to be opened by the *server*, which on a
+    The sign-in page used to be opened by the *server*, which on a
     desktop shell, a headless host or a remote browser opened nothing the
     owner could see; the route answered "pending" for a sign-in that could
     never complete. The owner's own browser now opens the address.
@@ -3464,7 +3464,7 @@ async def get_model_pricing(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """The normalised price registry for this owner (BUG-21).
+    """The normalised price registry for this owner.
 
     One read answers everything the pricing surface must state: the exact model
     id each rate belongs to, which source supplied it, when it took effect, the
@@ -3628,7 +3628,7 @@ async def set_model_connection(
         # A name is display text: one line, no control characters.
         values["label"] = " ".join(values["label"].split())[:40]
     backups = [key.strip() for key in (body.backup_api_keys or []) if key.strip()]
-    # BUG-274 — refused here, where the owner can still see what they typed,
+    # Refused here, where the owner can still see what they typed,
     # rather than at the point a turn needs it. The shape check is a header
     # safety rule, not a guess at the provider's id format.
     if "workspace_id" in values:
@@ -3639,7 +3639,7 @@ async def set_model_connection(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={"reason_code": str(exc)},
             ) from exc
-    # BUG-274 — "add the workspace ID to this connection" has to mean exactly
+    # "add the workspace ID to this connection" has to mean exactly
     # that. A save replaces the stored payload, so a workspace sent on its own
     # would otherwise delete the key it is meant to accompany, and the owner
     # would have to re-paste a credential to correct a field that is not one.
@@ -3650,7 +3650,7 @@ async def set_model_connection(
     only_backups = not values and body.backup_api_keys is not None
     if only_backups or (values and set(values) <= {"workspace_id", "label"}):
         # A workspace, a name or backup keys on their own complete a saved
-        # connection; they never replace the key they accompany (BUG-274).
+        # connection; they never replace the key they accompany.
         existing = get_model_connection(store, session.principal_id, profile_id)
         if existing:
             values = {**existing, **values}
@@ -3717,7 +3717,7 @@ async def set_model_connection(
     except KeystoreUnavailableError as exc:
         raise HTTPException(status_code=503, detail={"reason_code": str(exc)}) from exc
     try:
-        # GCR-02 — `validate`, not `create`: saving a connection asks whether the
+        # `validate`, not `create`: saving a connection asks whether the
         # values would run, and the answer needs no client. Built as a provider,
         # every save left one open.
         ModelProviderFactory(
@@ -3978,8 +3978,8 @@ async def get_diagnostics(
 ) -> dict[str, Any]:
     _session, principal = _auth_data
     view = _service(request).get_diagnostics(principal.principal_id)
-    # BUG-347 — the guard's record lives in this process, not the store.
-    # BUG-358 — the failures and suspensions come from the remote-access log.
+    # The guard's record lives in this process, not the store.
+    # The failures and suspensions come from the remote-access log.
     record = getattr(request.app.state, "remote_access", None)
     if record is not None:
         from datetime import UTC, datetime, timedelta
@@ -4008,7 +4008,7 @@ async def get_diagnostics(
 async def get_recovery_matrix(
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """DEC-24 step 3 — how each subsystem recovers. Static, content-free."""
+    """How each subsystem recovers. Static, content-free."""
     from raiker.recovery_matrix import recovery_matrix_view
 
     answer: RecoveryMatrixView = {"rows": recovery_matrix_view()}
@@ -4078,8 +4078,8 @@ async def request_checkpoint_restore(
 ) -> dict[str, Any]:
     """Raise the governed approval that rewinds the workspace to a checkpoint.
 
-    BUG-230. ``CheckpointRestoreExecutor`` has been implemented, registered,
-    classified and tested since Workstream B, and nothing in the product ever
+    ``CheckpointRestoreExecutor`` has been implemented, registered,
+    classified and tested since an earlier fix, and nothing in the product ever
     constructed a ``checkpoint_restore`` action — so "recoverable" was a claim
     with no control behind it. This route is the caller.
 
@@ -4137,7 +4137,7 @@ async def get_conversation_branch_plan(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """What branching a conversation from this checkpoint would seed (C14).
+    """What branching a conversation from this checkpoint would seed.
 
     Metadata-only, and deliberately not the restore preflight: a branch writes no
     workspace file, so it is not an approval-gated mutation. It reports the state
@@ -4162,7 +4162,7 @@ async def branch_conversation(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Branch the conversation from this checkpoint into a second one (C14).
+    """Branch the conversation from this checkpoint into a second one.
 
     The original conversation is untouched: no turn is rewritten and nothing that
     followed the checkpoint is discarded. The branch is a new session seeded from
@@ -4253,7 +4253,7 @@ async def get_diagnostics_export(
             acting_principal_id=principal.principal_id
         )
     except SupportExportBlocked as blocked:
-        # DEC-24 step 4 — refused rather than sent: the paths say where, and
+        # Refused rather than sent: the paths say where, and
         # nothing found there is repeated.
         raise HTTPException(
             status_code=422,

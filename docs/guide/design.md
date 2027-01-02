@@ -6,8 +6,8 @@ This guide describes what ships today.
 
 **Design** has two halves, switched at the top of the page:
 
-- **Images** generates pictures from a prompt using a hosted image model you
-  have connected, keeps what it made in this workspace, and lets you work on one
+- **Images** generates pictures from a prompt using an image model on this
+  computer or a hosted one you have connected, keeps what it made in this workspace, and lets you work on one
   picture at a time.
 - **Documents** is a design you keep editing: frames of text, shapes and
   placed pictures, with versions, a design system, an agent that proposes
@@ -181,6 +181,11 @@ declare — one entry per model, not per provider. Today that is OpenAI
 (`gpt-image-1`) and Gemini (`gemini-2.5-flash-image`). Which provider you use for
 chat makes no difference: a model appears here if and only if it can draw.
 
+On a Mac with Apple silicon, **Z-Image-Turbo** can also run on this computer. It appears in the list
+when its files are in place ([setup](../plans/DESIGN_WORKSPACE_SPEC.md#local-image-generation-on-macos)).
+It makes one 1024×1024 image at a time and cannot edit a picture yet. An image takes a few minutes, and
+you can leave the page while it works. **STOP** ends it, from any device you are signed in on.
+
 A model that cannot draw is never offered, and one Raiker's profiles do not
 declare is refused rather than sent — a chosen model is a string this machine
 posts to a provider, so it is bounded like the size is.
@@ -214,6 +219,9 @@ project's page beside its files and sessions; unfiled ones stand alone, and stay
 that way.
 
 ## What leaves the machine
+
+With a model on this computer, nothing: the program that makes the image has no network access. The rest
+of this section is about hosted models.
 
 The prompt — and, when you are editing, the picture you selected. That is what
 generating or editing an image with a hosted model means, and it is why the

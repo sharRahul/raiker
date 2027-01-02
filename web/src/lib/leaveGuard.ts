@@ -1,5 +1,5 @@
 /**
- * DEC-09 step 5 — a page with unsaved work may ask before it is left.
+ * A page with unsaved work may ask before it is left.
  *
  * Every route change is a `hashchange`, so a page that unmounts on one took its
  * draft with it and nothing said so: Settings marked a section with a dot,

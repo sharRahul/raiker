@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * C6 — what an answer was drawn from, under the answer.
+   * what an answer was drawn from, under the answer.
    *
    * Two different claims live here and the strip keeps them apart, because
    * conflating them would be the dishonest version of provenance:
@@ -65,7 +65,7 @@
     help: "Raiker help",
   };
 
-  // TOOL-129 — a help source is an article this install ships, so it opens in
+  // A help source is an article this install ships, so it opens in
   // the help panel where the owner reads the guide, not in the source inspector.
   function opens(source: TurnSourceView): boolean {
     return source.kind === "help" || source.openable;

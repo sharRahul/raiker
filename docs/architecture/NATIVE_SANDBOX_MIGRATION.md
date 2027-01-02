@@ -8,15 +8,17 @@ no WSL2 — set up from Raiker Setup behind one UAC prompt (the same design as
 OpenAI subscription client's `elevated` Windows sandbox), with the
 [WSL2 backend](#wsl2-backend-2026-11-01-runner-side-implemented-measurement-incomplete)
 as an option for Linux toolchains and AppContainer retired as an execution
-boundary; macOS uses the [sandbox account](#macos-sandbox-account-2026-11-01-implemented-measured-on-macos-15-ci),
-set up from Raiker Setup behind one administrator prompt (RU-03 and RU-04 in the
-[ready-to-use plan](../plans/READY_TO_USE_PLAN.md)).
+boundary (RU-03 in the [ready-to-use plan](../plans/READY_TO_USE_PLAN.md)). Since
+2027-01-02 macOS uses [its built-in sandbox](#macos-built-in-sandbox-by-default-2027-01-02)
+with no setup; the
+[sandbox account](#macos-sandbox-account-2026-11-01-implemented-measured-on-macos-15-ci)
+is optional.
 
 Status (2026-11-02): **native execution is on where measured; not yet
 release-ready.** Docker and Podman are no longer invoked anywhere in Raiker.
 Every command runs in a disposable task copy through the native boundary
-(Bubblewrap, the Windows restricted-account pool, the macOS sandbox-account
-pool, or WSL2), and is refused, never run on the host, wherever any mandatory
+(Bubblewrap, the Windows restricted-account pool, macOS Seatbelt or its
+sandbox-account pool, or WSL2), and is refused, never run on the host, wherever any mandatory
 observation is not measured as enforced. The audit of every place Raiker starts
 a process is below. What still blocks release is tracked in
 `docs/plans/TO_BE_FIXED.md`: platform code signing (owner credentials),
@@ -302,8 +304,9 @@ dedicated, unprivileged account created once with the owner's approval
 detached or not — is that account's, and stopping the run is killing all of
 that account's processes. Memory is then bounded by polling the account's
 total footprint (`proc_pid_rusage` `ri_phys_footprint`) and stopping the run
-past its limit. Until that exists, macOS keeps background and terminal runs
-refused (`descendant_reaped` is `indeterminate`), which is fail-closed.
+past its limit. Until 2027-01-02 macOS refused background and terminal runs
+without that account; see
+[the built-in sandbox by default](#macos-built-in-sandbox-by-default-2027-01-02).
 
 **WSL2 as a Windows option.** Running the Linux runner inside a WSL2
 distribution (`wsl.exe -d <distro> --exec …`) would give Windows owners
@@ -318,7 +321,33 @@ Windows `AF_UNIX` proxy socket is not reachable from a WSL2 namespace. The
 restricted-account boundary already runs Windows toolchains, so this is an
 addition for Linux toolchains, not a gap in containment.
 
+## macOS built-in sandbox by default (2027-01-02)
+
+The owner decided that a Mac runs commands, background runs and terminals in
+Seatbelt with no account and no password. The accounts below stay as an option.
+
+* **Files and network** are held by Seatbelt and measured by the probe: writes
+  outside the copy, `.raiker`, and every connection are refused. These stay
+  mandatory; if one is not enforced, commands are refused.
+* **The process tree** is followed, not held. `descendant_reaped` stays
+  `indeterminate` and is not required for this boundary only. A watcher
+  (`watch_macos.rs`, `--watch-run`) follows descendants by parent and process
+  group, ends them when the run ends or its runner is killed, and enforces the
+  memory limit. A process that double-forks into its own session between two
+  looks is missed; it keeps the sandbox.
+* **Process count**: `RLIMIT_NPROC` is the owner's processes at start plus the
+  run's limit, because macOS counts per user.
+* **Tools**: every run can read Homebrew's programs, and only the public TLS files
+  of its `etc`. `PATH` is cut to folders the sandbox can open, because macOS
+  answers "not permitted" for the others and Node stops there. rustup and nvm
+  installs are opened as on Linux; a uv or pyenv Python runs from a copy.
+
+Measured on macOS 27 (Apple silicon) with `npm test`, `cargo test`, Git, system
+Python and a uv Python; `tests/macos_enforcement.rs` holds the rules above.
+
 ## macOS sandbox account (2026-11-01, implemented; measured on macOS 15 CI)
+
+Optional since 2027-01-02.
 
 Built as designed above, with `sudo` in place of a privileged helper. A
 helper (`SMAppService`/`SMJobBless`) must be Developer ID signed, which would

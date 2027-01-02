@@ -51,6 +51,7 @@ it("collapses completed calls while leaving decisions and failures visible", asy
 it("names the folded steps by kind, in the order they first ran", async () => {
   const { stepsSummary } = await import("../chatPresentation");
   expect(stepsSummary(["file-read", "shell", "file-read"])).toBe("3 steps · read 2 files, ran 1 command");
+  expect(stepsSummary(["question", "question", "question"])).toBe("3 steps · asked 3 questions");
   expect(stepsSummary(["memory"])).toBe("1 step · used memory");
   expect(stepsSummary(["unknown-kind"])).toBe("1 step · used 1 tool");
 });

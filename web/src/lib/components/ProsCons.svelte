@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-A07 — two short lists per option.
+   * Two short lists per option.
    *
    * Pros and cons are headed in words and marked "+" and "−" as well as by
    * colour, so the two lists are told apart without either.

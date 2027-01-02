@@ -116,7 +116,7 @@ def test_every_statement_of_the_minimum_agrees() -> None:
     assert parse(config["mac"]["minimumSystemVersion"]) == MACOS_MINIMUM
     # Built on the oldest supported version, so that version is installed and tested.
     assert DESKTOP_TARGETS_BY_ID["macos-arm64"].target.runner == f"macos-{major}"
-    for name in ("README.md", "docs/guide/getting-started.md", "docs/guide/beta.md"):
+    for name in ("README.md", "docs/guide/getting-started.md"):
         stated = re.findall(r"macOS (\d+)(?:\+| or later)", (ROOT / name).read_text(encoding="utf-8"))
         assert stated and set(stated) == {str(major)}, name
 

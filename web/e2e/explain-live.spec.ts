@@ -1,5 +1,5 @@
 /**
- * RT-1230-TEXT-01 — explanations wait behind ⓘ at every window size, and open from it.
+ * Explanations wait behind ⓘ at every window size, and open from it.
  * Home shows one only with a chat to brief from, so use a host that has a chat.
  */
 import { expect, test } from "@playwright/test";

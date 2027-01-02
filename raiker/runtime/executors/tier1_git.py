@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 
 class GitWriteExecutor:
-    """Real executor for ``git_write_execution`` — one governed branch or commit (B11).
+    """Real executor for ``git_write_execution`` — one governed branch or commit.
 
     Build could describe a change it could neither commit nor propose: the git
     surface was ``status``/``diff``/``log`` and stopped there. This executor is
@@ -42,7 +42,7 @@ class GitWriteExecutor:
         self._workspace_root = Path(workspace_root).resolve()
         self._store = store
 
-    # BUG-66 — the same resolution the broker computed the proposal with. An
+    # The same resolution the broker computed the proposal with. An
     # execution that fell back to the workspace root would record the change in a
     # repository the owner never saw named in the approval.
     def _repo_root(self, principal: Principal) -> Path:
@@ -72,10 +72,10 @@ class GitWriteExecutor:
         return "" if label == "." else f" in {label}"
 
     def repository_target(self, action: GovernedAction, principal: Principal) -> dict[str, Any] | None:
-        """The GitHub repository and branch this branch or commit is on (BUG-337).
+        """The GitHub repository and branch this branch or commit is on.
 
         Branch and commit are the specification's other two delegable
-        operations (§8.2), so the router holds them to the same rule as a push:
+        operations, so the router holds them to the same rule as a push:
         unprompted only under a repository delegation whose branch pattern
         covers them. A repository with no GitHub remote has nothing to delegate
         and keeps the capability's decision mode, as before.
@@ -153,7 +153,7 @@ class GitWriteExecutor:
         from raiker.control.build_provenance import provenance_trailers
 
         message = str(action.arguments.get("message", ""))
-        # BR-D05 — the conversation the commit came from, as evidence in the
+        # The conversation the commit came from, as evidence in the
         # commit itself. Runtime identifiers only; never model-supplied.
         trailers = provenance_trailers(*self._proposing_turn(action))
         result = create_commit(root, message, action.arguments.get("paths"), trailers=trailers)
@@ -228,9 +228,9 @@ class GitWriteExecutor:
 
 
 class GitPushExecutor:
-    """Real executor for ``git_push_execution`` — one governed push (BUG-67).
+    """Real executor for ``git_push_execution`` — one governed push.
 
-    B11 let the agent create a branch and record a commit on it, and stopped
+    The write path let the agent create a branch and record a commit on it, and stopped
     there: the branch existed only on this machine, and ``github_write`` could
     not open a pull request for a head GitHub had never seen. This executor is
     the missing motion.
@@ -270,12 +270,12 @@ class GitPushExecutor:
         )
 
     def _binding(self, action: GovernedAction) -> dict[str, Any] | None | ExecutionResult:
-        """What the owner was shown, when this push runs on their approval (BUG-336).
+        """What the owner was shown, when this push runs on their approval.
 
         A push that runs under a standing decision instead had no approval to be
         shown, so there is nothing to hold it to beyond the snapshot it takes
         itself. A push on an approval that recorded nothing — one raised before
-        RAIKER-2106 — is refused rather than run unbound.
+        Is refused rather than run unbound.
         """
         if action.authority_kind != "approval":
             return None
@@ -294,7 +294,7 @@ class GitPushExecutor:
         return binding
 
     def repository_target(self, action: GovernedAction, principal: Principal) -> dict[str, Any]:
-        """Which repository and branch this push would reach (GH-50).
+        """Which repository and branch this push would reach.
 
         Resolved from the repository as it is now, without the network, so the
         router can ask whether a delegation covers it. Anything that cannot be
@@ -333,7 +333,7 @@ class GitPushExecutor:
         The owner said yes to this push, but a yes lends nothing by itself: the
         credential needs a grant. With no grant that fits, the owner's own
         delegation for this repository and branch is one, re-checked now and
-        spending one of its actions, as for an approved fetch (FIXED-1707).
+        spending one of its actions, as for an approved fetch.
         """
         from raiker.github.delegations import DelegationService, credential_owner
         from raiker.runtime.git_credential import GitCredentialError
@@ -401,9 +401,9 @@ class GitPushExecutor:
                 return self._refused(action, {"type": "push_target_changed", "changed": changed}, root)
             if broker is None:
                 return self._refused(action, {"type": "push_credential_unset"}, root)
-            # RAIKER-2022 — the credential is lent for this one command, under a
+            # The credential is lent for this one command, under a
             # grant the owner made, which has to cover this conversation, this
-            # repository and this branch (BUG-335, GH-17). The conversation is
+            # repository and this branch. The conversation is
             # the one that proposed the push, carried on the approval; the relay
             # itself runs in the inbox's session.
             repository_name = repository_key(str(snapshot["remote_url"]))
@@ -478,7 +478,7 @@ class GitPushExecutor:
 
 
 class GitFetchExecutor:
-    """Real executor for ``git_fetch_execution`` — one governed fetch or clone (ADD-27 GH-23).
+    """Real executor for ``git_fetch_execution`` — one governed fetch or clone.
 
     Network egress like a push, so its own capability and the same host rules;
     but it brings content in rather than sending it out, so a public repository
@@ -614,13 +614,13 @@ class GitFetchExecutor:
                 except GitCredentialError:
                     loan = None
             # An approved fetch executes as the owner who approved it, but the agent
-            # proposed it: it is still delegated work (FIXED-1702). A fetch a person
+            # proposed it: it is still delegated work. A fetch a person
             # starts themselves is not, and borrows nothing without a grant.
             delegated_work = principal.principal_type != "human" or (
                 action.authority_kind == "approval" and bool(action.authority_id)
             )
             if self._store is not None and broker is not None and loan is None and delegated_work:
-                # GH-50 — or under the owner's delegation to fetch this repository,
+                # Or under the owner's delegation to fetch this repository,
                 # re-checked now and spending one of its actions.
                 owner = credential_owner(self._store, principal.principal_id)
                 delegations = DelegationService(self._store, owner)

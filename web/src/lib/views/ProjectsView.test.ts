@@ -11,7 +11,7 @@ import ProjectsView from "./ProjectsView.svelte";
 import { resetWorkProject, setWorkProject, workProject } from "../workProject.svelte";
 
 afterEach(() => {
-  // UX-BUILD-05 — the deep-link tests write the address bar, and a hash left
+  // The deep-link tests write the address bar, and a hash left
   // behind would open a project in the next test that never asked for one.
   window.location.hash = "";
   setToken(null);
@@ -73,7 +73,7 @@ describe("ProjectsView", () => {
   });
 
   it("lists projects with their scope and marks the current one from the Work project", async () => {
-    // UX-PROJ-09 — the account-level selection (`selected`) is not what new
+    // The account-level selection (`selected`) is not what new
     // work starts in, so it no longer badges a card. The Work project does.
     setWorkProject("proj_2");
     stubFetch({
@@ -386,7 +386,7 @@ describe("ProjectsView context home", () => {
   }
 
   /**
-   * REM-PROJ-02 — the detail is five sections, and it opens on Overview.
+   * The detail is five sections, and it opens on Overview.
    *
    * A test that wants the file tree or the image strip now asks for its
    * section, exactly as an owner does. Nothing is fetched by the switch: the
@@ -400,7 +400,7 @@ describe("ProjectsView context home", () => {
   }
 
   /*
-   * REM-PROJ-02 — five sections, and the one that answers "what is this
+   * Five sections, and the one that answers "what is this
    * project" leads. The detail stacked context, files, sessions, images, tasks
    * and checkpoints in one open column, so whichever of the six an owner came
    * for, they scrolled past the others to reach it.
@@ -445,7 +445,7 @@ describe("ProjectsView context home", () => {
     expect(screen.getByLabelText("Project instructions")).toHaveValue("Prefer short answers.");
   });
 
-  // §13.2 item 6 — the save carries the revision the editor read; a refusal
+  // The save carries the revision the editor read; a refusal
   // because another tab saved first keeps the owner's text and says why.
   it("keeps the text and says so when the context was saved elsewhere first", async () => {
     await openDetail(
@@ -467,7 +467,7 @@ describe("ProjectsView context home", () => {
     expect(JSON.parse(String(put?.[1].body))).toMatchObject({ expected_revision: "ctx-a" });
   });
 
-  // BR-D01 — checks are one command per line and are sent as a list.
+  // Checks are one command per line and are sent as a list.
   it("saves the project's checks as a list of commands", async () => {
     await openDetail(
       routes({
@@ -498,7 +498,7 @@ describe("ProjectsView context home", () => {
   });
 
   /*
-   * BUG-282 — a picture generated in a project is that project's material.
+   * A picture generated in a project is that project's material.
    *
    * The filter is the row's own `project_id`. These two cases are the ones that
    * decide whether the section is honest: a picture made elsewhere must not
@@ -537,7 +537,7 @@ describe("ProjectsView context home", () => {
     );
     await openSection("Project library");
 
-    // NEW-PROJ-02 — the alt text names the action, because the picture is now
+    // The alt text names the action, because the picture is now
     // a link to itself rather than an illustration.
     const shot = await screen.findByRole("img", { name: "Open in Design: a maple leaf" });
     expect(shot).toHaveAttribute("src", "/api/images/img_1/bytes");
@@ -763,7 +763,7 @@ describe("ProjectsView context home", () => {
     expect(screen.queryByRole("button", { name: "Attach a folder" })).not.toBeInTheDocument();
   });
 
-  // ── UX-BUILD-05 ───────────────────────────────────────────────────────────
+  // ── Links to a project ───────────────────────────────────────────────────────────
 
   /**
    * Build, Chat, Design and Tasks all name the Project a turn runs inside and
@@ -919,7 +919,7 @@ describe("ProjectsView folder attachment", () => {
 // ── Deleting ──────────────────────────────────────────────────────────────
 
 /**
- * REM-PROJ-01 — Archive, Move and Delete moved into the card's overflow menu,
+ * Archive, Move and Delete moved into the card's overflow menu,
  * so reaching Delete is two steps and the helper below is both of them.
  *
  * Written as a helper rather than inlined because the point of the change is
@@ -1040,7 +1040,7 @@ describe("ProjectsView deletion", () => {
   });
 
   it("keeps the three lifecycle actions off the card's own row", async () => {
-    // REM-PROJ-01 / UX-PROJ-02 — the finding, as an assertion. Five actions at
+    // The finding, as an assertion. Five actions at
     // equal weight meant Delete, which erases a managed project's folder, was
     // the same size and one click away as New chat, which an owner presses all
     // day. Work stays on the card; lifecycle is one deliberate reach further.
@@ -1180,7 +1180,7 @@ describe("ProjectsView archive and move", () => {
 });
 
 /*
- * RR-PROJECT-01 — "New chat" on a project card starts the chat in that project.
+ * "New chat" on a project card starts the chat in that project.
  *
  * The button navigated and established nothing, while "Start in Build" beside
  * it established the project. Retrieval stays owner-wide; what changes is where
@@ -1217,7 +1217,7 @@ describe("ProjectsView work actions", () => {
 });
 
 /*
- * NEW-PROJ-01 — a project header is a promise about everything under it.
+ * A project header is a promise about everything under it.
  *
  * Four reads share one set of view variables. Resolve them out of order and the
  * page presented one project's name over another project's files, with nothing
@@ -1453,7 +1453,7 @@ describe("QUI-F13 a project in its own window", () => {
   });
 });
 
-// QUI-G06: failed reads must not masquerade as empty content, and retry must
+// Failed reads must not masquerade as empty content, and retry must
 // not replace an owner's unsaved instructions with the server's old version.
 describe("Projects recovery", () => {
   const detail = {

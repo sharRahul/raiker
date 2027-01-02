@@ -1,5 +1,5 @@
 /**
- * BUG-347 / BUG-358 — a reverse proxy in front of Raiker, against a running host
+ * A reverse proxy in front of Raiker, against a running host
  * started with a proxy listener after two-step sign-in was turned on:
  *
  *   raiker-web --workspace <ws> --port 8765 --proxy-port 8766 --no-browser
@@ -7,8 +7,6 @@
  * RAIKER_LIVE_PROXY_BASE names the proxy listener (or a reverse proxy in front
  * of it that adds no forwarding header); RAIKER_LIVE_REMOTE_STATE holds the
  * throwaway account's TOTP secret. No model or key is needed.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md): RT-SEC-01 to RT-SEC-03.
  */
 import { readFileSync } from "node:fs";
 

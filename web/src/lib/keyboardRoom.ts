@@ -17,6 +17,8 @@ const KEYBOARD = 120;
 const SIDEWAYS = 480;
 /** What iOS takes off a sideways page for a keyboard, at the least. */
 const SIDEWAYS_KEYBOARD = 40;
+/** How long a turned device may still report the view it had before. */
+const TURN_SETTLES_MS = 500;
 
 export interface View { height: number; pageTop: number; scale: number }
 
@@ -44,6 +46,7 @@ export function watchKeyboard(): () => void {
   const release = () => {
     root.style.removeProperty("--view-h");
     root.style.removeProperty("--view-top");
+    delete root.dataset.keyboard;
     height = 0;
   };
   const fit = () => {
@@ -63,6 +66,9 @@ export function watchKeyboard(): () => void {
     if (room === null) return release();
     root.style.setProperty("--view-h", `${room.height}px`);
     root.style.setProperty("--view-top", `${room.top}px`);
+    // Kept until the keyboard goes, not until the box loses focus: a tap on Send
+    // takes the focus first, and the button must still be where it was.
+    if (inComposer()) root.dataset.keyboard = "composer";
     if (room.height === height) return;
     height = room.height;
     // The field may now be below the shorter page: its own scroller brings it back.
@@ -71,6 +77,13 @@ export function watchKeyboard(): () => void {
     if (room.top > 0) window.scrollTo(0, 0);
   };
   const left = () => { if ("tight" in root.dataset) setTimeout(fit, 0); };
+  // While it turns, an iPad gives the page its new height before the view, which
+  // looks like a keyboard. No event follows, so the room is measured again.
+  let settling: ReturnType<typeof setTimeout> | undefined;
+  const resized = () => {
+    clearTimeout(settling);
+    settling = setTimeout(fit, TURN_SETTLES_MS);
+  };
   // Turned with its keyboard up, a phone reports the old room and leaves the
   // page slid. The keyboard goes; what was typed stays.
   const turned = () => {
@@ -81,7 +94,10 @@ export function watchKeyboard(): () => void {
   view.addEventListener("scroll", fit);
   document.addEventListener("focusout", left);
   window.addEventListener("orientationchange", turned);
+  window.addEventListener("resize", resized);
   return () => {
+    clearTimeout(settling);
+    window.removeEventListener("resize", resized);
     view.removeEventListener("resize", fit);
     view.removeEventListener("scroll", fit);
     document.removeEventListener("focusout", left);

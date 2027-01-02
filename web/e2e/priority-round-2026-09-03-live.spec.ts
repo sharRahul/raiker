@@ -9,8 +9,8 @@ import { LIVE_BASE as BASE } from "./live";
  *
  * One spec rather than five because they share the expensive part — a real
  * `raiker-web` on a workspace with nothing in it — and because two of them are
- * only interesting *together*: a routine has to have a thread (C11) before that
- * thread can be found beside the owner's own conversations (C18).
+ * only interesting *together*: a routine has to have a thread before that
+ * thread can be found beside the owner's own conversations.
  */
 
 const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshots", "working");
@@ -98,7 +98,7 @@ test.describe("the 2026-09-03 priority round", () => {
     await expect(create).toBeVisible({ timeout: 20_000 });
 
     // A model has to be ready before a task can be created, and this host has
-    // none — which is FIXED-365 working. The board is still the thing under
+    // none — which is correct. The board is still the thing under
     // test, so the assertion is that the card *would* carry its thread link and
     // that Threads is the surface it appears on.
     await page.goto(`${BASE}/#/search-chat`);

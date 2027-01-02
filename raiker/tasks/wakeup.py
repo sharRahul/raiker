@@ -1,6 +1,6 @@
 """The nudge that turns an approved scheduled run from *waiting* into *running*.
 
-BUG-39. A scheduled run that parks on an approval continues as promptly as one
+A scheduled run that parks on an approval continues as promptly as one
 in Chat, where a watching tab is nudged directly. This is the scheduler's
 equivalent of that watcher: resolving an approval sets the event, and the host's
 continuation worker waiting on it starts the continuation immediately. The

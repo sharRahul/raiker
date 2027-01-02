@@ -106,7 +106,7 @@ class CheckpointService:
 
         Restoring *to* a checkpoint rewinds every workspace file mutated after it
         back to the state it had at the checkpoint. That state is the pre-image of
-        the *first* post-checkpoint mutation of each file (captured by B1). The
+        the *first* post-checkpoint mutation of each file (captured by an earlier fix). The
         plan carries only content-addresses and sizes — never file content.
         """
         checkpoint = self.get_checkpoint(checkpoint_id)
@@ -223,7 +223,7 @@ class CheckpointService:
         return self.root / "forks" / f"{session_id}.json"
 
     def plan_fork(self, checkpoint_id: str) -> dict[str, object]:
-        """Metadata-only dry-run preview of a fork (B3).
+        """Metadata-only dry-run preview of a fork.
 
         A fork materializes a *new* session seeded from the checkpoint's state
         summary and memory candidates; it mutates no workspace files, so — unlike
@@ -252,7 +252,7 @@ class CheckpointService:
         user_id: str | None = None,
         with_conversation: bool = False,
     ) -> dict[str, object]:
-        """Materialize a new session seeded from the checkpoint (B3).
+        """Materialize a new session seeded from the checkpoint.
 
         With ``with_conversation`` the completed exchanges up to the checkpoint
         are copied into the new session under new turn ids, so the branch

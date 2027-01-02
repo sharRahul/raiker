@@ -2,7 +2,7 @@
   /**
    * A series a turn declared, drawn.
    *
-   * BUG-288. Raiker had no chart at all, so a turn whose answer was genuinely a
+   * Raiker had no chart at all, so a turn whose answer was genuinely a
    * shape had to describe the shape in words. This is the other half of the
    * typed channel: the runtime validates the payload — every series the length
    * of the labels, every value a real number, all of it bounded — and this draws
@@ -12,9 +12,9 @@
    * hand-written: the built UI makes no external requests, and a chart is not a
    * good enough reason to change that.
    *
-   * Six kinds (Quiet UI 04): bar and line and area, plus horizontal bars for
-   * rankings with long names (QUI-A01), 100% stacked bars for parts of a whole
-   * instead of a pie (QUI-A02) and a scatter of two measures (QUI-A03).
+   * Six kinds: bar and line and area, plus horizontal bars for
+   * rankings with long names, 100% stacked bars for parts of a whole
+   * instead of a pie and a scatter of two measures.
    *
    * **The table is not optional.** A picture of numbers is unreadable to a
    * screen reader and to anyone who cannot distinguish the series colours, so

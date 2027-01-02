@@ -1,4 +1,4 @@
-"""Wire a human's *Approve* decision to real execution (BUG-06).
+"""Wire a human's *Approve* decision to real execution.
 
 Raiker's approval inbox has always been metadata-only: resolving an approval
 recorded a decision and nothing else, so a model-proposed ``write_file`` never
@@ -14,14 +14,14 @@ check, atomic single-execution claim, and re-routing the target through
 :class:`RuntimeAuthority` so it re-passes its own capability gate, decision mode
 and policy review *at execution time*). The relay is itself entered through
 ``route_action``, so the "governed entry only" property in
-``docs/threat-models/approval-execution-relay.md`` holds unchanged.
+The relay's threat model holds unchanged.
 
 What is relayed, and what is not:
 
 * only :data:`EXECUTABLE_ON_APPROVAL` — checkpointed file mutations, the
   owner-configured remote/cloud command capabilities, bounded local ``shell``
   commands, the two local planning mutations (a task row, a project label), the
-  checkpoint restore (BUG-230), and the git write path (a branch, a commit, a
+  checkpoint restore, and the git write path (a branch, a commit, a
   GitHub pull request or comment). ``process`` and every other capability keep
   metadata-only resolution.
 * **critical** approvals never come here. They keep the human-only, step-up
@@ -58,7 +58,7 @@ EXECUTABLE_ON_APPROVAL: frozenset[str] = frozenset({
     "shell_execution",
     "remote_execution_cap",
     "cloud_execution_cap",
-    # BUG-62 — a task row and a project label are local, reversible and
+    # A task row and a project label are local, reversible and
     # owner-scoped, which is the same argument that put file mutations here.
     # Leaving them out meant the owner was shown a high-risk decision, told what
     # approving would do, approved it, and got nothing.
@@ -66,24 +66,24 @@ EXECUTABLE_ON_APPROVAL: frozenset[str] = frozenset({
     "project_assignment_runtime",
     # NOTES_PLAN — a note write the owner approved is carried out, version-checked.
     "note_write_execution",
-    # B11 — the git write path. A branch and a commit are local and repository
+    # The git write path. A branch and a commit are local and repository
     # scoped, and a GitHub write is the connector's own credential reaching the
     # host it already reaches for reads. Leaving them out would have raised a
     # high-risk decision that said what approving would do and then did nothing.
     "git_write_execution",
-    # BUG-67 — the push. It is egress rather than a local write, which is why it
+    # The push. It is egress rather than a local write, which is why it
     # has its own capability and its own gate; but the approval question is the
     # same one, and an approval that said "approving sends this" and then sent
     # nothing would be the defect this list exists to prevent.
     "git_push_execution",
-    # ADD-27 GH-23 — a fetch or clone approved is a fetch or clone run.
+    # A fetch or clone approved is a fetch or clone run.
     "git_fetch_execution",
     "connector_github_runtime",
     # An approved Outlook mail or calendar write is carried out like github_write.
     "connector_outlook_runtime",
     # An approved browser_act clicks or types on the page the session has open.
     "web_fetch",
-    # BUG-71 — durable memory. A memory row is local, owner-scoped and
+    # Durable memory. A memory row is local, owner-scoped and
     # individually reversible (`memory_forget` removes exactly the record the
     # owner is looking at), which is the same argument that put a task row and a
     # project label here. Leaving them out would have reproduced the defect this
@@ -92,7 +92,7 @@ EXECUTABLE_ON_APPROVAL: frozenset[str] = frozenset({
     # remembered.
     "memory_write_execution",
     "memory_forget_execution",
-    # BUG-230 — the rewind. `CheckpointRestoreExecutor` was implemented,
+    # The rewind. `CheckpointRestoreExecutor` was implemented,
     # registered, classified and tested, and no product path ever constructed a
     # `checkpoint_restore` action, so "recoverable" was a claim with no control
     # behind it. It belongs here for exactly the reason the file mutations above
@@ -190,7 +190,7 @@ class ApprovalExecutionBridge:
     def metadata_only_gate(self, tool_name: str, principal_id: str | None) -> str | None:
         """The gate that turns approving this relayable action into a record only.
 
-        BUG-346. A Build owner who had turned on **File writes** accepted a write
+        A Build owner who had turned on **File writes** accepted a write
         and nothing was written: on an account the relay's own gate is off until
         the owner turns it on, so the decision was recorded and the action was
         not performed — and every surface said only that resolution was
@@ -249,7 +249,7 @@ class ApprovalExecutionBridge:
 
         *session_id* is the resolving **API session**, matching what the critical
         lifecycle passes, so a revoked approving session is caught by the relay's
-        posture check (A4).
+        posture check.
         """
         approval_id = str(approval["approval_id"])
         tool_name = str(approval.get("tool_name", ""))
@@ -269,7 +269,7 @@ class ApprovalExecutionBridge:
         current = self._store.load_approval(approval_id)
         status = str((current or approval).get("status", "pending"))
         if not executed:
-            # UX-BUILD-04 — when the target executor ran and failed (the relay
+            # When the target executor ran and failed (the relay
             # left the approval `execution_failed`), what it produced — exit
             # code, output — is kept, because it is the thing the turn that
             # proposed the action has to read next.

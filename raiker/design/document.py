@@ -1,4 +1,4 @@
-"""DW-01 to DW-03 — the structured design document and the typed operations on it.
+"""The structured design document and the typed operations on it.
 
 A design document is data, not a picture: pages (*frames*), each holding an
 ordered, nested layer tree whose nodes are text, shapes, images, groups and
@@ -21,8 +21,7 @@ what a change may do:
 
 ``touched`` — the ids an operation list read or changed — is what a version
 records as its scope. Two changes conflict when their scopes meet, which is how
-a stale agent proposal is refused instead of overwriting later owner work
-(DW-08).
+a stale agent proposal is refused instead of overwriting later owner work.
 """
 
 from __future__ import annotations
@@ -52,7 +51,7 @@ MAX_NOTE_TEXT = 1_000
 NODE_TYPES = ("text", "rect", "ellipse", "image", "group", "stack")
 CONTAINER_TYPES = ("group", "stack")
 
-#: DW-03 — the target contexts a new frame can start from. Sizes are the
+#: The target contexts a new frame can start from. Sizes are the
 #: platforms' own published canvases, in CSS pixels (A4 at 96 dpi).
 FRAME_PRESETS: dict[str, dict[str, Any]] = {
     "social_square": {"label": "Social post (square)", "width": 1080, "height": 1080},
@@ -287,7 +286,7 @@ def _clean_field(kind: str, field: str, value: Any) -> Any:
 
 
 def _crop(value: Any) -> dict[str, float] | None:
-    """DW-03 — a non-destructive crop: the visible part of the asset, as fractions."""
+    """A non-destructive crop: the visible part of the asset, as fractions."""
     if value is None:
         return None
     if not isinstance(value, Mapping):
@@ -414,7 +413,7 @@ def _clean_component(raw: Any, created_by: str) -> dict[str, Any]:
 
 
 def _clean_components(raw: Any, created_by: str) -> dict[str, Any]:
-    """DW-06 — reusable components: a name and a layer tree drawn from (0, 0)."""
+    """Reusable components: a name and a layer tree drawn from (0, 0)."""
     if raw is None:
         return {}
     if not isinstance(raw, Mapping) or len(raw) > MAX_COMPONENTS:
@@ -448,7 +447,7 @@ def _clean_note(raw: Any) -> dict[str, Any]:
 
 
 def _clean_notes(raw: Any) -> list[dict[str, Any]]:
-    """DW-08 — notes on a layer or a frame. Not drawn and not exported as pixels."""
+    """Notes on a layer or a frame. Not drawn and not exported as pixels."""
     if raw is None:
         return []
     if not isinstance(raw, list) or len(raw) > MAX_NOTES:
@@ -730,7 +729,7 @@ def _apply_one(document: dict[str, Any], op: Mapping[str, Any], actor: str, touc
     raise DesignError("unknown_operation", str(kind)[:40])
 
 
-# ── Components (DW-06) ────────────────────────────────────────────────────
+# ── Components ────────────────────────────────────────────────────
 
 
 def _component_copy(document: dict[str, Any], component_id: str, instance_id: str, x: float, y: float,
@@ -825,7 +824,7 @@ def _component_op(document: dict[str, Any], op: Mapping[str, Any], actor: str, t
     raise DesignError("unknown_operation", str(kind)[:40])
 
 
-# ── Notes (DW-08) ─────────────────────────────────────────────────────────
+# ── Notes ─────────────────────────────────────────────────────────
 
 
 def _note_op(document: dict[str, Any], op: Mapping[str, Any], actor: str, touched: set[str]) -> str:
@@ -863,7 +862,7 @@ def _note_op(document: dict[str, Any], op: Mapping[str, Any], actor: str, touche
 
 
 def _duplicate_frame(document: dict[str, Any], op: Mapping[str, Any], actor: str, touched: set[str]) -> str:
-    """DW-03 — a copy, or a responsive *variant* linked to its source frame.
+    """A copy, or a responsive *variant* linked to its source frame.
 
     A variant at another size is scaled from its source once, here; it records
     ``variant_of`` so the link is visible, and never follows the source again

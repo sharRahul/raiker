@@ -148,7 +148,7 @@ def test_compacted_replay_still_bounds_new_history(store: SQLiteStore) -> None:
 def test_an_oversized_exchange_after_the_boundary_is_elided_not_dropped(
     store: SQLiteStore,
 ) -> None:
-    """GCR-35 in the compacted branch: the same break, the same consequence.
+    """The size limit in the compacted branch: the same break, the same consequence.
 
     Replaying the summary with no live exchanges after it is worse than
     replaying a shortened one — the model is told the conversation was
@@ -170,7 +170,7 @@ def test_an_oversized_exchange_after_the_boundary_is_elided_not_dropped(
 def test_an_unreadable_transcript_is_named_rather_than_replayed_as_empty(
     store: SQLiteStore,
 ) -> None:
-    """GCR-36 — a store that raises must not look like a fresh conversation."""
+    """A store that raises must not look like a fresh conversation."""
 
     class _BrokenStore:
         def list_turns(self, session_id: str, limit: int = 500) -> list[dict[str, object]]:
@@ -300,7 +300,7 @@ def test_runtime_compacts_as_a_separate_tool_free_accounted_request(
 def test_an_unreadable_transcript_tells_the_model_rather_than_answering_as_a_first_turn(
     store: SQLiteStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """GCR-36's owner-visible half.
+    """The owner-visible half.
 
     The turn still runs — a storage fault is not a reason to refuse an owner an
     answer — but the model is told the earlier exchanges are missing, and the
@@ -472,7 +472,7 @@ def test_a_rejected_summary_is_still_billed(store: SQLiteStore) -> None:
 
 
 def test_the_owner_can_say_what_the_summary_should_focus_on(store: SQLiteStore) -> None:
-    """As Claude Code's `/compact [instructions]`: `/compress keep the API decisions`."""
+    """`/compress keep the API decisions`."""
     from raiker.runtime.conversation_compaction import ConversationCompactor
 
     for index in range(4):

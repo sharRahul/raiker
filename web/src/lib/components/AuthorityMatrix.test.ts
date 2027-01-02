@@ -27,21 +27,21 @@ describe("AuthorityMatrix", () => {
     // The agent column, one verdict per gate: asked for, switched off, and on
     // but with a readiness requirement the backend reports as unmet.
     //
-    // REM-PERM-02 — "Ask me", not "Ask". This column said `Ask` and `Denied`
+    // "Ask me", not "Ask". This column said `Ask` and `Denied`
     // about the values every control on the page calls `Ask me` and `Never`,
     // so one policy had two names on one screen. The three verdicts that are
     // not modes keep their own words, because they answer a different question.
     expect(within(table).getByText("Ask me")).toBeInTheDocument();
     expect(within(table).getByText("Unavailable")).toBeInTheDocument();
     expect(within(table).getByText("Not ready")).toBeInTheDocument();
-    // NEW-PERM-03 — the owner column now answers in the same two words the row
+    // The owner column now answers in the same two words the row
     // below it uses, rather than in a third vocabulary of its own.
     expect(within(table).getByText("On · Ask me")).toBeInTheDocument();
     expect(within(table).getByText("Off · Allow")).toBeInTheDocument();
   });
 
   it("tells Allow and Automatic apart instead of calling both Direct", () => {
-    // NEW-PERM-03 — `Direct` was one word for two different grants, and the
+    // `Direct` was one word for two different grants, and the
     // page names them separately everywhere else.
     const { container } = render(AuthorityMatrix, {
       gates: [
@@ -82,7 +82,7 @@ describe("AuthorityMatrix", () => {
   });
 
   it("says the table summarises configuration, not what a turn may do", () => {
-    // NEW-PERM-03 — the heading claimed *carried* authority for a table that
+    // The heading claimed *carried* authority for a table that
     // reads account configuration; a task's scope and the runtime's own checks
     // narrow it again at the moment of use.
     const { container } = render(AuthorityMatrix, { gates: GATES, total: 60 });

@@ -1,10 +1,10 @@
 /**
  * What a channel needs before it can be trusted with work, and what it does
- * once it can — release-readiness review §3.10, DEC-14.
+ * once it can.
  *
  * Messaging offered **Turn on**, **Send a test delivery**, **Routing** and
  * **Unpair** as four equal buttons and one line naming the next of them. The
- * order is the contract (UX-MSG-03): *connected → owner verified → allowed
+ * order is the contract: *connected → owner verified → allowed
  * senders → routing → test → on*, and each step is a separate fact the server
  * already reports. This module reads those facts; it decides nothing the server
  * did not say.
@@ -43,7 +43,7 @@ export function testReason(code: string | null | undefined): string {
   // The start of the reply is in the chat, so sending it again would repeat it.
   if (value === "channel_partly_delivered")
     return "only the first part arrived; the service refused the rest";
-  // DEC-14 step 7 — the host stopped while sending; it may have arrived.
+  // The host stopped while sending; it may have arrived.
   if (value === "delivery_outcome_unknown")
     return "Raiker stopped while sending it, so it may or may not have arrived";
   if (value.startsWith("delivery_failed")) return "the destination could not be reached";
@@ -83,14 +83,14 @@ export function testReason(code: string | null | undefined): string {
   if (value.startsWith("fetch_failed")) return "the destination could not be reached";
   if (value === "sender_not_allowlisted") return "the sender is not on the allowlist";
   if (value === "rate_limited") return "the sender went over the rate limit";
-  // DEC-14 step 8 — the budgets behind the sender's own.
+  // The budgets behind the sender's own.
   if (value === "channel_rate_limited") return "the channel went over its rate limit across every sender";
   if (value === "inbound_rate_limited") return "Raiker went over its rate limit across every channel";
-  // DEC-14 step 9 — the loop guard's two refusals.
+  // The loop guard's two refusals.
   if (value === "loop_echo") return "it repeated one of Raiker's own replies, so it was not answered again";
   if (value === "loop_repeated")
     return "the same message arrived a third time in ten minutes, so it was not answered again";
-  // BUG-315 — a reply held for the owner rather than sent.
+  // A reply held for the owner rather than sent.
   if (value === "reply_held_sensitive")
     return "the reply carries sensitive information, so it waits for you to send it";
   if (value === "channel_owner_sender_required") return "only you can start work on this route";
@@ -208,7 +208,7 @@ export function listenerLine(profile: ChannelProfile): { ok: boolean; text: stri
   return { ok: false, text: "Connecting…" };
 }
 
-/** UX-MSG-05 — the stored route as what the receiver actually does. */
+/** The stored route as what the receiver actually does. */
 export function routeScopeFacts(scope: RouteScope): { label: string; value: string }[] {
   return [
     {
@@ -276,7 +276,7 @@ export type ReceiptStage =
   | "outcome unknown";
 
 /**
- * UX-MSG-06 — the stages a receipt has reached, in order, each a separate fact.
+ * The stages a receipt has reached, in order, each a separate fact.
  * A turn that finished and a reply that arrived are two of them.
  */
 export function receiptStages(receipt: Receipt): ReceiptStage[] {
@@ -296,7 +296,7 @@ export function receiptStages(receipt: Receipt): ReceiptStage[] {
 /** One line naming what a receipt is, without a sender id (it has none). */
 export function receiptTitle(receipt: Receipt): string {
   if (receipt.kind === "test_delivery") return "Test delivery";
-  // DEC-14 step 7 — a delivery Raiker sent over the channel, recorded before it left.
+  // A delivery Raiker sent over the channel, recorded before it left.
   if (receipt.direction === "outbound") return "Raiker sent a message";
   const who =
     receipt.sender_role === "owner"
@@ -321,23 +321,23 @@ export function receiptConversationHref(receipt: Receipt): string | null {
 /** Where a receipt stopped, when it stopped short. */
 export function receiptOutcome(receipt: Receipt): string {
   if (receipt.failed_at) return `Failed: ${testReason(receipt.reason_code)}`;
-  // BUG-315 — held, not failed and not sent.
+  // Held, not failed and not sent.
   if (receipt.held_at && !receipt.delivered_at)
     return "Held — it carries sensitive information, so nothing was sent";
-  // DEC-14 step 7 — settled at start for a delivery the host stopped mid-send.
+  // Settled at start for a delivery the host stopped mid-send.
   if (receipt.outcome_unknown_at)
     return "Outcome unknown — Raiker stopped while sending it. It was not sent again.";
-  // DEC-14 step 10 — kept while the channel was paused, never acted on.
+  // Kept while the channel was paused, never acted on.
   if (receipt.reason_code === "channel_paused") return "Kept while paused — nothing started";
   if (receipt.kind === "test_delivery" || receipt.direction === "outbound") {
     if (!receipt.delivered_at) return "Sending";
-    // DEC-14 step 7 — the platform's own reference, when it gave one.
+    // The platform's own reference, when it gave one.
     return receipt.provider_message_id
       ? `Delivered · the channel's id for it is ${receipt.provider_message_id}`
       : "Delivered";
   }
   if (receipt.delivered_at) return "Answered — the reply was delivered";
-  // BUG-315 — a reply was tried and did not go; Deliveries to review says why.
+  // A reply was tried and did not go; Deliveries to review says why.
   if (receipt.processed_at && receipt.reply_queued_at)
     return "Answered — the reply did not go; see Deliveries to review";
   if (receipt.processed_at) return "Processed — no reply sent over the channel";
@@ -346,7 +346,7 @@ export function receiptOutcome(receipt: Receipt): string {
 }
 
 /**
- * DEC-14 step 7 — what the owner can do about a delivery on the review list.
+ * What the owner can do about a delivery on the review list.
  * Raiker never sends one again on its own: a failed one may be fixed and sent
  * again by whatever asked for it, and an unknown one may already have arrived.
  */
@@ -373,7 +373,7 @@ const RICH_FEATURES: [keyof Capabilities, string][] = [
 ];
 
 /**
- * DEC-14 step 1 — what a channel can carry, as the adapter declares it.
+ * What a channel can carry, as the adapter declares it.
  *
  * Read before the channel is set up, so an owner learns that a Telegram reply
  * is plain text of at most 4,096 characters from this page rather than from a

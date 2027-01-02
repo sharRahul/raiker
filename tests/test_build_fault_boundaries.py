@@ -1,4 +1,4 @@
-"""BR-D06 — injected faults never turn into a verified Build outcome.
+"""Injected faults never turn into a verified Build outcome.
 
 Coding autonomy that is honest only on the happy path is not safe to leave
 running. Each case below injects one fault a real turn meets — a write that

@@ -1,4 +1,4 @@
-"""BUG-24 — a decision made in one tab continues the turn parked in another.
+"""A decision made in one tab continues the turn parked in another.
 
 The client half is a broadcast plus a poll; this is the authority the poll asks.
 What has to hold: a parked turn appears only once its approval is resolved, it

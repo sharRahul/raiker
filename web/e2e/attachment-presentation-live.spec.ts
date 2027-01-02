@@ -25,7 +25,7 @@ const IMAGE = process.env.RAIKER_E2E_IMAGE ?? "";
 const PDF = process.env.RAIKER_E2E_PDF ?? "";
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -96,7 +96,7 @@ test("what the transcript shows back is what the composer showed", async () => {
   // And the composer is empty again, with nothing left behind.
   await expect(page.getByLabel("Attached to this prompt")).toHaveCount(0);
 
-  // BUG-26 again, on a real 2.2 MB photograph rather than a test pixel: the
+  // A real 2.2 MB photograph rather than a test pixel: the
   // picture opens in the inspector and the controls move it.
   await sent.getByRole("button", { name: /^Open IMG/ }).click();
   await expect(page.getByRole("complementary", { name: "File preview" })).toBeVisible({

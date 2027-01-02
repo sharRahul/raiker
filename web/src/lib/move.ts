@@ -1,5 +1,5 @@
 /**
- * RU-17 — move Raiker to another machine.
+ * Move Raiker to another machine.
  *
  * The move file is binary both ways, so these two calls go through `fetch`
  * directly rather than the generated JSON client: export answers with the

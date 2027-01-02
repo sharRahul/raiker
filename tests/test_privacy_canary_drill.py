@@ -1,4 +1,4 @@
-"""MM-3 (beta plan) — the credential and privacy canary drill.
+"""The credential and privacy canary drill.
 
 Distinct fake secrets are planted where an owner keeps them: a key in a model
 connection, a password and a card number in a memory, and all three in a

@@ -1,4 +1,4 @@
-"""DEC-15 step 10 — a server's authority grows only by the owner's review.
+"""A server's authority grows only by the owner's review.
 
 A connected MCP server re-enumerates its tools on every test and every new
 session, and the stored list was simply replaced with whatever the server said
@@ -6,7 +6,7 @@ this time. So a server the owner had looked at and accepted with two harmless
 tools could come back offering ``delete_repository``, or keep the name
 ``search`` and change what it tells the model the tool does, and the model was
 offered the new thing on the next turn with nobody having seen it. A package
-update cannot silently add grants (CAP-12); an MCP server is the same promise
+update cannot silently add grants; an MCP server is the same promise
 for a thing that updates itself.
 
 What the owner accepted is kept per tool as a fingerprint of its declaration —

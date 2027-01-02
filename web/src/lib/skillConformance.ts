@@ -1,7 +1,7 @@
 import type { SkillConformance, SkillConformanceFinding, SkillView } from "./apiTypes";
 import type { BadgeVariant } from "./types";
 
-// ADD-21 — `SKILL.md` is an open standard now (https://agentskills.io), and the
+// `SKILL.md` is an open standard now (https://agentskills.io), and the
 // question an owner actually has about an installed skill is "will this work
 // anywhere else?". The backend measures and reports; it never refuses, so a
 // skill that installs today keeps installing. These helpers decide what the card

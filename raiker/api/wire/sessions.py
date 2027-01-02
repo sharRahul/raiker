@@ -13,7 +13,7 @@ from raiker.control.views.sessions import SessionView, TurnView
 
 
 class TurnReceiptLine(TypedDict):
-    """QUI-F16 — one thing a turn changed or sent, with when it was approved."""
+    """One thing a turn changed or sent, with when it was approved."""
 
     label: str
     #: When the owner approved it, or ``None`` when it needed no approval.
@@ -21,7 +21,7 @@ class TurnReceiptLine(TypedDict):
 
 
 class TurnReceiptFallback(TypedDict):
-    """MD-5 — the candidate a fallback replaced, and the reason code it gave."""
+    """The candidate a fallback replaced, and the reason code it gave."""
 
     after_provider: str
     reason: str
@@ -55,7 +55,7 @@ class TurnReceiptToolset(TypedDict):
 
 
 class TurnReceipt(TypedDict):
-    """QUI-F16 — what one turn used, read, changed and sent, from its own records."""
+    """What one turn used, read, changed and sent, from its own records."""
 
     turn_id: str
     #: The model that answered last, as the provider names it.
@@ -92,7 +92,7 @@ class TurnReceipt(TypedDict):
 
 
 class TaskReceipt(TypedDict):
-    """QUI-F16 for a task — its own conversation's turn receipts, summed."""
+    """Its own conversation's turn receipts, summed."""
 
     task_id: str
     #: How many finished turns the receipt adds up.
@@ -115,7 +115,7 @@ class TaskReceipt(TypedDict):
 
 
 class BuildCheckRow(TypedDict):
-    """BR-D01 — one declared check, and what the turn's command record says of it."""
+    """One declared check, and what the turn's command record says of it."""
 
     command: str
     result: Literal[
@@ -128,14 +128,14 @@ class BuildCheckRow(TypedDict):
 
 
 class BuildReadBackRow(TypedDict):
-    """BR-D01 — one file the turn wrote, read back from disk after the turn."""
+    """One file the turn wrote, read back from disk after the turn."""
 
     path: str
     state: Literal["matches", "present", "changed_since", "missing", "unreadable"]
 
 
 class BuildTurnTargetSummary(TypedDict):
-    """BR-D02 — where a turn ran: the target it started on."""
+    """Where a turn ran: the target it started on."""
 
     repo_kind: str
     label: str
@@ -146,7 +146,7 @@ class BuildTurnTargetSummary(TypedDict):
 
 
 class BuildTurnReviewSummary(TypedDict):
-    """BR-D04 — the stored review of the patch in the turn's repository now."""
+    """The stored review of the patch in the turn's repository now."""
 
     fingerprint: str
     high: int
@@ -154,7 +154,7 @@ class BuildTurnReviewSummary(TypedDict):
 
 
 class BuildTurnOutcome(TypedDict):
-    """BR-D01 — the strongest claim a turn's own records support about its change."""
+    """The strongest claim a turn's own records support about its change."""
 
     turn_id: str
     project_id: str | None
@@ -183,7 +183,7 @@ class BuildTurnOutcome(TypedDict):
 
 
 class ParkedApproval(TypedDict):
-    """An unresolved approval a parked turn is waiting on (BUG-34) — metadata only."""
+    """An unresolved approval a parked turn is waiting on — metadata only."""
 
     approval_id: str
     turn_id: str
@@ -332,6 +332,7 @@ class WorkInFlight(TypedDict):
     tasks: int
     turns: int
     commands: int | None
+    images: int
     turn_sessions: list[str]
 
 
@@ -361,7 +362,7 @@ class ConversationCompaction(TypedDict):
 
 
 class RestoreRequested(TypedDict):
-    """The approval a checkpoint restore raised (BUG-230); nothing has been restored."""
+    """The approval a checkpoint restore raised; nothing has been restored."""
 
     status: Literal["approval_required"]
     approval_id: str
@@ -436,14 +437,14 @@ class SourceExcerptView(TypedDict):
 
 
 class AttachmentProvenance(SourceExcerptView):
-    """Which exchange produced a generated file, and the passage that asked for it (BUG-27)."""
+    """Which exchange produced a generated file, and the passage that asked for it."""
 
     ok: bool
     filename: str
 
 
 class TurnSourceView(TypedDict):
-    """What one turn read: a label and a locator, never the passage itself (C6)."""
+    """What one turn read: a label and a locator, never the passage itself."""
 
     source_id: str
     ordinal: int
@@ -463,7 +464,7 @@ class TurnSources(TypedDict):
 
 
 class TurnSourceExcerpt(TypedDict):
-    """One cited source, opened at the passage the turn used (C4)."""
+    """One cited source, opened at the passage the turn used."""
 
     source_id: str
     ordinal: int
@@ -520,7 +521,7 @@ class RecalledMemory(TypedDict):
 
 
 class TurnMemoryDisclosure(TypedDict):
-    """MEM-MODE-02 — which recall mode a turn ran under and what answered.
+    """Which recall mode a turn ran under and what answered.
 
     ``recall_mode`` is the owner's setting; ``effective_mode`` is what ran,
     which Incognito turns to ``off``. Labels and counts only.
@@ -548,12 +549,12 @@ class AgentPlanStep(TypedDict):
     title: str
     status: Literal["pending", "in_progress", "completed", "blocked"]
     note: NotRequired[str]
-    #: TOOL-04 — the 1-based numbers of the steps this one waits on.
+    #: The 1-based numbers of the steps this one waits on.
     blocked_by: NotRequired[list[int]]
 
 
 class AgentPlan(TypedDict):
-    """The agent's standing plan for one conversation (B6); only ``steps`` when there is none."""
+    """The agent's standing plan for one conversation; only ``steps`` when there is none."""
 
     session_id: str
     steps: list[AgentPlanStep]
@@ -597,7 +598,7 @@ class RestorePlan(TypedDict):
 
 
 class ConversationBranchPlan(TypedDict):
-    """What branching from a checkpoint would seed (C14), without doing it."""
+    """What branching from a checkpoint would seed, without doing it."""
 
     status: Literal["fork_plan"]
     checkpoint_id: str
@@ -609,7 +610,7 @@ class ConversationBranchPlan(TypedDict):
 
 
 class ConversationBranch(TypedDict):
-    """A second conversation, seeded from a checkpoint; the first is untouched (C14)."""
+    """A second conversation, seeded from a checkpoint; the first is untouched."""
 
     status: Literal["forked"]
     checkpoint_id: str
@@ -634,9 +635,9 @@ class TurnControl(TypedDict):
     action: Literal["stop", "steer", "pause", "resume"]
     queued: int
     steer_id: NotRequired[str]
-    #: RU-14 — commands of this turn frozen by Pause (0 when none was running).
+    #: Commands of this turn frozen by Pause (0 when none was running).
     frozen_commands: NotRequired[int]
-    #: RU-14 — commands a Resume let continue.
+    #: Commands a Resume let continue.
     thawed_commands: NotRequired[int]
 
 
@@ -646,7 +647,7 @@ class InterruptResult(TypedDict):
     applied: list[TaskInterrupted]
     safe_boundary: bool
     turn_control: TurnControl | None
-    #: DEC-22 steps 1–2 — this exact command was already applied under its
+    #: This exact command was already applied under its
     #: sequence number; nothing was applied again.
     duplicate: NotRequired[bool]
 
@@ -668,11 +669,12 @@ class StopFailure(TypedDict):
 
 
 class StopAllResult(TypedDict):
-    """GEP-02 — every task, turn and command the stop switch reached, and what would not stop."""
+    """Every task, turn, command and image the stop switch reached, and what would not stop."""
 
     tasks: list[TaskInterrupted]
     turns: list[TurnStopped]
     commands: list[CommandStopRequested]
+    images: int
     failed: list[StopFailure]
     safe_boundary: bool
 

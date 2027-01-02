@@ -3,7 +3,6 @@
   import { mcpProvenance } from "../mcpProvenance";
   import { argsFromLines, envFromLines, serversFromConfig } from "../mcpLocalConfig";
   import ConnectorLogo from "../components/ConnectorLogo.svelte";
-  import EmptyState from "../components/EmptyState.svelte";
   import { mcpServiceId } from "../brandMarks";
   import { askConfirm } from "../confirm.svelte";
   import { formatTimestamp } from "../format";
@@ -34,7 +33,7 @@
    * Server templates the builder can generate, kept in sync with the backend's
    * `available_mcp_templates()`.
    *
-   * REM-MCP-02 — this one was labelled "safe starter". A sample's safety is not
+   * This one was labelled "safe starter". A sample's safety is not
    * a property of the sample: it depends on package integrity, on the boundary
    * the process runs inside, on the environment it inherits and on the grants
    * the owner gives the server afterwards. "Safe" said as a blanket adjective
@@ -61,7 +60,7 @@
   }
 
   let servers = $state<McpServer[] | null>(null);
-  // BUG-221 — servers installed plugins offer. An offer is a description, not a
+  // Servers installed plugins offer. An offer is a description, not a
   // connection: adding one runs the ordinary governed create path, so a plugin
   // goes *through* the trust gate rather than around it.
   let offers = $state<McpOffer[]>([]);
@@ -78,7 +77,7 @@
   let renameValue = $state("");
   let sessions = $state<Record<string, McpSession[]>>({});
   let findings = $state<Record<string, McpFinding[]>>({});
-  // B8 — connecting a server and the agent being able to *use* it are two
+  // Connecting a server and the agent being able to *use* it are two
   // different facts; "connected" with every call withheld must not read as
   // usable. This is the second fact, read from the runtime rather than inferred.
   let agentAccess = $state<McpAgentAccess | null>(null);
@@ -86,13 +85,13 @@
   const builderEnabled = $derived(
     gates.find((g) => g.capability === "mcp_builder_runtime")?.runtime_enabled ?? false,
   );
-  // As in Claude, adding a server is the consent to use it: the host reports
+  // The host reports
   // the connector on once a server is added (unless it was turned off).
   const connectorEnabled = $derived(
     (gates.find((g) => g.capability === "mcp_connector_runtime")?.runtime_enabled ?? false) ||
       agentAccess?.gate_enabled === true,
   );
-  // BUG-11 — say which of the three shut states this is. "Enable it in
+  // Say which of the three shut states this is. "Enable it in
   // Capabilities" was wrong whenever the capability was already enabled but
   // below runtime level: following it changed nothing.
   const blocks = $derived(
@@ -131,7 +130,7 @@
       linkLabel: a.linkLabel?.replace(/\bit\b/, "them") ?? null,
     }];
   });
-  /** MCP-HOST — whether Raiker may call this server's accepted tools right now. */
+  /** Whether Raiker may call this server's accepted tools right now. */
   function reachable(server: McpServer): boolean {
     if (agentAccess === null || !agentAccess.gate_enabled || agentAccess.decision_mode === "deny") return false;
     return server.call_mode === "allow" || agentAccess.reason_code === "" || agentAccess.reason_code === null;
@@ -204,7 +203,7 @@
     return parts.join(" · ");
   }
 
-  /** DEC-15 step 12 — a failed resume check, said rather than coded. */
+  /** A failed resume check, said rather than coded. */
   function checkFailure(code: string | null): string {
     const words: Record<string, string> = {
       mcp_initialize_failed: "the server did not complete its handshake",
@@ -261,7 +260,7 @@
     }
   }
 
-  // MCP-HOST — a server on this computer, as desktop AI apps add one.
+  // a server on this computer, as desktop AI apps add one.
   let localName = $state("");
   let localCommand = $state("");
   let localArgs = $state("");
@@ -290,7 +289,7 @@
     }
   }
 
-  // "Add custom connector", as Claude offers it: a name and the server's URL,
+  // "Add custom connector": a name and the server's URL,
   // with an OAuth client and request headers under Advanced settings.
   let remoteName = $state("");
   let remoteUrl = $state("");
@@ -399,7 +398,7 @@
     notice = null;
     try {
       const created = await api.createMcpServer(newName.trim(), newTemplate);
-      // FIXED-722 — name the server that was stored. Names are normalised
+      // Name the server that was stored. Names are normalised
       // ("Protocol sample" is kept as "Protocolsample"), and the notice must
       // name the card the owner will find.
       notice =
@@ -458,7 +457,7 @@
   }
 
   /**
-   * DEC-15 step 10 — accept tools a server added, or now declares differently,
+   * Accept tools a server added, or now declares differently,
    * since the owner accepted it. Until then Raiker never offers them to the
    * model, and a call to one is refused.
    */
@@ -466,7 +465,7 @@
     busy = server.server_id;
     error = null;
     notice = null;
-    // §13.2 item 6 — accept the declarations this card shows, not whatever the
+    // Accept the declarations this card shows, not whatever the
     // server says by the time the request lands. A server re-lists its tools on
     // every session, so the words can change between reading and clicking.
     const shown: Record<string, string> = {};
@@ -550,7 +549,7 @@
     }
   }
 
-  // DEC-15 step 2 — a secret one local server is given, held in the vault and
+  // A secret one local server is given, held in the vault and
   // started with that server only. The page sends a value and only ever reads
   // names back.
   let secretName = $state<Record<string, string>>({});
@@ -611,7 +610,7 @@
         await api.pauseMcpServer(server.server_id);
         notice = `${server.name}: stopped.`;
       } else {
-        // DEC-15 step 12 — Resume re-runs the connection test rather than
+        // Resume re-runs the connection test rather than
         // restoring the old trust; a server that fails it stays stopped, and
         // the page says why instead of claiming it resumed.
         const result = await api.resumeMcpServer(server.server_id);
@@ -664,7 +663,7 @@
      it, so a heading here said the page's own name a second time and a
      paragraph explained it a third. What an MCP server is belongs in the guide;
      this page opens with its own state. -->
-<!-- FIXED-1399 — the sub-tab row above carries this hub's one guide link; a
+<!-- The sub-tab row above carries this hub's one guide link; a
      second icon here, on its own line, made two "ⓘ" for one page. Refresh is a
      labelled button, as on every other page toolbar. -->
 <div class="header mcp-header">
@@ -739,7 +738,7 @@
                 Reads its token from <code>{offer.auth_ref}</code>. The token is never stored here.
               </span>
             {/if}
-            <!-- UX-MCP-02 — what adding it gives it, before it is added. -->
+            <!-- What adding it gives it, before it is added. -->
             {#if offer.scope}
               <details class="scope">
                 <summary>What adding it gives it · {riskLabel(offer.scope)}</summary>
@@ -772,19 +771,14 @@
 {:else if servers.length === 0}
   <!-- An empty state that ignores an offer sitting directly above it reads as a
        contradiction. When a plugin has offered one, that is the shortest route. -->
-  <!-- FIXED-1410 — the shared carded empty state, not a dashed text box. -->
-  <div class="card">
-    <EmptyState
-      icon="tool"
-      title="No MCP servers yet"
-      body={offers.length > 0
+  <div class="card server-empty">
+    <div>
+      <h2 class="local-h">No MCP servers yet</h2>
+      <p>{offers.length > 0
         ? "Add one your plugins offer above, or generate the developer example below."
-        : "Browse connectors to add a service such as Notion or Linear, or add a server by its address below."}
-    >
-      {#snippet action()}
-        <a class="btn btn-primary" href="#/connections?tab=discover&kind=connectors">Browse connectors</a>
-      {/snippet}
-    </EmptyState>
+        : "Browse connectors to add a service such as Notion or Linear, or add a server by its address below."}</p>
+    </div>
+    <a class="btn btn-primary" href="#/connections?tab=discover&kind=connectors">Browse connectors</a>
   </div>
 {:else}
   <ul class="list">
@@ -825,7 +819,7 @@
             </div>
           {/if}
         </div>
-        <!-- UX-MCP-03 — a trust explanation rather than tool names: what it is
+        <!-- A trust explanation rather than tool names: what it is
              for, what class of risk it is, where it came from and how its
              recent runs went. A server's own words are labelled as its own. -->
         <div class="trust">
@@ -842,14 +836,14 @@
         <dl class="meta">
           <div><dt>{s.transport === "http" ? "Endpoint" : "Command"}</dt><dd><code>{s.transport === "http" ? s.endpoint_url : s.command.join(" ")}</code></dd></div>
           <div><dt>{s.transport === "http" ? "Token reference" : "Template"}</dt><dd>{s.transport === "http" ? s.auth_ref ?? "None" : templateLabel(s.template)}</dd></div>
-          <!-- RR-MCP-02 — the owner's own machine, their own network and the
+          <!-- The owner's own machine, their own network and the
                public internet are three different destinations, and the card
                printed one label over all three. -->
           {#if s.transport === "http"}
             <div><dt>Address</dt><dd>{networkClassLabel(s.endpoint_url)}</dd></div>
           {/if}
           <div><dt>Last connected</dt><dd>{s.last_connected_at ? formatTimestamp(s.last_connected_at) : "Never"}</dd></div>
-          <!-- BUG-234 — which revision of the Model Context Protocol this
+          <!-- Which revision of the Model Context Protocol this
                server agreed to. Nothing said it before, so "why will this
                server not connect" had no answer on the page. -->
           <div>
@@ -857,7 +851,7 @@
             <dd>{s.protocol_version ?? "Not negotiated yet"}</dd>
           </div>
         </dl>
-        <!-- UX-MCP-02 — what this server can reach, open until it has been
+        <!-- What this server can reach, open until it has been
              tested: Test is the step that lets it run. -->
         {#if s.scope}
           <details class="scope" open={!s.last_connected_at}>
@@ -869,7 +863,7 @@
             </dl>
           </details>
         {/if}
-        <!-- DEC-15 step 2 — secrets from the vault for this server only. -->
+        <!-- Secrets from the vault for this server only. -->
         {#if s.transport !== "http"}
           <details
             class="scope vault-env"
@@ -926,7 +920,7 @@
             </form>
           </details>
         {:else}
-          <!-- Claude's custom connectors: Connect signs in in the browser;
+          <!-- Custom connectors: Connect signs in in the browser;
                headers are for a server that takes a key instead. -->
           <McpRemoteAuthPanel
             serverId={s.server_id}
@@ -962,7 +956,7 @@
             <span class="muted">New or changed tools still wait for you.</span>
           </label>
         {/if}
-        <!-- DEC-15 step 10 — what the server added or changed since the owner
+        <!-- What the server added or changed since the owner
              accepted it. Held tools are never offered to the model; the
              server's sentence is labelled as the server's. -->
         {#if s.pending_tools.length}
@@ -1020,7 +1014,7 @@
             {/if}
           </section>
         {/if}
-        <!-- BUG-234 — Raiker speaks the current revision and uses one part of
+        <!-- Raiker speaks the current revision and uses one part of
              it; what a server offers beyond that is said here, never left
              unsaid. -->
         {#if s.unsupported_features.length}
@@ -1064,7 +1058,7 @@
 {/if}
 
 <!--
-  REM-MCP-01 — a demonstrator does not define normal integration setup.
+  A demonstrator does not define normal integration setup.
 
   This form led the page: the first thing an owner met on MCP was a name field
   and a template picker offering one sample, which frames "generate an example
@@ -1079,6 +1073,7 @@
 {#if (servers ?? []).length > 0}<p class="local-scope"><a href="#/connections?tab=discover&kind=connectors">Browse connectors</a> to add a service's official server in one step.</p>{/if}
 
 <ComputerSetup task="Add your own servers" name="Add your own servers">
+<div class="server-options">
 <section class="local" aria-labelledby="mcp-remote-h" data-testid="mcp-remote">
   <h2 id="mcp-remote-h" class="local-h">Add custom connector</h2>
   <p use:explain class="local-scope">
@@ -1158,9 +1153,10 @@
   </details>
 </section>
 
+</div>
 <details class="example">
   <summary>Developer example — generate a local sample server</summary>
-  <!-- REM-MCP-02 — the reviewed scope, not an adjective. -->
+  <!-- The reviewed scope, not an adjective. -->
   <p class="example-scope">{TEMPLATES.find((t) => t.id === newTemplate)?.scope}</p>
   <form class="create" onsubmit={create}>
     <div class="field">
@@ -1174,7 +1170,7 @@
       </select>
     </div>
     <!-- Creating a server needs the builder capability; keep the control disabled
-         while it is off rather than firing a request that can only 403 (FIX-04). -->
+         while it is off rather than firing a request that can only 403. -->
     <button class="btn btn-primary" type="submit" disabled={busy === "create" || !newName.trim() || !builderEnabled} title={builderEnabled ? undefined : "Enable the MCP builder capability to create a server."}>
       {busy === "create" ? "Creating…" : "Generate example server"}
     </button>
@@ -1280,7 +1276,7 @@
   .offer-copy { display: grid; gap: 0.15rem; min-width: 0; }
   .offer-meta { color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
   .offer-added { color: var(--text-3); font-size: var(--text-sm); font-weight: 500; align-self: center; }
-  /* UX-MCP-02 / UX-MCP-03 */
+  /* What the server is for, and who it came from. */
   .trust { margin-top: var(--space-2); display: grid; gap: 0.2rem; }
   .purpose { margin: 0; color: var(--text-1); font-size: var(--text-sm); overflow-wrap: anywhere; }
   .trust-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; color: var(--text-3); font-size: var(--text-xs); }
@@ -1298,4 +1294,15 @@
   .vault-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; }
   .vault-form label { display: grid; gap: 0.2rem; font-size: var(--text-sm); min-width: 0; flex: 1 1 12rem; }
   .wraps { white-space: normal; }
+  .server-empty { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .server-empty > div { flex: 1 1 20rem; }
+  .server-empty p { margin: 0; color: var(--text-2); }
+  .server-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); column-gap: var(--space-4); }
+  .server-options .field { flex: 1 1 11rem; min-width: 0; }
+  .server-options .input { width: 100%; min-width: 0; }
+  @media (min-width: 75rem) {
+    .server-options .local-scope { margin-bottom: var(--space-1); }
+    .server-options .local { margin-top: var(--space-3); }
+    .server-options .create { padding: var(--space-2); margin-bottom: var(--space-2); }
+  }
 </style>

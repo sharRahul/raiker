@@ -1,4 +1,4 @@
-"""RU-14 — Pause freezes a running command's whole process tree."""
+"""Pause freezes a running command's whole process tree."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ PARENT = (
 )
 
 
-# FIXED-1611 — the same parent, but its child starts a session of its own, as
+# The same parent, but its child starts a session of its own, as
 # Bubblewrap's ``--new-session`` does for the sandboxed program, so a signal to
 # the command's process group alone never reaches it.
 OWN_SESSION_PARENT = PARENT.replace("sys.argv[1]])", "sys.argv[1]],start_new_session=True)")
@@ -96,7 +96,7 @@ def test_time_frozen_does_not_count_against_the_commands_timeout(tmp_path: Path)
     assert running.wait(timeout=20) is CommandState.SUCCEEDED
 
 
-# ── Turn Pause reaches the running command (RU-14) ─────────────────────────
+# ── Turn Pause reaches the running command ─────────────────────────
 
 
 class _Handle:

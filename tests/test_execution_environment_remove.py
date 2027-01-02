@@ -1,4 +1,4 @@
-"""DEC-11 step 6 — removing a configured environment.
+"""Removing a configured environment.
 
 "Deletion requires no active references or an explicit migration choice." A
 configured SSH, Daytona or container target could be turned off but never

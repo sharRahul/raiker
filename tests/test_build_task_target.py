@@ -1,4 +1,4 @@
-"""BR-02 / BR-D03 — a scheduled Build task runs in the repository it was scheduled for, or not at all.
+"""A scheduled Build task runs in the repository it was scheduled for, or not at all.
 
 A Build task records the repository Build was pointed at when the owner
 scheduled it. Each cycle is checked against it before it starts: Build pointed

@@ -6,7 +6,7 @@
    * root. Turning file instructions on approves nothing: each file is read,
    * shown as Build would see it, and used only after the owner reviews that
    * exact revision. A changed file asks again. The text is guidance, never a
-   * permission (docs/architecture/RAIKER_MD_INSTRUCTIONS.md).
+   * permission.
    */
   import { failure } from "../errorCopy";
   import { ApiError } from "../api";

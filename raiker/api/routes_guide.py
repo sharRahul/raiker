@@ -4,7 +4,7 @@ Read-only and static: these two routes hand back text that shipped with Raiker.
 They authenticate like every other read so the guide lives behind the same door
 as the rest of the workspace, and they grant nothing beyond it.
 
-This is BUG-208 slice A. The point is not the routes; it is that once the
+The point is not the routes; it is that once the
 product can show the guide, the explanation compiled into 53 components has
 somewhere to move to.
 """

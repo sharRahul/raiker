@@ -1,6 +1,6 @@
 """A decision settles the notice that asked for it.
 
-Found in the Quiet UI features round (RT-QUI-51, RT-QUI-55): *Input needed*
+Found in the Quiet UI features round: *Input needed*
 stayed in the corner after the question was answered in Chat, and an
 approval's notice stayed unread after its decision, because only opening the
 notice or its page marked it read. Every path that decides an approval —

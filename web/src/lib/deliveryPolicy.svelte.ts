@@ -1,5 +1,5 @@
 /**
- * Whether a notice may interrupt the owner, as the server decided it (DEC-21a).
+ * Whether a notice may interrupt the owner, as the server decided it.
  *
  * Quiet hours used to be impossible to implement honestly in the browser: the
  * dock kept an in-memory set of what it had shown, so a second tab, a reload or

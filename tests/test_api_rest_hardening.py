@@ -42,7 +42,7 @@ def test_security_headers_present(workspace: Path) -> None:
 def test_the_microphone_is_allowed_on_raikers_own_page_and_nowhere_else(
     workspace: Path,
 ) -> None:
-    """BUG-256 — `microphone=()` denied the feature to this origin too.
+    """`microphone=()` denied the feature to this origin too.
 
     The web UI is served by this same app, so the header lands on the document
     that carries the dictation control. A bare `()` meant the microphone button
@@ -81,7 +81,7 @@ def test_rate_limit_returns_429(workspace: Path) -> None:
 def test_a_signed_in_client_has_a_wider_window_of_its_own(workspace: Path) -> None:
     from raiker.api.security import SESSION_RATE_MULTIPLIER
 
-    # BUG-358 live round — one dashboard page reads dozens of endpoints, so a
+    # One dashboard page reads dozens of endpoints, so a
     # remote owner held to the anonymous window was refused within a minute.
     client = TestClient(
         create_app(workspace, rate_limit_per_minute=3, loopback_only=False),
@@ -169,7 +169,7 @@ def test_forwarded_headers_cannot_spoof_a_loopback_peer(workspace: Path) -> None
 
     statuses = [client.get("/api/events", headers=headers).status_code for _ in range(4)]
 
-    # BUG-347 — stricter than a rate limit now: a forwarded request on a
+    # Stricter than a rate limit now: a forwarded request on a
     # loopback-only host is refused outright, and never counted as local.
     assert statuses == [403, 403, 403, 403]
 
@@ -177,7 +177,7 @@ def test_forwarded_headers_cannot_spoof_a_loopback_peer(workspace: Path) -> None
 def test_the_proxy_listeners_reads_are_rate_limited_like_any_remote(workspace: Path) -> None:
     from raiker.api.proxy_guard import RemoteListener
 
-    # BUG-347 — a reverse proxy connects to its own listener; every request
+    # A reverse proxy connects to its own listener; every request
     # there is remote, so even a read is counted, with or without a session.
     client = TestClient(
         create_app(workspace, rate_limit_per_minute=2, loopback_only=True, proxy_listener=RemoteListener(port=8766)),
@@ -223,7 +223,7 @@ def test_oversized_body_rejected(workspace: Path) -> None:
 
 
 def test_an_undeclared_oversized_body_is_rejected_by_what_it_sent(workspace: Path) -> None:
-    """CR-06 — the cap read a claim by the sender and nothing else.
+    """The cap read a claim by the sender and nothing else.
 
     ``Content-Length`` is a declaration. A chunked request does not carry one at
     all, so the check never ran and an unbounded body reached the route and
@@ -265,7 +265,7 @@ def test_a_body_inside_the_cap_is_unaffected(workspace: Path) -> None:
 
 
 def test_every_page_carries_a_content_security_policy(workspace: Path) -> None:
-    """CR-07 — no enforced CSP was identified in HTTP middleware, and there was none.
+    """No enforced CSP was identified in HTTP middleware, and there was none.
 
     It is the one header that limits what an injected string can *reach* rather
     than how the browser labels the response.
@@ -283,7 +283,7 @@ def test_every_page_carries_a_content_security_policy(workspace: Path) -> None:
     assert directives["script-src"] == "script-src 'self' 'wasm-unsafe-eval'"
     assert "'unsafe-eval'" not in directives["script-src"].replace("'wasm-unsafe-eval'", "")
     assert directives["connect-src"] == "connect-src 'self'"
-    # BUG-307 — no inline style allowance either: Svelte styles through the
+    # No inline style allowance either: Svelte styles through the
     # CSSOM, so the only inline style this would admit is one Raiker did not ship.
     assert directives["style-src"] == "style-src 'self'"
     # The levers an injected tag would otherwise have.
@@ -315,7 +315,7 @@ def test_the_generated_api_documentation_is_not_left_blank(workspace: Path) -> N
         assert response.headers.get("x-content-type-options") == "nosniff", path
 
 
-# ── Phase 8 gate: same session accepts a CLI turn and a REST prompt ──
+# ── Same session accepts a CLI turn and a REST prompt ──
 
 
 def test_same_session_accepts_cli_and_rest_prompt(

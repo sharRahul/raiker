@@ -2,16 +2,14 @@
 
 `plugin_runtime_cap` is the first capability that runs **arbitrary plugin
 code**. It executes an installed plugin's declared entrypoint as a bounded
-subprocess. Because plugin code is untrusted, the trust boundary is not the
+run in the native sandbox. Because plugin code is untrusted, the trust boundary is not the
 manifest — it is the **owner**, who must both flip the gate and name the plugin
 in an allowlist before any code runs.
 
-This slice deliberately provides the same isolation posture as the existing
-`shell_execution` / `process_execution` capabilities (separate process, timeout,
-output caps, workspace-scoped cwd, interpreter allowlist). It does **not** yet
-provide in-process import isolation or a kernel network-namespace jail; those
-remain deferred to a future "sandboxed plugin runtime" slice (the
-`container_execution_cap` path is the stronger-isolation option today).
+The entrypoint runs in the same native sandbox as a governed command: a throwaway
+copy of its own folder, no network, a timeout and output caps. Where this machine
+does not enforce the sandbox, plugin code does not run. The separate container
+runtime (`plugin_sandboxed_runtime_cap`) was removed with Docker.
 
 ## Boundaries enforced (fail-closed)
 
@@ -61,10 +59,8 @@ all-or-nothing:
 - A plugin with no entry keeps the slice-14 behavior (entrypoint anywhere inside
   the workspace root). Malformed or empty entries are ignored.
 
-The scope constrains only which entrypoint path may run; it does not sandbox the
-subprocess's own filesystem access at the OS level (a scoped script can still
-read the workspace like any other process). OS-level filesystem/network jailing
-is the sandboxed-runtime path (`plugin_sandboxed_runtime_cap`).
+The scope constrains which entrypoint path may run. The native sandbox is what
+confines the running code to its own folder with no network.
 
 ## The bytes, and the network (BUG-308, 2026-09-28)
 
@@ -80,17 +76,15 @@ from whenever the owner last looked at it. Two things changed.
   `plugin_entrypoint_digest_mismatch`. The install record's checksum covers the
   manifest, not the code, which is why the pin is the owner's and not the
   install's.
-- **Plugin code does not run until the native sandbox can host it.** The
-  Docker runtime was removed. The shared launcher refuses with
-  `native_sandbox_required`, and the plugin's card in Extensions says
-  *not enabled*.
+- **Plugin code runs only in the native sandbox.** The Docker runtime was
+  removed. Where the sandbox is not enforced the run is refused, never moved to
+  the host.
 
 ## Explicit non-goals
 
 - No in-process import or dynamic module loading of plugin code.
-- No network-namespace isolation *in this subprocess* (it has the host's ambient
-  network, and says so on the plugin's card). Where the no-network container is
-  set up, the run goes there instead; see above.
+- No network access for plugin code, even when the owner allows downloads for
+  commands.
 - No plugin package download, archive extraction, or dependency install.
 - No filesystem-write, memory, MCP, LSP, hook, monitor, agent, channel, or panel
   activation.

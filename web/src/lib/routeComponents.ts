@@ -1,7 +1,7 @@
 import type { Component } from "svelte";
 
 /**
- * Route-level code splitting for the secondary destinations (BUG-74).
+ * Route-level code splitting for the secondary destinations.
  *
  * The production build put every view in one chunk — about 690 kB, above Vite's
  * 500 kB warning — so opening Chat paid to parse the Knowledge Map's force
@@ -63,7 +63,7 @@ const LOADERS: Record<LazyRouteId, Loader> = {
   settings: () => import("./views/SettingsView.svelte"),
   "model-setup": () => import("./views/ModelSetupView.svelte"),
   "quick-entry": () => import("./views/QuickEntryView.svelte"),
-  // QUI-G03 — development builds only; `routeFromHash` refuses it otherwise.
+  // Development builds only; `routeFromHash` refuses it otherwise.
   "state-gallery": () => import("./views/StateGalleryView.svelte"),
 };
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""E2E-3 — faults a person meets, injected into a real ``raiker-web``.
+"""Faults a person meets, injected into a real ``raiker-web``.
 
 Each scenario starts a real host (routes, gateway, broker and store) on a
 fresh workspace with only the model scripted, so it needs no provider

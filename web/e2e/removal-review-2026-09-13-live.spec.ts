@@ -1,17 +1,17 @@
 /**
- * The four findings of §18.5 of the 2026-09-13 removal and simplification
+ * The four findings of the of the 2026-09-13 removal and simplification
  * review, against a running host.
  *
  * All four are the same kind of defect wearing four costumes: a surface saying
  * something more confident than what it actually knows.
  *
- * * **NEW-HOME-01** — a diagnostics failure became zero runtime issues, and
+ * * **A diagnostics failure became zero runtime issues, and
  *   Home went on to say nothing needed the owner.
- * * **NEW-MAP-01** — a failed refresh left the graph on screen labelled
+ * * **A failed refresh left the graph on screen labelled
  *   "Live workspace graph"; worse, it replaced the map with an error page.
- * * **NEW-MAP-03** — the review's 5,000-entry cap counted only accepted files,
+ * * **The review's 5,000-entry cap counted only accepted files,
  *   so skipped and excluded entries were free and the walk was unbounded.
- * * **NEW-PROJ-02** — a project's image strip could not open the image in it.
+ * * **A project's image strip could not open the image in it.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { capture } from "./capture";

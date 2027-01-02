@@ -229,7 +229,7 @@
                 {#if !phone}
                 <button type="button" class="row-tool" aria-label={`Open ${chat.title} beside`} title="Open beside"
                   onclick={() => { window.dispatchEvent(new CustomEvent("raiker:open-beside", { detail: { sessionId: chat.sessionId } })); if (compact) closeNavigation(false); }}><Icon name="panel" size="sm" /></button>
-                <button type="button" class="row-tool" aria-label={`Open ${chat.title} in a new window`} title="Open in new window"
+                <button type="button" class="row-tool new-window" aria-label={`Open ${chat.title} in a new window`} title="Open in new window"
                   onclick={() => openPlaceInNewWindow(chat.href)}><Icon name="fit" size="sm" /></button>
                 {/if}
               </span></li>
@@ -254,6 +254,8 @@
   .brand-text, .nav-link span, .new-chat span, .recent-section { transition:opacity var(--motion-fast) var(--ease); }
   .sidebar.desktop-hidden :is(.brand-text, .nav-link span, .new-chat span, .recent-section) { opacity:0; }
   .brand, .nav-link, .new-chat { overflow:hidden; white-space:nowrap; }
+  /* On a phone held sideways the list scrolls; these two keep their height. */
+  .brand, .new-chat { flex-shrink:0; }
   .brand :global(svg), .nav-link :global(svg), .new-chat :global(svg) { flex-shrink:0; }
   .sidebar.desktop-hidden .brand { padding-inline:.7rem 0; }
   .sidebar.desktop-hidden .nav-link { padding-inline:.875rem 0; }
@@ -264,7 +266,7 @@
   /* The brand should not rest on a letter-spaced wordmark. .45em was
      spacing the name out until it read as a logotype by force; the mark beside
      it is the identity. */
-  /* QUI-V04 — the wordmark is lowercase "raiker" in Inter at a tuned weight. */
+  /* The wordmark is lowercase "raiker" in Inter at a tuned weight. */
   .brand-name { font-weight:600; font-size:var(--text-lg); letter-spacing:-.01em; color:var(--text-1); }
   .navigation-sections { display:grid; gap:var(--space-2); }
   .group { position:relative; }
@@ -285,10 +287,10 @@
      one it was. Two remain, and they are the two that survive a rail with no
      labels: the tinted row, and the filled glyph. */
   .nav-link.active { background:var(--nav-selected); color:var(--text-1); }
-  /* QUI-C06 — quieter than the destinations above them: indented under Chat,
+  /* Quieter than the destinations above them: indented under Chat,
      one line each, the title cut with an ellipsis and whole in its tooltip. */
   /* Grid items size to their content unless told otherwise, which let a long
-     title push its row past the sidebar's edge (found live, RT-QUI-04). */
+     title push its row past the sidebar's edge. */
   ul, li { min-width:0; }
   .new-chat { display:flex; align-items:center; gap:.65rem; width:100%; min-height:var(--nav-row-h); margin:var(--space-2) 0 var(--space-4); padding:0 .55rem; border:1px solid transparent; border-radius:var(--r-sm); background:var(--control-fill); color:var(--text-1); font:inherit; font-size:var(--text-sm); font-weight:500; cursor:pointer; }
   .new-chat:hover { background:var(--control-fill-hover); }
@@ -311,6 +313,13 @@
   @media (hover:none) {
     .row-tools { opacity:1; }
     .recent-chats li .recent-chat { padding-right:5.25rem; }
+  }
+  /* A finger needs 44px each, and three of those left no room for the title.
+     A new window is a pointer's control; "beside" has its own button for it. */
+  @media (pointer:coarse) {
+    .row-tool { min-width:44px; min-height:44px; align-items:center; justify-content:center; }
+    .row-tool.new-window { display:none; }
+    .recent-chats li .recent-chat { min-height:44px; padding-right:calc(.25rem + 88px); }
   }
   .recent-chat[data-state="running"] :global(svg) { color:var(--accent); }
   .recent-chat[data-state="waiting"] :global(svg) { color:var(--warn); }

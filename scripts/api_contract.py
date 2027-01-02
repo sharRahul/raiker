@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The API contract: which routes OpenAPI can describe, and the files derived from it.
 
-OPT-01/OPT-02 (FIXED-664, FIXED-665, FIXED-678 and FIXED-679). The
+The
 routes annotate ``-> dict[str, Any]``, so FastAPI's OpenAPI document would name
 no response field on its own. This module works out, per route, what the response actually is:
 
@@ -131,7 +131,7 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/notes/search"),
         ("POST", "/api/notes/daily"),
         ("GET", "/api/notes/resolve"),
-        # ADR-0005 — composer personas.
+        # Composer personas.
         ("GET", "/api/personas"),
         ("POST", "/api/personas"),
         ("PUT", "/api/personas/{persona_id}"),
@@ -141,7 +141,7 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/toolsets"),
         ("PUT", "/api/toolsets/{toolset_id}"),
         ("DELETE", "/api/toolsets/{toolset_id}"),
-        # 06 §5 — project agent presets.
+        # Project agent presets.
         ("GET", "/api/projects/{project_id}/presets"),
         ("POST", "/api/projects/{project_id}/presets"),
         ("PUT", "/api/presets/{preset_id}"),
@@ -316,7 +316,7 @@ VERIFIED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/execution-environments"),
         ("GET", "/api/extensions"),
         ("GET", "/api/git-credential"),
-        # ADD-27 — Settings → Connections → GitHub.
+        # Settings → Connections → GitHub.
         ("GET", "/api/github"),
         ("GET", "/api/github/discovery"),
         ("POST", "/api/github/credentials"),

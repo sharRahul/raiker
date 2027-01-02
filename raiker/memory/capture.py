@@ -1,9 +1,9 @@
-"""MEM-04 — the call the orchestrator was never given.
+"""The call the orchestrator was never given.
 
 `raiker.memory.eidetic` has always implemented the Stage C lifecycle correctly:
 record an observation, propose a gist, preview an expiry, clean up what the
 owner confirmed. Nothing in the runtime called any of it, so the flow
-`EIDETIC_MEMORY_AND_LEARNING_SPEC.md` describes — *agent event → classify
+the memory design describes — *agent event → classify
 sensitivity → eidetic observation → gist candidate → review → durable memory* —
 existed only in tests. This module is the missing first half: it turns one
 governed tool result into one observation.

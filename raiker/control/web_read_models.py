@@ -167,7 +167,7 @@ class ProjectFilesView(View):
 
 
 class SupportExportBlocked(RuntimeError):
-    """The support bundle failed its post-redaction check (DEC-24 step 4).
+    """The support bundle failed its post-redaction check.
 
     ``paths`` names where, as JSON paths — never the values found there.
     """
@@ -237,7 +237,7 @@ class WebReadModels:
             connected = auth_status == "connected"
             enabled = bool(installation and installation.get("enabled"))
             gate_open = gate is None or (gate.capability_enabled and gate.decision_mode != "deny")
-            # E2E-2 — a credential stored for this connection is the owner's
+            # A credential stored for this connection is the owner's
             # consent to its one fixed host, as the invoker also reads it.
             egress_ok = gate is None or gate.egress_allowed or credential is not None
             usable = installed and connected and enabled and gate_open and egress_ok
@@ -389,7 +389,7 @@ class WebReadModels:
         )
         return dict(plan)
 
-    # ── Conversation branching (GAP-CHAT C14 — branch from here) ─────────
+    # ── Conversation branching (branch from here) ─────────
     # A branch is the *opposite* of a restore, and the distinction is why they are
     # separate endpoints rather than two modes of one. A restore rewrites the
     # workspace and is therefore an approval-gated governed mutation. A branch
@@ -617,7 +617,7 @@ class WebReadModels:
                 "file content, or workspace path outside the runtime's own state."
             ),
         }
-        # DEC-24 step 4 — the redactor's answer is checked, not trusted. A
+        # The redactor's answer is checked, not trusted. A
         # redaction that fails, or leaves anything the redactor would still
         # change, blocks the export: the owner pastes this into an issue, and a
         # bundle that is "probably" clean is the one that is not.
@@ -636,7 +636,7 @@ class WebReadModels:
 # already enabled the capability, and turning it on again — which is what
 # "the gate is closed" tells them to do — changes nothing. Reaching
 # `enabled_runtime` additionally requires an active runtime-enablement mode
-# (Settings → Runtime mode). BUG-11.
+# (Settings → Runtime mode).
 _ENABLED_BELOW_RUNTIME_STATES = frozenset({"enabled_read_only", "enabled_policy_gated"})
 
 

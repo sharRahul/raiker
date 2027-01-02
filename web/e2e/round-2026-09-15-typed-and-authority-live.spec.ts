@@ -1,22 +1,22 @@
 /**
- * The 2026-09-15 round, driven against a running host with a real Anthropic key.
+ * The 2026-09-15 round, driven against a running host with a real hosted provider key.
  *
  * Five things landed in this round that a document can assert and a product can
  * fail to deliver, so each is driven here rather than reasoned about:
  *
- * 1. **BUG-293** — Permissions answers *what would this cost if it ran without
+ * 1. **Permissions answers *what would this cost if it ran without
  *    me*, and *what stands in the way*, per capability, from the same runtime
  *    table the negative bypass test is asserted against.
- * 2. **BUG-239** — a fresh account starts with the local, reversible baseline
+ * 2. **A fresh account starts with the local, reversible baseline
  *    available, and Build is one deliberate decision rather than four switches
  *    to find in a list of sixty-seven.
- * 3. **BUG-288** — a turn answers with a table Raiker *knows* is a table:
+ * 3. **A turn answers with a table Raiker *knows* is a table:
  *    sortable, announced as one, and with a chart beside it that carries its own
  *    numbers. Driven by a real model, because "the model used the channel" is a
  *    claim only a real turn can support.
- * 4. **REM-SET-GENERAL / REM-SET-APPEARANCE / REM-ACTIVITY / REM-HOME-03** — the
+ * 4. **General, Appearance, Activity and Home** — the
  *    four presentation rows, each verified where an owner meets it.
- * 5. **BUG-298** — `policy_mutation` is gone from the product, not hidden in it.
+ * 5. **`policy_mutation` is gone from the product, not hidden in it.
  *
  * The key is entered through the product's own Connect dialog, because the
  * screen an owner sees is the only screen worth testing.
@@ -41,7 +41,7 @@ function watchConsole(page: Page): string[] {
   return errors;
 }
 
-/** QUI-L06 — the category rail and detail pane, through the shared helper. */
+/** The category rail and detail pane, through the shared helper. */
 async function openPermission(page: Page, label: RegExp): Promise<void> {
   await openSharedPermission(page, BASE, label);
 }
@@ -54,7 +54,7 @@ test("Permissions says what a capability would cost, and what stands in the way"
   await signInAsOwner(page, BASE);
 
   await openPermission(page, /^Shell command/);
-  // The two columns DEC-16 step 8 asked for and nothing had a home for. They
+  // Two columns that had no other home. They
   // come from `CAPABILITY_AUTHORITY`, which CI asserts is complete against the
   // set of capabilities that have a real executor — so a switch on this page
   // either answers both questions or governs something that cannot run.
@@ -78,7 +78,7 @@ test("a capability that leaves this machine says so before it is turned on", asy
 });
 
 test("policy mutations are gone from the product, not hidden in it", async ({ page }) => {
-  // BUG-298 — a routed gate nothing proposes was a switch over nothing. Policy
+  // A routed gate nothing proposes was a switch over nothing. Policy
   // is process configuration the runtime reads, and the honest answer was the
   // boundary rather than the row.
   await signInAsOwner(page, BASE);
@@ -99,7 +99,7 @@ test("a fresh account starts with the local baseline, and Build is one decision"
   const errors = watchConsole(page);
   await signInAsOwner(page, BASE);
 
-  // BUG-239, half one: the two repository reads answer on a new account instead
+  // The two repository reads answer on a new account instead
   // of waiting for the owner to find two switches. Read through the API rather
   // than through a chip, because the claim is about the gate and not the label.
   const gates = await page.evaluate(async () => {
@@ -138,7 +138,7 @@ test("a fresh account starts with the local baseline, and Build is one decision"
   await expect(preset.getByText("Rewind the workspace to a checkpoint")).toBeVisible();
   await capture(page, `${SHOTS}/permissions-build-preset.png`, preset);
 
-  // FIXED-1528 — the preset includes commands, so it asks for an acknowledgement first.
+  // The preset includes commands, so it asks for an acknowledgement first.
   const ack = preset.getByRole("checkbox", { name: /I understand Build can run commands/ });
   if (await ack.isVisible().catch(() => false)) await ack.check();
   await preset.getByRole("button", { name: /^Turn on \d/ }).click();
@@ -178,7 +178,7 @@ test("Settings says what it decides, once, and keeps the tuning one fold away", 
   const errors = watchConsole(page);
   await signInAsOwner(page, BASE);
 
-  // REM-SET-GENERAL — General keeps language and time; FIXED-1391 replaced the
+  // General keeps language and time; an earlier change replaced the
   // page's caption with the card's own line (*Raiker's own text is in English*).
   await page.goto(`${BASE}/#/settings?tab=general`);
   await expect(page.getByRole("heading", { name: "Language and time" })).toBeVisible({ timeout: 60_000 });
@@ -186,7 +186,7 @@ test("Settings says what it decides, once, and keeps the tuning one fold away", 
   await expect(page.getByLabel("Default weather location")).toHaveCount(0);
   await capture(page, `${SHOTS}/settings-general-trimmed.png`);
 
-  // REM-SET-APPEARANCE — Theme is why anyone opens this page; density and font
+  // Theme is why anyone opens this page; density and font
   // are still here, reversible and previewed, one fold away.
   await page.goto(`${BASE}/#/settings?tab=personalisation`);
   const fold = page.getByRole("group").filter({ hasText: "Layout & type" }).first();
@@ -216,7 +216,7 @@ test("Activity opens on the record, and never hides that it is filtered", async 
   await signInAsOwner(page, BASE);
   await page.goto(`${BASE}/#/activity`);
 
-  // REM-ACTIVITY — the raw forms are one press away, not in front of the answer.
+  // The raw forms are one press away, not in front of the answer.
   await expect(page.getByLabel("Session id")).toHaveCount(0);
   const toolbar = page.getByRole("button", { name: /Filters and export/ });
   await expect(toolbar).toBeVisible({ timeout: 60_000 });
@@ -243,7 +243,7 @@ test("Home opens on the next action, with the commentary under it", async ({ pag
 
   const greeting = page.getByRole("heading", { name: HOME_GREETING });
   await expect(greeting).toBeVisible({ timeout: 60_000 });
-  // QUI-H01 — the primary action is Home's composer.
+  // The primary action is Home's composer.
   const start = page.getByLabel("Ask Raiker");
   // The freshness line became the Refresh control's title beside *Needs your
   // attention* (2026-11 Home); it still sits under the composer.
@@ -252,7 +252,7 @@ test("Home opens on the next action, with the commentary under it", async ({ pag
   await expect(freshness).toBeVisible();
   await expect(freshness).toHaveAttribute("title", /^Updated |^Updating…$/);
 
-  // REM-HOME-03 — the primary action is above the platform-state strip, not
+  // The primary action is above the platform-state strip, not
   // below two rows of Raiker describing itself.
   const startBox = await start.boundingBox();
   const freshnessBox = await freshness.boundingBox();
@@ -270,7 +270,7 @@ test("a real turn answers with a table Raiker knows is a table", async ({ page }
 
   await page.goto(`${BASE}/#/new-chat`);
   // Where an owner chooses the model: the picker beside Send. A workspace that
-  // has never chosen one says so rather than guessing (BUG-292), so the choice
+  // has never chosen one says so rather than guessing, so the choice
   // has to be made before a turn can go.
   await chooseModelForTurn(page, /Haiku 4\.5/i);
   const composer = page.getByPlaceholder("What would you like Raiker to do?");
@@ -293,7 +293,7 @@ test("a real turn answers with a table Raiker knows is a table", async ({ page }
   await expect(send).toBeEnabled({ timeout: 120_000 });
   await send.click();
 
-  // BUG-288's interface outcome: a real `<table>`, sortable, announced as one.
+  // The interface outcome: a real `<table>`, sortable, announced as one.
   const table = page.getByRole("table").first();
   await expect(table).toBeVisible({ timeout: 300_000 });
   const header = table.getByRole("columnheader").first();
@@ -303,7 +303,7 @@ test("a real turn answers with a table Raiker knows is a table", async ({ page }
 
   // And the chart, with its own numbers under it — colour and geometry are not
   // a channel everyone has.
-  // The block toolbar's Table replaced the fold (Quiet UI 04).
+  // The block toolbar's Table replaced the fold.
   const chart = page.locator('.answer-block[data-block="chart"]').first();
   await expect(chart).toBeVisible({ timeout: 60_000 });
   await chart.getByRole("button", { name: "Table" }).click();

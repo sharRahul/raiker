@@ -318,7 +318,7 @@ class TestTurnReasoningEffort:
 
         assert restored.options.approval_mode == "manual"
         assert restored.options.reasoning_effort == "high"
-        # BUG-206 — the row for the call this decision closed stops saying
+        # The row for the call this decision closed stops saying
         # "waiting for your decision" when the turn resumes, because nothing
         # downstream re-brokers the approved call.
         assert resolved == {
@@ -328,7 +328,7 @@ class TestTurnReasoningEffort:
         }
 
 
-# RU-J4 — a Build turn resumed after its first approval lost its project and
+# A Build turn resumed after its first approval lost its project and
 # its surface: every later file tool read *outside_workspace* and the declared
 # checks never ran, because the resumed leg was a plain Chat turn.
 def test_a_resumed_build_turn_keeps_its_project_and_surface(tmp_path: Path) -> None:

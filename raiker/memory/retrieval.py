@@ -24,13 +24,13 @@ class HybridMemoryResult:
     retention: str
     trust_label: str = "untrusted_memory_data"
     score_breakdown: tuple[tuple[str, float], ...] = ()
-    #: MEM-03 — which embedding space the vector leg searched, and whether that
+    #: Which embedding space the vector leg searched, and whether that
     #: space can relate two texts that share no token. Carried on the result
     #: because "recalled by similarity" means something different in a learned
     #: space than in a hashing one, and the reader has to be able to tell.
     vector_backend: str = ""
     vector_backend_semantic: bool = False
-    #: MEM-11 — read from the row this result was already built from, so the
+    #: Read from the row this result was already built from, so the
     #: model-facing tool can answer "when, and filed under what" without a
     #: second query per hit. The lexical-only tool this replaced returned them
     #: and they are worth keeping: a memory's age is how a reader decides
@@ -105,14 +105,14 @@ def _embed_query(
     """The query, in *backend*'s space — or nothing at all.
 
     Returning ``None`` drops the vector leg for this search. That is deliberate
-    and is the whole point of MEM-03: when the stored vectors are semantic and
+    and is the whole point: when the stored vectors are semantic and
     no governed embedder is available to match them, the alternative is to embed
     the query with the hashing fallback and compare two unrelated spaces. A
     missing leg is a smaller lie than a meaningless one.
     """
     resolved = embedder or default_query_embedder()
     if resolved is not None:
-        # Review 07 §3 — a refusing or failing embedder drops the vector leg
+        # a refusing or failing embedder drops the vector leg
         # for this search; lexical and graph recall still answer.
         try:
             return resolved(backend, query)
@@ -142,7 +142,7 @@ def retrieve_hybrid_memory(
     if not query.strip() or limit < 1:
         return []
     weights = weights or HybridRetrievalWeights()
-    # MEM-03 — the vector leg searches exactly one embedding space, and the query
+    # The vector leg searches exactly one embedding space, and the query
     # is embedded in that same space. Mixing two spaces produces cosines between
     # coordinates that mean different things, which is not a weaker signal but a
     # meaningless one.
@@ -218,7 +218,7 @@ def retrieve_hybrid_memory(
             sources | {"vector"},
             {**breakdown, "vector": contribution},
         )
-    # MEM-12 — the graph leg now has an anchor on an ordinary turn.
+    # The graph leg now has an anchor on an ordinary turn.
     #
     # It was gated on an `entity_id` the caller had to already know, and the
     # context gatherer — the only production caller — never passed one. So the
@@ -308,7 +308,7 @@ def retrieve_hybrid_memory(
                     source=str(memory_row["source"] or ""),
                 )
             )
-    # MEM-EVAL-06 — a tie in score is decided by the record, not by the id's
+    # A tie in score is decided by the record, not by the id's
     # spelling: the higher-confidence memory first, then the newer one, and
     # only then the id. Two contradictory records that match a question equally
     # (an inferred "Monday" and the owner's "Thursday") otherwise came back in

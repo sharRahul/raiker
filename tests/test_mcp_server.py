@@ -1,4 +1,4 @@
-"""RU-15 — Raiker as an MCP server: the protocol, and every read governed."""
+"""Raiker as an MCP server: the protocol, and every read governed."""
 
 from __future__ import annotations
 

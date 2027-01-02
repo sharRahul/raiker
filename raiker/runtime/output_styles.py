@@ -1,7 +1,7 @@
-"""Output styles: how Raiker answers, as Claude Code's output styles.
+"""Output styles: how Raiker answers.
 
 An output style sets the agent's role, tone and answer format for every turn.
-Raiker ships four, as Claude Code does besides its default — Concise,
+Raiker ships four — Concise,
 Explanatory, Learning and Proactive — and reads the owner's own from
 ``.raiker/output-styles/*.md`` in the workspace: Markdown with optional
 ``name`` and ``description`` frontmatter, whose body is the style.

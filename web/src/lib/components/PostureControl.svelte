@@ -19,6 +19,7 @@
    * matrix stays on Permissions.
    */
   import { leaveSurface } from "../dialogMotion";
+  import { popoverFit } from "../popoverFit";
   import { onMount } from "svelte";
   import { api } from "../api";
   import { APPROVAL_MODES, type ApprovalMode } from "../approvalMode";
@@ -35,7 +36,7 @@
     /** Chat has no execution environment of its own; Build and Tasks do. */
     showEnvironment?: boolean;
     /**
-     * COMPOSER-12 — render only when the posture is not the careful default.
+     * Render only when the posture is not the careful default.
      *
      * A composer at rest should not carry a governance control: the owner is
      * typing, and the policy system is not what they came to think about. What
@@ -77,7 +78,7 @@
     })();
   });
 
-  // Beta plan §1 — a host that cannot run commands says so on the chip, in
+  // a host that cannot run commands says so on the chip, in
   // amber, even where the chip is otherwise shown only for an exception.
   const commandsOff = $derived(showEnvironment ? commandsUnavailableReason(environment) : null);
 
@@ -159,7 +160,7 @@
   </button>
 
   {#if open}
-    <div class="panel popover-enter" out:leaveSurface role="dialog" aria-label="Governance posture">
+    <div class="panel popover-enter" out:leaveSurface use:popoverFit role="dialog" aria-label="Governance posture">
       <div class="field">
         <p class="field-label">Approval policy</p>
         <ApprovalModeControl onchange={(next) => (mode = next)} />

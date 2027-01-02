@@ -1,4 +1,4 @@
-"""BR-D05 — signed review evidence: a review this Raiker took, provably unchanged.
+"""Signed review evidence: a review this Raiker took, provably unchanged.
 
 A stored review is a row in the owner's database. Anything that can write that
 row could change a finding, drop one, or claim a review of a patch that was

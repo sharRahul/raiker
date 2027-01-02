@@ -1,7 +1,7 @@
 /**
  * The composer's voice button: a press dictates, and once listening and speaking
  * are installed the arrow beside it also offers Talk. Voice is reported as
- * installed here; no engine runs. Live cases: docs/architecture/WEB_APP_LIVE_TEST.md.
+ * installed here; no engine runs.
  */
 import { expect, test } from "@playwright/test";
 import { capture } from "./capture";

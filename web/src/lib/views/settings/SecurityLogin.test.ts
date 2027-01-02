@@ -25,7 +25,7 @@ function stub(routes: Record<string, (init?: RequestInit) => unknown>) {
   );
 }
 
-/** QUI-L09 — one row per setting; its action opens the form in a dialog. */
+/** One row per setting; its action opens the form in a dialog. */
 function settingRow(label: string): HTMLElement {
   const row = screen
     .getAllByRole("heading", { name: label })
@@ -45,7 +45,7 @@ async function openRow(label: string, action: string | RegExp) {
 }
 
 describe("Security settings", () => {
-  // QUI-P06 — how long an unanswered approval waits, in force and changeable.
+  // How long an unanswered approval waits, in force and changeable.
   it("never shows a posture it has not read", async () => {
     stubFetchPending();
     render(SecurityLogin);
@@ -265,7 +265,7 @@ describe("Security settings", () => {
     await waitFor(() => expect(requestBody).toEqual({ password: "example-password", enabled: true }));
   });
 
-  // BUG-358 — resetting or turning off two-step sign-in needs fresh proof: an
+  // Resetting or turning off two-step sign-in needs fresh proof: an
   // elevation on the password and a code, made before the call.
   it("resets two-step sign-in only with the password and a fresh code", async () => {
     const calls: string[] = [];

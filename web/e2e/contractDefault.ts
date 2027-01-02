@@ -1,5 +1,5 @@
 /**
- * POL-10 — the smallest response the API contract allows, for a mocked route
+ * The smallest response the API contract allows, for a mocked route
  * no scenario answered. Answering `{}` everywhere let pages throw on a missing
  * list and still lay out, so the route audit passed over broken surfaces.
  *

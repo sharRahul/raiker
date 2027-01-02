@@ -12,8 +12,8 @@ needs them could not run at all:
 * **nvm** puts each Node version in `~/.nvm/versions/node/<version>`. That one
   folder is mounted read-only; `~/.npmrc` and the rest of `~/.nvm` are not.
 
-Linux only: that is the boundary that mounts toolchains. Anything else in a
-home folder stays out of reach, as before.
+Linux, and macOS's own sandbox: the boundaries that run as the owner and open
+toolchains read-only. Anything else in a home folder stays out of reach.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ class HomeToolchain:
 
 def home_toolchain(name: str, search_path: str, home: Path | None = None) -> HomeToolchain | None:
     """The governed home install that provides *name* on *search_path*, if any."""
-    if not sys.platform.startswith("linux") or "/" in name:
+    if not sys.platform.startswith(("linux", "darwin")) or "/" in name:
         return None
     home = (home or Path.home()).resolve()
     found = shutil.which(name, path=search_path)

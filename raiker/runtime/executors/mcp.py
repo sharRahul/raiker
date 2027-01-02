@@ -1,4 +1,4 @@
-"""Governed local MCP builder + connector runtime (Control Deck plan Task 4).
+"""Governed local MCP builder + connector runtime.
 
 Two real, bounded, fail-closed executors:
 
@@ -61,7 +61,7 @@ if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
 
 
-# CR-10 — connections whose last session the monitor could not evaluate *and*
+# Connections whose last session the monitor could not evaluate *and*
 # could not be paused in the store (the store being what failed). Keyed by
 # workspace so one instance's broken store does not hold another's connections.
 # An ad-hoc session with no stored profile is held under the empty server id.
@@ -97,8 +97,7 @@ def _is_unmonitored(workspace: Path, principal_id: str, server_id: str | None) -
 # basename so an absolute interpreter path (``/usr/bin/python3``) still resolves.
 _BUILTIN_MCP_COMMANDS: frozenset[str] = frozenset({"python", "python3", "node"})
 
-#: Launchers an owner-registered server may use besides the interpreters
-#: (MCP-HOST): the way every published server is installed (`npx -y …`,
+#: Launchers an owner-registered server may use besides the interpreters: the way every published server is installed (`npx -y …`,
 #: `uvx …`, `docker run -i …`). A shell is never one.
 _OWNER_MCP_LAUNCHERS: frozenset[str] = frozenset(
     {"npx", "uvx", "uv", "docker", "podman", "deno", "bun", "bunx", "pipx", "py"}
@@ -110,7 +109,7 @@ _SHELLS: frozenset[str] = frozenset(
 
 MCP_SESSION_TIMEOUT = 20.0
 _MAX_TIMEOUT = 60.0
-# Claude Code's own settings, read the same way: milliseconds, MCP_TIMEOUT for
+# In milliseconds, MCP_TIMEOUT for
 # connecting and listing a server's tools, MCP_TOOL_TIMEOUT for a tool call. A
 # value set here may run longer than the 60-second cap, up to ten minutes.
 _ENV_TIMEOUT_CAP = 600.0
@@ -200,9 +199,9 @@ def run_host_stdio(
     max_stdout: int = MCP_MAX_OUTPUT_BYTES,
     stderr_tail: int = MCP_STDERR_TAIL_BYTES,
 ) -> _BoundedStdio:
-    """MCP-HOST — run an owner-registered server as the owner, on this computer.
+    """Run an owner-registered server as the owner, on this computer.
 
-    The way Claude Code and Codex run a local stdio server: outside the command
+    A local stdio server runs outside the command
     sandbox, with the owner's own access, because a server that drives an
     application (Blender, Office, a browser, the desktop) cannot do so from
     inside a boundary built to keep it away from them. What stays is everything
@@ -279,7 +278,7 @@ def run_bounded_stdio(
     )
 
 
-# ── Model Context Protocol revision (BUG-234) ────────────────────────────────
+# ── Model Context Protocol revision ────────────────────────────────
 #
 # Raiker negotiated `2024-11-05` for five revisions, which is not merely dated:
 # a server that implements only the current revision refuses that handshake, so
@@ -302,7 +301,7 @@ MCP_SUPPORTED_PROTOCOL_VERSIONS: frozenset[str] = frozenset(
 _MCP_SERVERS_DIR = ".raiker/mcp/servers"
 
 
-# ── stdio process environment (SEC-MCP-01) ──────────────────────────────────
+# ── Stdio process environment ──────────────────────────────────
 #
 # A local MCP server is an owner-chosen program that Raiker starts. Until this,
 # it was started with no ``env`` at all, which in ``subprocess`` means *inherit
@@ -314,7 +313,7 @@ _MCP_SERVERS_DIR = ".raiker/mcp/servers"
 # to be malicious for it to matter, because a crash dump, a debug log or a
 # process listing leaks what the process was handed. Raiker's posture is
 # owner-authoritative and monitored, not prevention-by-restriction, and this is
-# not a restriction on the owner — the owner never asked for their Anthropic key
+# not a restriction on the owner — the owner never asked for their hosted provider key
 # to be in a weather server's environment. It is the difference between granting
 # something and merely failing to withhold it.
 #
@@ -393,7 +392,7 @@ def mcp_stdio_env(source: dict[str, str] | None = None) -> dict[str, str]:
     return built
 
 
-#: MCP-HOST — what a server that runs as the owner also needs to find the
+#: What a server that runs as the owner also needs to find the
 #: owner's desktop and applications: who the user is, where programs are
 #: installed, and the display or session bus on Linux. Still built, never
 #: inherited: no provider key or Raiker setting rides along.
@@ -421,7 +420,7 @@ _MCP_HOST_ENV: tuple[str, ...] = (
 
 
 def mcp_host_env(source: dict[str, str] | None = None) -> dict[str, str]:
-    """The environment an owner-registered server runs with (MCP-HOST)."""
+    """The environment an owner-registered server runs with."""
     env = dict(os.environ) if source is None else source
     built = mcp_stdio_env(env)
     built.update({name: env[name] for name in _MCP_HOST_ENV if name in env})
@@ -685,12 +684,12 @@ class _SessionCtx:
     # Header values sent to a remote server, replaced in what it returns so a
     # server that echoes a token hands nobody the token.
     redact: tuple[str, ...] = ()
-    # BUG-234 — what the remote transport was observed doing, so the server card
+    # What the remote transport was observed doing, so the server card
     # can name what Raiker does not use rather than silently degrading. Set on
     # the http path only; a stdio session leaves them at their defaults.
     saw_event_stream: bool = False
     session_restarts: int = 0
-    # BUG-234 — the methods a server asked *Raiker* to perform, in the order it
+    # The methods a server asked *Raiker* to perform, in the order it
     # first asked for each. Names only: a request's params are the server's text
     # and never enter a record. The card turns each into the sentence that says
     # Raiker refused it, so a server whose feature quietly does nothing says so
@@ -760,7 +759,7 @@ class McpConnectorExecutor:
         # Every governed session hands redacted telemetry to the monitor, which
         # records a session-log row and raises redacted findings on anomalies.
         self._monitor = monitor or McpSessionMonitor(store)
-        # BUG-12 — a tool result the *calling model* is meant to read goes to
+        # A tool result the *calling model* is meant to read goes to
         # this in-process sink and nowhere else. Artifacts, the audit event, and
         # the session log keep carrying metadata only, exactly as before: the
         # content never becomes a stored record. Unset (the default) preserves
@@ -810,7 +809,7 @@ class McpConnectorExecutor:
             if not isinstance(raw_arguments, dict):
                 return self._fail(action.action_id, "mcp_tool_arguments_invalid")
             tool_arguments = raw_arguments
-            # DEC-15 step 10 — the same refusal the projected-tool service
+            # The same refusal the projected-tool service
             # makes, here too, so no entry path can call a held tool.
             if self._tool_held(action, principal.principal_id, tool_name):
                 return self._fail(action.action_id, "mcp_tool_pending_review")
@@ -821,7 +820,7 @@ class McpConnectorExecutor:
             ]
         elif operation in OWNER_READS:
             # A server's prompts and resources, read for the owner to put in
-            # their own message, as Claude Code's slash commands and @ mentions do.
+            # their own message.
             method, params = _owner_read_request(operation, action.arguments)
             if method is None:
                 return self._fail(action.action_id, "mcp_owner_read_invalid")
@@ -880,7 +879,7 @@ class McpConnectorExecutor:
             reason = self._validate_command(command)
         if reason is not None:
             return self._fail(action.action_id, reason)
-        # DEC-15 step 2 — the secrets the owner gave this server, and only
+        # The secrets the owner gave this server, and only
         # this server, added to its constructed environment.
         from raiker.runtime.mcp_secrets import secret_env
 
@@ -903,7 +902,7 @@ class McpConnectorExecutor:
         timeout: float,
     ) -> ExecutionResult:
         endpoint_url = str(action.arguments.get("endpoint_url", "")).strip()
-        # RR-MCP-02 — classify the destination before a socket is opened, so a
+        # Classify the destination before a socket is opened, so a
         # refusal names what was wrong with the endpoint rather than arriving as
         # a transport failure with nothing to act on.
         #
@@ -1006,7 +1005,7 @@ class McpConnectorExecutor:
             )
         )
         declarations = _extract_declarations(responses)
-        # BUG-234 — what this server offers beyond the tools Raiker uses, and
+        # What this server offers beyond the tools Raiker uses, and
         # what its transport was seen doing. Names and observations only; the
         # card turns them into the sentence that says each is unsupported.
         features = server_feature_keys(
@@ -1086,8 +1085,7 @@ class McpConnectorExecutor:
         )
 
     def _refresh_tools(self, action: GovernedAction) -> None:
-        """List the server's tools again after it said its list changed, as
-        Claude Code does. A tool that is new is held for the owner's review,
+        """List the server's tools again after it said its list changed. A tool that is new is held for the owner's review,
         like any newly listed tool. Best effort: the call already succeeded."""
         from dataclasses import replace
 
@@ -1110,7 +1108,7 @@ class McpConnectorExecutor:
 
         A monitoring hiccup still never turns a finished session into a failure
         — the session already happened, and reporting it as failed would be a
-        different lie. What changed (CR-10) is what happens *next*. The monitor
+        different lie. What changed is what happens *next*. The monitor
         is not only telemetry: its findings trip the auto-pause circuit breaker,
         so a monitor that raised is a containment control that is not running.
         Carrying on as though it were is the fail-open the finding names.
@@ -1289,12 +1287,12 @@ class McpConnectorExecutor:
         return command or None
 
     def _owner_registered(self, server_id: str | None, principal_id: str) -> bool:
-        """MCP-HOST — a profile the owner added runs as the owner.
+        """a profile the owner added runs as the owner.
 
         A server Raiker generated from a template (code the model or Raiker
         wrote) keeps the sandbox; one the owner registered by its command —
         typed, offered by a catalogue and accepted, or imported — is theirs,
-        as a server in Claude Code or Codex is.
+        as a server in another coding assistant is.
         """
         if not server_id:
             return False
@@ -1349,7 +1347,7 @@ class McpConnectorExecutor:
         failure. Returns the id-keyed responses plus the wire byte totals
         (in/out) for monitoring — sizes only, never content.
 
-        BUG-234 — three things this did not do, each of which a real server does:
+        Three things this did not do, each of which a real server does:
 
         * **An expired session was a dead session.** A server may drop the
           session it issued and answer `404`; the specification's client starts a
@@ -1367,12 +1365,12 @@ class McpConnectorExecutor:
         """
         responses: dict[Any, dict[str, Any]] = {}
         session_id: str | None = None
-        # BUG-234 — every revision from 2025-06-18 onward requires the agreed
+        # Every revision from 2025-06-18 onward requires the agreed
         # revision on each request after the handshake. Sending it is what lets a
         # current-revision server keep the session rather than reject it as
         # ambiguous; it is set from what the server answered, never assumed.
         negotiated: str | None = None
-        # BUG-234 — where the event stream got to. Carried as `Last-Event-ID` on
+        # Where the event stream got to. Carried as `Last-Event-ID` on
         # the one re-handshake below, so a server that dropped the session can
         # resume it rather than replay everything it already sent.
         last_event_id: str | None = None
@@ -1427,7 +1425,7 @@ class McpConnectorExecutor:
             status = int(result.get("status", 200) or 200)
             response_headers = result.get("headers", {}) or {}
             if status == 401 and response_headers.get("www-authenticate"):
-                # The named remainder of BUG-234, said as itself.
+                # What is still missing, said as itself.
                 raise SandboxError("mcp_remote_oauth_required")
             if status == 404 and session_id and not restarted:
                 # The server dropped the session it issued. Start a new one from
@@ -1451,7 +1449,7 @@ class McpConnectorExecutor:
             messages, stream_event_id = _parse_jsonrpc_messages(body_text)
             if stream_event_id is not None:
                 last_event_id = stream_event_id
-            # BUG-234 — sorted by direction before anything is filed. A message
+            # Sorted by direction before anything is filed. A message
             # carrying a `method` is the server asking Raiker for something, and
             # putting it in the response map (which is what happened for five
             # revisions) loses whichever of Raiker's own answers shares its id.
@@ -1490,7 +1488,7 @@ class McpConnectorExecutor:
     ) -> int:
         """POST Raiker's answers to the requests this server initiated.
 
-        BUG-234. The streamable HTTP transport carries both directions over the
+        The streamable HTTP transport carries both directions over the
         same endpoint: a client answers a server-initiated request by POSTing the
         JSON-RPC response to the URL it is already talking to, so a server that
         asks is never left spending its timeout waiting.
@@ -1546,7 +1544,7 @@ class McpConnectorExecutor:
     ) -> tuple[dict[Any, dict[str, Any]], int, int]:
         """Run a bounded, non-interactive JSON-RPC stdio session.
 
-        ``secrets`` are this server's own (DEC-15 step 2): added to its
+        ``secrets`` are this server's own: added to its
         environment, and replaced in what it writes back before anything reads
         it, so a server that echoes its token hands nobody the token.
 
@@ -1564,7 +1562,7 @@ class McpConnectorExecutor:
                 command,
                 payload,
                 cwd=str(self._ws),
-                # SEC-MCP-01 — constructed, never inherited. Omitting `env`
+                # Constructed, never inherited. Omitting `env`
                 # hands the child every variable Raiker was started with,
                 # provider keys included.
                 env={**(mcp_host_env() if on_host else mcp_stdio_env()), **(secrets or {})},
@@ -1596,7 +1594,7 @@ class McpConnectorExecutor:
                 message = json.loads(line)
             except ValueError:
                 continue
-            # BUG-234 — the same direction check the HTTP path makes, for the
+            # The same direction check the HTTP path makes, for the
             # same reason: a local server that pings the client during the
             # handshake used its own id 1, which landed on top of the initialize
             # answer and failed the read as `mcp_initialize_failed`.
@@ -1617,7 +1615,7 @@ class McpConnectorExecutor:
     def _notify_newly_held(self, before: dict[str, Any], principal_id: str) -> None:
         """Tell the owner once when a re-enumeration holds a tool for review.
 
-        DEC-15 step 10. A held tool is invisible to the model, so without a word
+        A held tool is invisible to the model, so without a word
         to the owner a server that grew would simply look like it had not. Only
         a tool that was not already held is news; reconnecting a server whose
         held tools are unchanged says nothing again.
@@ -1759,7 +1757,7 @@ _ANSWERABLE_SERVER_METHODS: frozenset[str] = frozenset({"ping"})
 def classify_jsonrpc(message: Any) -> str:
     """Which of JSON-RPC's four message shapes this is.
 
-    BUG-234, and the defect underneath the missing capability. Both transports
+    The capability, and the defect underneath the missing capability. Both transports
     filed *every* message carrying an ``id`` into the response map:
 
     ```python
@@ -1839,7 +1837,7 @@ def _initialize_rpc(*, elicitation: bool = False) -> dict[str, Any]:
 
 
 def negotiated_protocol_version(init_result: dict[str, Any]) -> str:
-    """The revision the server answered with (BUG-234).
+    """The revision the server answered with.
 
     A server that omits the field is answering the revision we offered — that is
     what the handshake means — so an absent value reads as the offered one rather
@@ -1898,7 +1896,7 @@ def _extract_call(responses: dict[Any, dict[str, Any]]) -> tuple[str | None, int
     (error_reason_or_None, content_block_count, content_length). The tool's raw
     content never leaves this function — only its size.
 
-    BUG-234 — the count and the length are taken from the same rendering the
+    The count and the length are taken from the same rendering the
     calling model reads (`render_call_result`), not from a second reading of the
     payload. They previously summed the `text` field of every block, which meant
     an artifact could record ``3 blocks, 0 chars`` for a result the model was
@@ -1940,10 +1938,10 @@ def _call_result_text(responses: dict[Any, dict[str, Any]]) -> str:
 
     Used for transient shape classification, and — when the caller supplied a
     ``content_sink`` — handed to that caller so a model can read what the tool
-    it called returned (BUG-12). It is never stored: artifacts, the audit event,
+    it called returned. It is never stored: artifacts, the audit event,
     and the session log keep carrying counts and labels only.
 
-    BUG-234 — ``text`` is one of the five content shapes the current revision
+    ``text`` is one of the five content shapes the current revision
     defines; reading only it turns a result of `resource_link`s, an embedded
     resource, an image or ``structuredContent`` into a silent empty string.
     `render_call_result` handles every shape and names the ones that are
@@ -1961,7 +1959,7 @@ def _call_result_text(responses: dict[Any, dict[str, Any]]) -> str:
 def _parse_sse(body: str) -> tuple[list[dict[str, Any]], str | None]:
     """Parse a `text/event-stream` body into its messages and its last event id.
 
-    BUG-234. Raiker treated every `data:` line as a complete JSON message and
+    Raiker treated every `data:` line as a complete JSON message and
     ignored every other field, which is wrong in two ways a conformant server
     will exercise:
 
@@ -1976,7 +1974,7 @@ def _parse_sse(body: str) -> tuple[list[dict[str, Any]], str | None]:
     * **`id:` is the resumption point.** The stream carries an id per event so a
       client that loses the connection can say where it got to. Raiker dropped
       it, so the one re-handshake it performs after a dropped session
-      (FIXED-378) restarted from nothing and asked the server to do the work
+      restarted from nothing and asked the server to do the work
       again.
 
     Returns the parsed JSON messages in stream order and the last event id seen,

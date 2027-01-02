@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The agent's plan for this conversation, as a live checklist (B6).
+   * The agent's plan for this conversation, as a live checklist.
    *
    * Build ran a real agentic loop with nothing showing what it intended to do
    * next, so a long change looked identical whether it was on step two or step

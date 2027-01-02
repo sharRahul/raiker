@@ -364,6 +364,9 @@ acceptance criteria, and references.
   verifies them the way the product will, and creates a draft release. Without
   platform certificates (the default since 2026-12-30) it creates the draft from
   the installers alone, with no update channel.
+- **Replaced 2026-12-31.** `release.yml` no longer signs, takes a channel or
+  builds an update index. It numbers the release itself and drafts the five
+  installers ([Releasing](../guide/releasing.md)).
 - **Security.** Actions pinned by commit; identities only from secrets; a
   required identity that is absent fails the target.
 - **Tests.** `tests/test_release_workflow.py`.

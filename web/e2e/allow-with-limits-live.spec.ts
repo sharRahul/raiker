@@ -1,5 +1,5 @@
 /**
- * Quiet UI 02 — Allow with limits, the Within limits profile, rule suggestions,
+ * Allow with limits, the Within limits profile, rule suggestions,
  * connection presets and permissions shown everywhere without a reload,
  * against a running host.
  *
@@ -12,9 +12,7 @@
  *      Parking needs a model turn otherwise; every decision after it is made
  *      through the product's own controls.
  *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Allow with limits"):
- * RT-LIM-01 … RT-LIM-06.
- */
+ * */
 import { execFileSync } from "node:child_process";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -68,7 +66,13 @@ test("RT-LIM-01 — Allow for this task: the limits are required, and the rule i
   test.setTimeout(180_000);
   await start(page);
   const approvalId = park("write", "limit_task");
-  await open(page, `#/approvals?item=${approvalId}`);
+  await open(page, "#/home");
+  await page.reload(); // The fixture writes outside the running host, without a notification event.
+  await page.getByRole("button", { name: /Notifications .*1 waiting on you/ }).click();
+  await page.getByRole("link", { name: /1 decision waiting on you.*Open Approvals/ }).click();
+  await expect(page.getByRole("option", { name: /Write file/ })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("region", { name: "Selected item" }).getByRole("link", { name: "Open the conversation" }).first().click();
+
   await page.getByRole("button", { name: "Allow for this task…" }).click();
   const form = page.getByRole("form", { name: "Allow for this task" });
   await expect(form.getByRole("radio", { name: "This conversation" })).toBeChecked({ timeout: 30_000 });
@@ -83,10 +87,16 @@ test("RT-LIM-01 — Allow for this task: the limits are required, and the rule i
   await form.getByLabel("At most").fill("3");
   await form.getByLabel("For").selectOption({ label: "1 hour" });
   await page.screenshot({ path: `${SHOTS}/01-allow-for-this-task-form.png` });
+  // Resuming the turn replaces the decision card. Verify the saved rule even
+  // when the confirmation has already left the screen.
+  const saved = page.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().endsWith(`/approvals/${approvalId}/limit-rule`));
   await form.getByRole("button", { name: "Allow and keep these limits" }).click();
-  await expect(page.getByText(/Rule kept: Only in the conversation it was allowed in · 3 of 3 uses left/)).toBeVisible({
-    timeout: 60_000,
-  });
+  const response = await saved;
+  expect(response.ok()).toBe(true);
+  expect((await response.json()).grant.limits_words.slice(0, 2)).toEqual([
+    "Only in the conversation it was allowed in", "3 of 3 uses left",
+  ]);
   await page.screenshot({ path: `${SHOTS}/02-rule-kept.png` });
 });
 
@@ -118,7 +128,11 @@ test("RT-LIM-03 — rules made with Allow with limits apply in every mode but As
 test("RT-LIM-04 — the same narrow action, allowed three times, is suggested and never made", async ({ page }) => {
   test.setTimeout(180_000);
   await start(page);
-  for (const key of ["send_a", "send_b", "send_c"]) park("send", key);
+  for (const key of ["send_a", "send_b"]) park("send", key);
+  const afterTwo = await page.request.get(`${BASE}/api/limit-rules/suggestions`);
+  expect(afterTwo.ok()).toBe(true);
+  expect((await afterTwo.json()).suggestions).toEqual([]);
+  park("send", "send_c");
   await open(page, "#/approvals");
   const suggestion = page.getByRole("region", { name: "Rules you could make" });
   await expect(suggestion.getByText(/to launch\s+3 times this week/)).toBeVisible({ timeout: 30_000 });
@@ -132,9 +146,9 @@ test("RT-LIM-04 — the same narrow action, allowed three times, is suggested an
 test("RT-LIM-05 — a new connection starts Read only; the owner chooses Ask first", async ({ page }) => {
   test.setTimeout(180_000);
   await start(page);
-  expect(await call(page, "POST", "/api/connector-store/github/install")).toBe(200);
+  expect(await call(page, "POST", "/api/connector-store/outlook/install")).toBe(200);
   await open(page, "#/connections?tab=services");
-  await page.getByRole("option", { name: /GitHub/ }).first().click();
+  await page.getByRole("option", { name: /Outlook/ }).first().click();
   await expect(page.getByRole("radio", { name: /Read only/ })).toBeChecked({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
   await expect(page.getByText("Nothing yet.")).toBeVisible({ timeout: 30_000 });
@@ -143,7 +157,7 @@ test("RT-LIM-05 — a new connection starts Read only; the owner chooses Ask fir
   await expect(page.getByRole("radio", { name: /Ask first/ })).toBeChecked();
   await page.reload();
   await settled(page);
-  await page.getByRole("option", { name: /GitHub/ }).first().click();
+  await page.getByRole("option", { name: /Outlook/ }).first().click();
   await expect(page.getByRole("radio", { name: /Ask first/ })).toBeChecked({ timeout: 30_000 });
   await expect(page.getByText("Nothing yet.")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Recent activity could not be read.")).toHaveCount(0);

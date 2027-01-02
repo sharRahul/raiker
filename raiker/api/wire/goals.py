@@ -1,4 +1,4 @@
-"""PA-D01 / PA-D02 — what the goal and execution-profile routes answer with."""
+"""What the goal and execution-profile routes answer with."""
 
 from __future__ import annotations
 
@@ -148,7 +148,7 @@ class GoalStopped(TypedDict):
 
 
 class GoalSuggestionView(TypedDict):
-    """QUI-F03 — an aim that came up in more than one conversation."""
+    """An aim that came up in more than one conversation."""
 
     aim_key: str
     keywords: list[str]

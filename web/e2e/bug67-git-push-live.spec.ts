@@ -1,8 +1,8 @@
 /**
- * BUG-67 and BUG-66 against a running `raiker-web` — the agent can publish what
+ * A live check against a running `raiker-web` — the agent can publish what
  * it committed, in the repository the owner picked.
  *
- * B11 stopped one step short of the motion every product this is measured
+ * An earlier fix stopped one step short of the motion every product this is measured
  * against performs in one go: make the change, commit it, open the PR. The
  * branch existed only on this machine, so `github_write` had no head to point
  * at. And every git tool ran against the workspace root, so a repository the
@@ -54,7 +54,7 @@ function remoteHead(): string {
 }
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -115,7 +115,7 @@ async function clearPendingApprovals() {
 async function newChat() {
   await page.goto(`${BASE}/#/new-chat`);
   const reset = page.getByRole("button", { name: "New chat", exact: true });
-  // QUI-Q05 — the control exists only once there is a conversation to leave.
+  // The control exists only once there is a conversation to leave.
   if ((await reset.isVisible()) && (await reset.isEnabled())) await reset.click();
   await expect(page.getByPlaceholder("What would you like Raiker to do?")).toBeVisible({ timeout: 30_000 });
 }
@@ -161,7 +161,7 @@ test("a provider key is added through the UI and a model selected", async () => 
 
 test("Git push is its own owner control, beside Git writes and not inside it", async () => {
   test.setTimeout(240_000);
-  // BUG-67's whole argument: an owner who lets the agent commit has not thereby
+  // The whole argument: an owner who lets the agent commit has not thereby
   // let it publish. Two switches, and the push one says what it additionally
   // needs before it can reach anything.
   await setCapability("Approval execution relay", "Turn on", "approvals should do what they say");
@@ -177,7 +177,7 @@ test("Git push is its own owner control, beside Git writes and not inside it", a
 
 test("the git tools read the repository connected as a sub-folder", async () => {
   test.setTimeout(300_000);
-  // BUG-66 — Build's connection surface promised the agent was working in the
+  // Build's connection surface promised the agent was working in the
   // repository the owner picked, and for every git tool it was not: they all ran
   // against the workspace root.
   await page.goto(`${BASE}/#/build`);
@@ -220,7 +220,7 @@ test("clearing the selection puts the tools back on the workspace repository", a
 
 test("a push approval names the remote, the branch and the commits it would send", async () => {
   test.setTimeout(420_000);
-  // Something to publish, committed through the governed path B11 shipped.
+  // Something to publish, committed through the governed path an earlier fix shipped.
   appendFileSync(join(WORKSPACE, "NOTICE"), "\nBUG-67 verification line.\n");
   await newChat();
   await ask(

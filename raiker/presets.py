@@ -1,4 +1,4 @@
-"""06 §5 — project agent presets: a named, versioned way to start a conversation.
+"""Project agent presets: a named, versioned way to start a conversation.
 
 A preset belongs to one project and names a persona (instructions, default
 model, tool ceiling) and/or a model. Each edit writes a new version; a

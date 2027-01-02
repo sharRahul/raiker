@@ -1,5 +1,5 @@
 /**
- * BUG-319 — the connection lifecycle both Models and first-run setup call.
+ * The connection lifecycle both Models and first-run setup call.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {

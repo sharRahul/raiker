@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-P05 — the approval card ("Raiker Safety"), where the conversation parked.
+   * The approval card ("Raiker Safety"), where the conversation parked.
    *
    * Drawn by the app from the approval record, never from a model's message,
    * and styled unlike any message: a model's text goes through the Markdown
@@ -15,12 +15,12 @@
    * Details. A critical action keeps its password-or-code ceremony, here in
    * the card.
    *
-   * QUI-P06 — an approval nobody answered within the owner's time limit is
+   * An approval nobody answered within the owner's time limit is
    * past deciding. The task did not proceed and does not proceed on its own;
    * the card says so and offers **Ask again**, which asks the same request
    * again as a new turn.
    *
-   * QUI-F19 — allowing a connector write does not send it at once: the
+   * Allowing a connector write does not send it at once: the
    * server holds it for ten seconds, and the card says *Sending in 10 s* with
    * **Undo** while it waits. Undo (or Stop on the conversation) takes it back
    * and nothing is sent.
@@ -43,7 +43,7 @@
   import Icon from "./Icon.svelte";
   import DiffView from "./DiffView.svelte";
   import DecisionChoices from "./DecisionChoices.svelte";
-  import { approvalAsk, type DecideOptions } from "../approvalDecision";
+  import { BACKGROUND_NOTE, approvalAsk, type DecideOptions } from "../approvalDecision";
   import { showToast } from "../toast.svelte";
 
   let {
@@ -76,7 +76,7 @@
   let timeLimit = $state<number | null>(null);
   let busy = $state(false);
   let failure = $state<string | null>(null);
-  // QUI-F19 — seconds left in a held send's undo window, while it is held.
+  // Seconds left in a held send's undo window, while it is held.
   let holdLeft = $state<number | null>(null);
   let undoing = $state(false);
   let undone = $state(false);
@@ -123,6 +123,7 @@
   const why = $derived(rows.find((row) => row.key === "why"));
   const undo = $derived(rows.find((row) => row.key === "undo"));
   const folder = $derived(rows.find((row) => row.key === "folder"));
+  const background = $derived((detail?.arguments ?? approval.arguments)?.background === true);
   const folded = $derived(rows.filter((row) => !["why", "undo", "folder"].includes(row.key)));
   /**
    * A file change can be edited here before it is applied. The owner's version
@@ -340,6 +341,7 @@
   class="safety-card"
   class:expired
   data-raiker-safety="approval"
+  data-decision-waiting
   aria-label="Raiker Safety"
   use:shownInline={approval.approval_id}
 >
@@ -366,12 +368,15 @@
   {#if ask.subject !== null && !(detail?.diff && !expired && ask.subject === detail.diff_path)}
     <pre class="subject" class:prose={ask.prose} data-testid="safety-subject">{ask.subject}</pre>
   {/if}
+  {#if background}
+    <p class="note" data-testid="safety-background">{BACKGROUND_NOTE}</p>
+  {/if}
   {#if folder}
     <p class="mismatch" data-testid="safety-folder"><strong>{folder.label}.</strong> {folder.value}</p>
   {/if}
 
   {#if detail?.diff && (detail.preview_kind === "file_diff" || detail.preview_kind === "patch") && !expired}
-    <!-- FIXED-1430 — RT-TOOL-04: the card said it writes "this exact change"
+    <!-- The card said it writes "this exact change"
          while the change itself was a page away. It is shown here, collapsed
          and read-only; narrowing hunks still happens in Approvals. -->
     <div class="inline-diff" data-testid="safety-diff">

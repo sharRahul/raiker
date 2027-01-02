@@ -2,7 +2,7 @@
   import { menuKeys } from "../menuKeys";
   import { popoverFit } from "../popoverFit";
   /**
-   * Per-message actions on the owner's own prompt (C14 / B19).
+   * Per-message actions on the owner's own prompt.
    *
    * Editing a prompt and re-running it is the most-used control in an assistant
    * of this kind, and neither composer had it: correcting a typo meant retyping
@@ -27,7 +27,7 @@
    *   every turn stays on screen, stays exportable, and stays what a branch is
    *   taken from. Absent, rather than disabled, where the surface cannot
    *   compact.
-   * * **Rewind** (B18) — the one action here that can change a file, and the
+   * * **Rewind** — the one action here that can change a file, and the
    *   reason it is the last item rather than a fourth button: it opens the
    *   governed preflight for the checkpoint this turn wrote. Nothing is
    *   restored by opening it, and nothing is restored without an approval.
@@ -73,11 +73,11 @@
     /** Omitted where there is no checkpoint to rewind to. */
     onrewind?: () => void;
     rewinding?: boolean;
-    /** Review 07 §2 — omitted where nothing durable may be kept (Incognito). */
+    /** Omitted where nothing durable may be kept (Incognito). */
     onremember?: () => void;
-    /** 06 §1 — omitted where nothing durable may be kept (Incognito). */
+    /** Omitted where nothing durable may be kept (Incognito). */
     onroutine?: () => void;
-    /** 06 §2 — omitted for Incognito and for a turn still running. */
+    /** Omitted for Incognito and for a turn still running. */
     onskill?: () => void;
   } = $props();
 
@@ -151,7 +151,7 @@
         <Icon name="more" size="sm" />
       </button>
       {#if moreOpen}
-        <!-- UX-CHAT-05 — these three are Continuity: where the conversation
+        <!-- These three are Continuity: where the conversation
              goes from this point. Named the same here and in the header menu,
              so a group means one thing wherever it is met. -->
         <div class="more-menu" role="menu" use:popoverFit={{ within: ".thread" }} use:menuKeys aria-label="Continuity">

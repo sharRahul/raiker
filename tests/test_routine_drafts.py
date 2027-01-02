@@ -1,4 +1,4 @@
-"""06 §1 — Make this a routine: a switched-off draft, edited, then activated after checks."""
+"""Make this a routine: a switched-off draft, edited, then activated after checks."""
 
 from __future__ import annotations
 

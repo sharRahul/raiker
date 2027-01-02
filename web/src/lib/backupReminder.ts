@@ -1,5 +1,5 @@
 /**
- * QUI-H05 — Home recommends a backup only when there is none, or the newest
+ * Home recommends a backup only when there is none, or the newest
  * one is stale.
  *
  * A healthy backup says nothing on Home: it is visible in Settings › Account

@@ -1,4 +1,4 @@
-"""RU-21 — a project made for Build is its own folder, never Raiker's data folder."""
+"""A project made for Build is its own folder, never Raiker's data folder."""
 
 from __future__ import annotations
 

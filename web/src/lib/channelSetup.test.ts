@@ -1,4 +1,4 @@
-// UX-MSG-03, -05 and -06 — the setup order, the route stated as what the
+// The setup order, the route stated as what the
 // receiver does, and a message's stages as separate facts.
 import { describe, expect, it } from "vitest";
 import type { ChannelProfile } from "./apiTypes";
@@ -116,7 +116,7 @@ describe("routeScopeFacts", () => {
 });
 
 describe("sender names", () => {
-  // DEC-14 step 3 — the owner sees who an id is, as their own messages name them.
+  // The owner sees who an id is, as their own messages name them.
   it("names the owner by what they go by, with the id that is allowed", () => {
     const owner = channelSteps(
       profile({ owner_sender_id: "4242", senders: ["4242"], sender_labels: { "4242": "@alex" } }),
@@ -185,7 +185,7 @@ describe("receipts", () => {
   it("words the codes a test comes back with", () => {
     expect(testReason("disabled_by_capability_gate")).toMatch(/Permissions/);
     expect(testReason("http_error:502")).toBe("the destination answered 502");
-    // DEC-14 step 8 — the budgets behind the sender's own.
+    // The budgets behind the sender's own.
     expect(testReason("channel_rate_limited")).toMatch(/channel went over its rate limit/);
     expect(testReason("inbound_rate_limited")).toMatch(/every channel/);
     // Signal — the failures signal-cli reports inside an HTTP 200.
@@ -195,7 +195,7 @@ describe("receipts", () => {
     expect(testReason("signal_recipient_failed")).toMatch(/could not deliver/);
   });
 
-  // DEC-14 step 7 — what Raiker sent is recorded as well as what it received.
+  // What Raiker sent is recorded as well as what it received.
   it("names an outbound delivery as Raiker's, queued until it settles", () => {
     const outbound = {
       ...base,
@@ -215,7 +215,7 @@ describe("receipts", () => {
     );
   });
 
-  // DEC-14 step 7 — the platform's id, the unknown outcome and the review advice.
+  // The platform's id, the unknown outcome and the review advice.
   it("names the platform's id, an unknown outcome and what to do about each", async () => {
     const { reviewAdvice } = await import("./channelSetup");
     const outbound = {

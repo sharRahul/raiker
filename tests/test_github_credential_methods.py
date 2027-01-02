@@ -1,4 +1,4 @@
-"""ADD-27 GH-18, GH-20, GH-21, GH-22 — credentials by method, each used only when selected.
+"""Credentials by method, each used only when selected.
 
 Fakes stand in for GitHub's ``/user`` endpoint and for the ``gh``, ``git`` and
 ``ssh`` programs; nothing here reaches the network or the host's own keychain.
@@ -251,7 +251,7 @@ def test_a_grant_made_for_one_credential_does_not_lend_another(
 def test_switching_to_another_account_withdraws_every_grant(
     tmp_path: Path, github: FakeGitHub, programs: FakePrograms
 ) -> None:
-    """§6.4 — nothing lent for one account may run as another, even unasked."""
+    """Nothing lent for one account may run as another, even unasked."""
     broker = _broker(tmp_path, github, programs)
     broker.store_token("ghp_patToken000000000000000000000000000")  # never checked: no account yet
     broker.grant("once")

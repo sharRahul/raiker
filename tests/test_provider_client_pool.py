@@ -1,6 +1,6 @@
 """Provider connections outlive one call.
 
-GCR-14. ``ModelRouter`` builds a provider for each chat, stream, embed, health
+``ModelRouter`` builds a provider for each chat, stream, embed, health
 and model-list call and closes it in a ``finally``. Without an injected client
 each provider built its own, so closing it threw away the TCP connection and the
 TLS session with it: a turn, the readiness probe behind it and the catalogue

@@ -83,12 +83,12 @@ describe("supported-preferences settings", () => {
 
   it.each([
     ["general", "General"], ["notification", "Notifications"],
-    // REM-SET-SECURITY — the rail still says "Security & sign-in", and the page
+    // The rail still says "Security & sign-in", and the page
     // behind it is four sections rather than one card of eight fields. The
     // first of them is what a deep link lands on.
     ["personalisation", "Personalisation"], ["security", "Signing in and devices"],
     ["privacy", "Privacy"], ["web-access", "Web access"],
-    // QUI-L09 — Account is part of General; Runtime configuration is the first
+    // Account is part of General; Runtime configuration is the first
     // segment of Advanced, and its old address still opens it.
     ["account", "Account"], ["advanced", "Runtime configuration"], ["runtime", "Runtime configuration"],
     ["updates", "Updates"],
@@ -98,7 +98,7 @@ describe("supported-preferences settings", () => {
     expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
   });
 
-  // REM-SET-SECURITY — four lifecycles, four sections. Encryption, sign-in,
+  // Four lifecycles, four sections. Encryption, sign-in,
   // scanning and standing grants do not change together and are not read
   // together; they had one heading, one weight and one neighbour list.
   it("splits Security & sign-in into its four lifecycles", async () => {
@@ -114,7 +114,7 @@ describe("supported-preferences settings", () => {
       expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
     }
     // Nothing was removed on the way out of the single stack: each is a row
-    // whose form opens in a dialog (QUI-L09).
+    // whose form opens in a dialog.
     for (const control of [
       "Password",
       "Two-step sign-in",
@@ -187,7 +187,7 @@ describe("supported-preferences settings", () => {
       "Advanced",
       "About & updates",
       // Voice spec V1 — Voice now carries real decisions (profile, engines,
-      // conversation), backed by /api/voice; BUG-256 kept it out until it did.
+      // conversation), backed by /api/voice; an earlier change kept it out until it did.
       "Voice",
     ]) {
       expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
@@ -267,7 +267,7 @@ describe("supported-preferences settings", () => {
     expect(await screen.findByLabelText("Font")).toHaveClass("settings-select");
   });
 
-  // BUG-37 — density is a mode with a stated consequence and a preview of the
+  // Density is a mode with a stated consequence and a preview of the
   // row height it produces, not a "Layout spacing" dropdown whose effect an
   // owner had to discover by choosing it and looking around.
   it("offers density as three named modes, each saying what it does", async () => {
@@ -311,7 +311,7 @@ describe("supported-preferences settings", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Unsaved settings changes" })).toBeNull());
   });
 
-  // FIXED-85 — found while verifying BUG-37 live. The controls render before the
+  // Found live. The controls render before the
   // settings read resolves, so a choice made in that window was overwritten by
   // the arriving snapshot: the control showed the new value, the page stayed
   // dirty, and Save wrote the old one back.
@@ -370,7 +370,7 @@ describe("supported-preferences settings", () => {
 });
 
 /*
- * NEW-SET-01 — a save acknowledges the revision it submitted.
+ * A save acknowledges the revision it submitted.
  *
  * The load-time protection above is real and is unchanged. What it does not
  * cover is the *save*: `push` snapshotted the settings, awaited the request and
@@ -513,10 +513,10 @@ describe("saving while the owner is still editing", () => {
   });
 });
 
-// DEC-09 step 5 — leaving Settings with an edit that was never saved asks
+// Leaving Settings with an edit that was never saved asks
 // first; moving between its own sections does not, and nothing asks once the
 // edit is saved or discarded.
-// DEC-21 Personalisation — a choice previews before it is kept, and Discard or
+// A choice previews before it is kept, and Discard or
 // leaving puts back what the account actually holds.
 describe("appearance is a reversible preview", () => {
   afterEach(() => {

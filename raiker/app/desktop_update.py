@@ -1,4 +1,4 @@
-"""Updating an installed desktop package from the signed channel (DIST-10).
+"""Updating an installed desktop package from the signed channel.
 
 A payload installation is a directory the updater swaps by rename
 (:func:`raiker.app.update.apply_signed_update`). A desktop installation is not:

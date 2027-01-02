@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Every place Raiker starts a process is reviewed (beta plan SB-4).
+"""Every place Raiker starts a process is reviewed.
 
 The beta rule is that agent commands, plugins, hooks and local MCP servers run
 in the native sandbox or not at all. The way to keep that rule from eroding is
@@ -59,6 +59,7 @@ REVIEWED: dict[str, tuple[str, str]] = {
     "raiker/models/llama_cpp/process.py": (OWNED, "The digest-verified llama.cpp server, in a Windows job object"),
     "raiker/models/llama_cpp/installer.py": (OWNED, "Self-check of the digest-verified llama.cpp build (--version, --list-devices)"),
     "raiker/models/llama_cpp/hardware.py": (FACTS, "nvidia-smi and sysctl for GPU memory and CUDA version"),
+    "raiker/models/providers/stable_diffusion_cpp.py": (OWNER, "Owner-installed image engine with fixed argv, no shell or network, and a bounded run time"),
     "raiker/models/conversion.py": (SANDBOX, "Model conversion through the native runner, never on the host"),
     "raiker/models/codex_app_server.py": (OWNER, "The owner's Codex app server for ChatGPT sign-in, over stdio"),
     "raiker/storage/sqlcipher_probe.py": (OWNED, "Raiker's own SQLCipher capability probe, in a child interpreter"),

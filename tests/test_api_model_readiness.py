@@ -81,7 +81,7 @@ def test_undetected_native_default_is_not_configured_and_not_selected(
     owner_token: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """BUG-270 — nothing on this host serves an Ollama model, so nothing says so.
+    """Nothing on this host serves an Ollama model, so nothing says so.
 
     The "nothing on this host" is stated rather than assumed. It used to depend
     on the machine running the suite genuinely not having Ollama installed, so

@@ -46,7 +46,7 @@
   let buildOpen = $state(false);
 
   /**
-   * REM-SKILL-01 — where a skill comes from, chosen before a form appears.
+   * Where a skill comes from, chosen before a form appears.
    *
    * `null` is "the add entry is closed"; `"choose"` is "open, and the mode is
    * not decided yet". Keeping those distinct is the point of the row: showing
@@ -139,7 +139,7 @@
         return "Imported from a link";
       case "built":
         return "Built here";
-      // BUG-221 — a contributed skill has to be readable as a plugin's, not as
+      // A contributed skill has to be readable as a plugin's, not as
       // something the owner installed and forgot. The plugin id is the answer to
       // "who put this here", so it is on the row rather than only in Details.
       case "plugin":
@@ -337,23 +337,18 @@
 </script>
 
 <section aria-labelledby="skills-h">
-  <div class="header">
-    <div>
-      <!-- Named for the panel's `aria-labelledby`, and not repeated on screen:
-           the tab strip above already says "Skills". What a skill *is* moved to
-           the guide; what it grants stays here, because a reader who mistakes
-           this tab for a permission surface has to be corrected on the page
-           rather than in a document they may never open. -->
-      <h2 id="skills-h" class="sr-only">Skills</h2>
-    </div>
-    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button>
-  </div>
+  <!-- Named for the panel's `aria-labelledby`, and not repeated on screen:
+       the tab strip above already says "Skills". What a skill *is* moved to
+       the guide; what it grants stays here, because a reader who mistakes
+       this tab for a permission surface has to be corrected on the page
+       rather than in a document they may never open. -->
+  <h2 id="skills-h" class="sr-only">Skills</h2>
 
   {#if error}<div class="notice notice-danger" role="alert">{error}</div>{/if}
   {#if notice}<div class="notice notice-ok" role="status"><Icon name="check" size="sm" /> {notice}</div>{/if}
 
   <!--
-    REM-SKILL-01 — one way in, and the acquisition mode chosen before a form.
+    One way in, and the acquisition mode chosen before a form.
 
     Three full add forms sat side by side above the installed list: a file
     picker, a URL field with its own submit, and a builder toggle. All three
@@ -503,18 +498,27 @@
   {/if}
   </ComputerSetup>
 
+  {#snippet refresh()}
+    <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} aria-label="Refresh" title="Refresh"><Icon name="refresh" size="sm" /></button>
+  {/snippet}
+  {#if skills === null && error !== null}
+    {@render refresh()}
+  {/if}
   {#if skills === null && error === null}
     <PageState state="loading" title="Reading installed skills…" />
   {:else if skills !== null}
-    <div class="chip-row filters" role="group" aria-label="Filter skills">
-      {#each [["all", `All (${skills.length})`], ["active", `Active (${activeCount})`], ["inactive", `Inactive (${skills.length - activeCount})`]] as [id, label] (id)}
-        <button
-          type="button"
-          class="chip"
-          onclick={() => (filter = id as typeof filter)}
-          aria-pressed={filter === id}
-        >{label}</button>
-      {/each}
+    <div class="list-head">
+      <div class="chip-row filters" role="group" aria-label="Filter skills">
+        {#each [["all", `All (${skills.length})`], ["active", `Active (${activeCount})`], ["inactive", `Inactive (${skills.length - activeCount})`]] as [id, label] (id)}
+          <button
+            type="button"
+            class="chip"
+            onclick={() => (filter = id as typeof filter)}
+            aria-pressed={filter === id}
+          >{label}</button>
+        {/each}
+      </div>
+      {@render refresh()}
     </div>
 
     <ul class="list">
@@ -618,7 +622,7 @@
 
           {#if expanded === skill.skill_id}
             {#if skill.conformance}
-              <!-- ADD-21 — measured against the Agent Skills standard and
+              <!-- Measured against the Agent Skills standard and
                    reported, never enforced: a skill that installs today keeps
                    installing. The one field Raiker reads and refuses is
                    `allowed-tools`, and saying so is stronger than ignoring a
@@ -686,7 +690,7 @@
 </section>
 
 <style>
-  /* ADD-21 — the standard-conformance block. Severity is carried by a text
+  /* The standard-conformance block. Severity is carried by a text
      label as well as by colour, so the row reads the same to a screen reader
      and in a high-contrast theme. */
   .conformance {
@@ -744,15 +748,8 @@
     color: var(--text-3);
   }
 
-  .header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-  .header h2 { margin: 0 0 0.2rem; }
   .notice { margin-bottom: var(--space-3); }
-  /* REM-SKILL-01 — one column, because there is one entry now. It was a
+  /* One column, because there is one entry now. It was a
      three-column grid when three forms competed for it. */
   .add {
     display: grid;
@@ -763,7 +760,7 @@
   .add .modes,
   .add .add-block,
   .add .add-head { justify-self: stretch; }
-  /* REM-SKILL-01 — the mode chooser: three choices at one weight, each with
+  /* The mode chooser: three choices at one weight, each with
      the one line that decides between them. */
   .add-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .add-head h3 { margin: 0; font-size: var(--text-base); }
@@ -802,7 +799,7 @@
   }
   .builder .body { font-family: var(--font-mono, monospace); }
   .field { display: grid; gap: 0.25rem; }
-  .filters { margin-bottom: var(--space-3); }
+  .list-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
   .card {
     border: 1px solid var(--border);
@@ -855,6 +852,7 @@
   }
   .facts {
     display: flex;
+    margin-top: var(--space-1);
     gap: 0.75rem;
     flex-wrap: wrap;
     color: var(--text-3);
@@ -870,6 +868,8 @@
     padding: 0;
     text-decoration: underline;
   }
+  /* The buttons have wrapped under the name: keep them off the facts line. */
+  @media (max-width: 40rem) { .facts { margin-top: var(--space-3); row-gap: var(--space-2); } }
   .files { list-style: none; margin: 0; padding: 0; }
   .break { word-break: break-all; }
   .empty { color: var(--text-3); padding: var(--space-4); }

@@ -1,4 +1,4 @@
-"""BUG-194 — background execution, observation, and a terminal a run can be typed into.
+"""Background execution, observation, and a terminal a run can be typed into.
 
 The entry said each of these is a *component*, not a flag, and that shipping the
 flag alone would be worse than refusing: an orphan process holding a sandbox
@@ -339,3 +339,28 @@ def test_stopping_while_a_command_is_still_starting_leaves_nothing_running(tmp_p
     process.terminate_tree()
     assert list(events) == []  # ends only when no process holds the output
     assert time.monotonic() - began < 15
+
+
+def test_listing_with_nothing_running_says_which_tool_starts_a_command(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    from raiker.tools.broker import ToolBroker
+
+    service = _service(tmp_path)
+    context = SimpleNamespace(owner_principal_id=OWNER, session_id="sess_background")
+
+    def listed() -> dict[str, object]:
+        broker = SimpleNamespace(command_service=service)
+        return ToolBroker._background_run(broker, {"action": "list"}, context)  # type: ignore[arg-type]
+
+    assert "call shell" in str(listed()["next"])
+    foreground = _start(service, ["echo", "hi"], background=False)
+    context.session_id = foreground.session_id
+    assert listed()["runs"] == []
+    run = _start(service, _BLOCKS_ON_STDIN, background=True)
+    context.session_id = run.session_id
+    try:
+        assert "next" not in listed()
+    finally:
+        service.stop(OWNER, run.run_id)
+        service.shutdown()

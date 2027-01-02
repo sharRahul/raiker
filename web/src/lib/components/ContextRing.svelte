@@ -54,7 +54,7 @@
     <!-- Nothing is known about this model's capacity, so the ring has no arc to
          draw. Without this it renders as a bare grey circle beside Send: a
          control with no content and no explanation, which is what a fresh
-         install now sees every time (FIXED-365 stopped it selecting a model it
+         install now sees every time (Raiker no longer starts by selecting a model it
          cannot serve). The dash says "no measurement", which is true, and is
          what the popover behind it goes on to explain. -->
     <line

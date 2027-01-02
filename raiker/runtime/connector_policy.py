@@ -1,4 +1,4 @@
-"""QUI-P04 — what Raiker may do with one connection: three presets.
+"""What Raiker may do with one connection: three presets.
 
 The plan's connection detail offers, per service:
 

@@ -1,5 +1,5 @@
 /*
- * NEW-ACCOUNT-01 — the one moment in Raiker where a wrong impression cannot be
+ * The one moment in Raiker where a wrong impression cannot be
  * undone.
  *
  * Deleting an account elevates, then deletes. Both are requests, so there is a
@@ -142,7 +142,7 @@ describe("deleting an account", () => {
   });
 
   /*
-   * REM-SET-ACCOUNT — a lost response is not a failure.
+   * A lost response is not a failure.
    *
    * The delete had one error path for "the server said no" and "the server
    * never answered". An owner whose connection dropped after the account had
@@ -208,7 +208,7 @@ describe("deleting an account", () => {
   });
 });
 
-// DEC-10 step 8 — the server's own count of what goes, what stays, and the name typed out.
+// The server's own count of what goes, what stays, and the name typed out.
 describe("the deletion confirmation", () => {
   it("shows what the delete removes and keeps, and needs the username typed", async () => {
     const server = stubHeldDelete();
@@ -232,7 +232,7 @@ describe("the deletion confirmation", () => {
   });
 });
 
-// DEC-01 step 5 — the internal account ID, folded away and explained.
+// The internal account ID, folded away and explained.
 describe("support details", () => {
   it("shows the internal account ID with what it is and a copy action", async () => {
     stubHeldDelete();

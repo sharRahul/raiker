@@ -1,6 +1,6 @@
 """Read-only shell commands run without asking; everything else still asks.
 
-Claude Code runs `ls`, `cat`, `git status`, `git diff` and `grep` without a
+`ls`, `cat`, `git status`, `git diff` and `grep` need no
 prompt in its default mode. Raiker does the same for every part of a command,
 while a Deny on shell execution still refuses them outright.
 """

@@ -7,7 +7,7 @@ import { OWNER_CREDENTIALS, hostedProviderCard, keepModelAvailable } from "./hos
 import { roundName } from "./naming";
 import { LIVE_BASE as BASE, ANTHROPIC_KEY, openAttachPanel } from "./live";
 
-// BUG-250 — named per run, so a round that has already worked in this
+// Named per run, so a round that has already worked in this
 // workspace cannot find its own leftovers and assert on them. The suite shares
 // one workspace by design; this is what keeps a shared workspace honest.
 const TASK = roundName("Review attached passage");

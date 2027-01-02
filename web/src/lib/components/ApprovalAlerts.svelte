@@ -9,7 +9,7 @@
    * (owner's decision 2026-12-20). Decisions live where they arose: the
    * card in the conversation, the bell, and Approvals.
    *
-   * What it keeps is the one thing none of those can do (BUG-255): reach a
+   * What it keeps is the one thing none of those can do: reach a
    * window that is hidden. Each approval is announced once; quiet hours hold
    * them, and a visible window announces nothing.
    */
@@ -24,7 +24,7 @@
 
   /** How often pending approvals are re-read while the tab is visible. */
   const POLL_MS = 5000;
-  /** And while it is not: slower rather than off (BUG-255). */
+  /** And while it is not: slower rather than off. */
   const HIDDEN_POLL_MS = 30000;
 
   $effect(() => watchDelivery());

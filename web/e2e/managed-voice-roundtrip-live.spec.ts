@@ -1,4 +1,4 @@
-﻿/** VD-1: real managed engines through the product UI on a disposable packaged host. */
+﻿/** Real managed engines through the product UI on a disposable packaged host. */
 import { expect, test } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";

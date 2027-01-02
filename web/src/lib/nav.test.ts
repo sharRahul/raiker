@@ -39,7 +39,7 @@ describe("nav model", () => {
     // Chats, Tasks and Projects are tabs of Work; the Knowledge Map is a tab
     // of Memory; Messaging is a tab of Extensions. Every old address still
     // opens the matching tab.
-    // PA-D06 — Goals joined them: a goal's steps are tasks.
+    // Goals joined them: a goal's steps are tasks.
     expect(HUB_TABS.work).toEqual(["threads", "goals", "tasks", "projects", "library"]);
     for (const [hash, route, tab] of [
       ["#/search-chat", "work", "threads"],
@@ -150,8 +150,8 @@ describe("nav model", () => {
     // must keep working — a stale hash opens the right panel, never the
     // Workbench fallback.
     expect(routeFromHash("#/activity")).toBe("observe");
-    // ADD-27 — the old Git credential section opens Settings → GitHub.
-    // QUI-L09 — Account folded into General; Runtime into Advanced.
+    // The old Git credential section opens Settings → GitHub.
+    // Account folded into General; Runtime into Advanced.
     expect(tabFromHash("#/settings?tab=account")).toBe("account");
     expect(tabFromHash("#/settings?tab=backups")).toBe("backups");
     expect(tabFromHash("#/settings?tab=runtime")).toBe("advanced");
@@ -163,7 +163,7 @@ describe("nav model", () => {
     // The route still resolves rather than falling through to the Workbench.
     expect(routeFromHash("#/diagnostics?session=sess_1")).toBe("observe");
     expect(tabFromHash("#/diagnostics?session=sess_1")).toBe("overview");
-    // QUI-L11 — a conversation's record lives in Work › Chats now.
+    // A conversation's record lives in Work › Chats now.
     expect(routeFromHash("#/sessions?session=sess_1")).toBe("work");
     expect(tabFromHash("#/sessions?session=sess_1")).toBe("threads");
     expect(routeFromHash("#/observe?tab=sessions&session=sess_1")).toBe("work");
@@ -176,7 +176,7 @@ describe("nav model", () => {
     expect(tabFromHash("#/checkpoints")).toBe("checkpoints");
   });
 
-  // QUI-L08 — Models is one page with no tabs; the page itself reads an old
+  // Models is one page with no tabs; the page itself reads an old
   // `?tab=` (Add model opens, serving and usage forward to Settings).
   it("gives Models no tabs", () => {
     expect(HUB_TABS.models).toBeUndefined();
@@ -209,7 +209,7 @@ describe("nav model", () => {
   });
 });
 
-// BUG-215 shipped a Privacy section and found the same defect this file already
+// An earlier change shipped a Privacy section and found the same defect this file already
 // guards for Models: the settings rail renders sections `HUB_TABS.settings` does
 // not list, so `#/settings?tab=web-access` silently opened General. A deep link
 // that lands on the wrong page looks exactly like one that works.
@@ -307,7 +307,7 @@ describe("a settings section addressed the other way", () => {
   });
 });
 
-// ── UX-BUILD-05 ──────────────────────────────────────────────────────────────
+// ── Links to a project ──────────────────────────────────────────────────────────────
 
 describe("projectFromHash", () => {
   it("reads the project a deep link names", () => {
@@ -350,7 +350,7 @@ describe("hard-coded destinations", () => {
       for (const match of text.matchAll(/["'`]#\/([a-z][a-z-]*)/g)) {
         const route = match[1];
         if (route === DEFAULT_ROUTE) continue;
-        // QUI-L10 — a guide address opens the help panel, not a page.
+        // A guide address opens the help panel, not a page.
         if (route === "guide") continue;
         if (routeFromHash(`#/${route}`) === "not-found") unknown.push(`${file}: #/${route}`);
       }

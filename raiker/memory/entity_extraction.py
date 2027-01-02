@@ -35,7 +35,7 @@ class ExtractionSummary:
     proposed: int = 0
     skipped: int = 0
     already_present: int = 0
-    #: §13.2 item 4 — passages the owner had forgotten, not proposed again.
+    #: Passages the owner had forgotten, not proposed again.
     suppressed: int = 0
 
 
@@ -137,10 +137,19 @@ _REQUEST_START = re.compile(
     r"who|when|where|why|how)\b",
     re.I,
 )
+#: Verbs that are also nouns ("Test runner is pytest"), so they read as an
+#: instruction only with something to act on after them.
+_INSTRUCTION_START = re.compile(
+    r"^(?:please\s+)?(?:then\s+|now\s+|first\s+)?(?:read|fix|add|change|update|remove|delete|create|run|"
+    r"test|review|check|open|move|rename|refactor|implement|edit|replace|debug|draft|draw|design|"
+    r"summari[sz]e|translate|look|use|save)\s+(?:the|a|an|this|that|these|those|my|our|its?|all|any|"
+    r"every|each|at|for|into)\b",
+    re.I,
+)
 
 
 #: "Remember that …", "Please note: …", "From now on, …": the owner asking for a
-#: memory in so many words. Claude saves these at once; so does Raiker.
+#: memory in so many words. Raiker saves these at once.
 _EXPLICIT_REMEMBER = re.compile(
     r"^\s*(?:(?:also|and|please|ok|okay)[,\s]+)*(?:(?:remember|note|keep\s+in\s+mind|don'?t\s+forget|never\s+forget)"
     r"(?:\s+(?:that|this))?|from\s+now\s+on|going\s+forward)\s*[:,\-]?\s*(?P<fact>.+)$",
@@ -185,7 +194,11 @@ def reads_as_request(text: str) -> bool:
     if "?" in text:
         return True
     sentences = [_clean(item) for item in re.findall(r"[^.!?\n]+", text)]
-    return any(_REQUEST_START.match(sentence) for sentence in sentences if sentence)
+    return any(
+        _REQUEST_START.match(sentence) or _INSTRUCTION_START.match(sentence)
+        for sentence in sentences
+        if sentence
+    )
 
 
 def propose_memory_relationships(
@@ -255,7 +268,7 @@ def propose_completed_turn_memories(
         ):
             skipped += 1
             continue
-        # §13.2 item 4 — a passage the owner forgot is not proposed again
+        # A passage the owner forgot is not proposed again
         # because the same words came up in a later turn.
         if store.memory_text_forgotten(text, owner_principal_id=owner_principal_id):
             suppressed += 1

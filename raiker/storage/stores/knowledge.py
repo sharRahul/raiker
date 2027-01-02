@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Knowledge Map sources and folder grants, and the managed files and text chunks
-indexed from them (GCR-11).
+indexed from them.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another

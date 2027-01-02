@@ -1,4 +1,4 @@
-"""BUG-71 — durable memory has to be reachable from Chat and Build.
+"""Durable memory has to be reachable from Chat and Build.
 
 Permissions listed **Memory store** with all four decision modes and the
 description "Persist durable memories through the governed broker." The broker
@@ -271,7 +271,7 @@ class TestGovernedMemoryStatus:
         store = SQLiteStore(workspace)
         self._set(store, _WRITE_CAP, state="enabled_runtime", mode="ask")
         status = governed_memory_status([], store=store)
-        # This is the exact combination BUG-71 was reported against: the owner
+        # This is the exact combination that failed: the owner
         # turned the capability on and the agent still said "read_only".
         assert status["durable_writes_enabled"] is True
         assert status["mode"] == "governed_write_review"
@@ -339,7 +339,7 @@ class TestApprovedWriteReallyHappens:
             arguments={"text": "The owner prefers metric units.", "scope": "global"},
             risk_level="high",
         )
-        # CR-01 — a registry executor runs only under the authority's dispatch.
+        # A registry executor runs only under the authority's dispatch.
         with routed_dispatch(_WRITE_CAP, action.action_id):
             result = executor.execute(
                 action,

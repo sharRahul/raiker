@@ -12,9 +12,9 @@ from raiker.runtime.connector_ecosystem import ConnectorInvocation
 
 
 class ResumeHandle(TypedDict):
-    """Whether a turn was parked on this decision, and where it continues (B2).
+    """Whether a turn was parked on this decision, and where it continues.
 
-    The ids and the ADD-02 batch counters are present only when it was.
+    The ids and the earlier batch counters are present only when it was.
     """
 
     resumable: bool
@@ -44,7 +44,7 @@ class ResumableTurns(TypedDict):
 
 
 class PausedTurn(TypedDict):
-    """A turn the owner paused (RU-14): ids and counts, never the conversation."""
+    """A turn the owner paused: ids and counts, never the conversation."""
 
     pause_id: str
     session_id: str
@@ -66,7 +66,7 @@ class OwnerQuestionAnswered(TypedDict):
 
 
 class ApprovalReplaced(TypedDict):
-    """BUG-271 — the proposal denied, and the reviewer's own edit raised in its place.
+    """The proposal denied, and the reviewer's own edit raised in its place.
 
     The resume handle's keys sit beside these, not under them.
     """
@@ -86,7 +86,7 @@ class ApprovalReplaced(TypedDict):
 
 
 class ExecutionReceipt(TypedDict):
-    """BUG-62 — where an executed action's result now lives."""
+    """Where an executed action's result now lives."""
 
     kind: str
     title: str
@@ -134,14 +134,14 @@ class ApprovalResolved(TypedDict):
     machine_identity: IdentityView | None
     execution: NotRequired[ExecutionSummary]
     connector_result: NotRequired[ConnectorInvocation]
-    #: BUG-346 — present when approving was recorded without running because an
+    #: Present when approving was recorded without running because an
     #: owner gate is off: ``metadata_only:<capability>`` names that gate.
     not_executed_reason: NotRequired[str]
     resume: ResumeHandle
 
 
 class ApprovalSendUndone(TypedDict):
-    """QUI-F19 — a held send taken back inside its undo window."""
+    """A held send taken back inside its undo window."""
 
     ok: bool
     approval_id: str

@@ -1,17 +1,16 @@
 """Grants that name what they allow: one command, or one MCP tool.
 
-Claude Code's allow rule ``Bash(npm test:*)`` has the same shape, stored here
+An allow rule such as ``Bash(npm test:*)`` has the same shape, stored here
 in a standing grant's ``scope_pattern``: ``cmd:<words>`` covers a shell command
 whose words start with exactly these words, as one plain command.
 ``cmd:npm test`` covers ``npm test`` and ``npm test -- --watch``, never
 ``npm test && rm x`` or ``npm install``.
 
-``mcp:<mcp__server__tool>`` covers calls to exactly that tool on that server,
-like Claude's "Allow always" on an MCP tool. Its arguments are the server's
+``mcp:<mcp__server__tool>`` covers calls to exactly that tool on that server. Its arguments are the server's
 own; the tool must still be one the owner accepted and the server still
 connected and not paused when it runs.
 
-There is no per-site form. Claude Code offers one because it asks before each
+There is no per-site form. A tool that asked before each site would need one
 new site; Raiker never asks before a web read (the egress policy and the deny
 list in Web access decide), so a site rule would have nothing to stop asking.
 

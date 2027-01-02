@@ -59,7 +59,7 @@ describe("guide section map", () => {
   });
 });
 
-// REM-GUIDE — the trade this map exists for is "remove the inline manual
+// The trade this map exists for is "remove the inline manual
 // chapter, keep one contextual link". It only works where the link exists, so a
 // navigable page with no guide target is a page that has to keep teaching on
 // itself — which is the duplication the finding is about.
@@ -83,7 +83,6 @@ describe("every page the product navigates to can reach the guide", () => {
     // Chapters that explain the product rather than one page are reached from
     // the guide's own index, which is what it is for.
     const GENERAL = new Set([
-      "beta",
       "getting-started",
       // Cross-surface human acceptance instructions, reached from the guide
       // index and sent to testers separately; not one page's inline manual.

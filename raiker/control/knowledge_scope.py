@@ -247,7 +247,7 @@ def parent_scope_path(root: ScopeRoot, relative: str) -> str:
     return scope_path(root, "" if parent in {"", "."} else parent)
 
 
-# ── What one source review is allowed to cost (NEW-MAP-03) ───────────────────
+# ── What one source review is allowed to cost ───────────────────
 #
 # The review walked `path.rglob("*")` and stopped when it had counted 5,000
 # entries — but it counted only the entries it *accepted*. Everything it skipped

@@ -6,6 +6,7 @@ import {
   authorityMatrixGates,
   canDisable,
   canEnable,
+  capabilityDescription,
   capabilityDomain,
   enableableTargets,
   explainCapability,
@@ -23,6 +24,7 @@ import {
   realityNote,
   requiresStepUpToken,
   runtimeBlock,
+  sideEffectChip,
   unsetResolutionNote,
 } from "./capabilityModel";
 import { makeGate } from "./test-helpers";
@@ -198,7 +200,7 @@ describe("enableability for Security Settings", () => {
     expect(requiresStepUpToken("audit_export")).toBe(false);
   });
 
-  // BUG-11 — three shut states, three different actions. Telling an owner to
+  // Three shut states, three different actions. Telling an owner to
   // "enable it in Capabilities" when the capability is already enabled sends
   // them somewhere that cannot fix it.
   it("names why a runtime-gated surface is blocked, and where to fix it", () => {
@@ -210,7 +212,7 @@ describe("enableability for Security Settings", () => {
     );
     expect(off.kind).toBe("gate_off");
     expect(off.reason).toMatch(/turned off/i);
-    expect(off.href).toBe("#/capabilities");
+    expect(off.href).toBe(`#/capabilities?item=${gate().capability}`);
 
     const below = runtimeBlock(
       gate({
@@ -225,7 +227,7 @@ describe("enableability for Security Settings", () => {
     expect(`${below.reason} ${below.linkLabel}`).not.toMatch(/runtime level|enabled runtime/i);
     // One runtime: there is no mode to activate first, so the only action that
     // raises a capability to runtime level lives in Permissions.
-    expect(below.href).toBe("#/capabilities");
+    expect(below.href).toBe(`#/capabilities?item=${gate().capability}`);
 
     // No executor in this runtime: nowhere to send the owner, so say that
     // rather than offer an action that cannot work.
@@ -241,7 +243,7 @@ describe("enableability for Security Settings", () => {
   });
 });
 
-// ── GEP-04: what the switch actually decides ────────────────────────────────
+// ── What the switch actually decides ────────────────────────────────
 // The page renders every gate as a switch. For fifteen capabilities, flipping it
 // changed nothing — either nothing reached the executor, or a different control
 // governed the work. These assert the card can tell the owner which it is.
@@ -285,7 +287,7 @@ describe("gate reality", () => {
   });
 });
 
-// BUG-239 — three capabilities read an empty gate table as something other than
+// Three capabilities read an empty gate table as something other than
 // "off", and on a fresh account the page said Off about one that would have run.
 describe("what an untouched switch means", () => {
   it("says a capability is on by default when the enforcing path says yes", () => {
@@ -337,7 +339,7 @@ describe("what an untouched switch means", () => {
       can_current_principal_change: true,
       allowed_transitions: ["enabled_runtime"],
     });
-    // FIXED-288 found the mirror image of this; offering "Turn on" beside "on
+    // An earlier change found the mirror image of this; offering "Turn on" beside "on
     // by default" is the same contradiction the other way round.
     expect(canEnable(g)).toBe(false);
     expect(canDisable(g)).toBe(true);
@@ -533,5 +535,13 @@ describe("the Build preset runs commands only with an acknowledgement (2026-11-1
     const row = BUILD_PRESET.find((entry) => entry.capability === "shell_execution");
     expect(row?.acknowledge).toBe(true);
     expect(BUILD_PRESET.filter((entry) => entry.acknowledge).map((entry) => entry.capability)).toEqual(["shell_execution"]);
+  });
+});
+
+describe("the image permission", () => {
+  it("does not say a prompt always leaves the computer, since a local model keeps it here", () => {
+    expect(sideEffectChip(gate({ capability: "image_generation", side_effect: "external" }))?.label).toBe("May leave this machine");
+    expect(sideEffectChip(gate({ capability: "web_fetch", side_effect: "external" }))?.label).toBe("Leaves this machine");
+    expect(capabilityDescription("image_generation")).toMatch(/on this computer nothing leaves it/);
   });
 });

@@ -1,4 +1,4 @@
-"""Tell the owner when remote access stops because two-step sign-in did (BUG-358)."""
+"""Tell the owner when remote access stops because two-step sign-in did."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def notify_remote_access_suspended(store: SQLiteStore, *, reason: str) -> str | 
 
 
 def resolve_remote_access_suspended(store: SQLiteStore) -> int:
-    """Mark unread suspension notices read once two-step sign-in is on again (BUG-359).
+    """Mark unread suspension notices read once two-step sign-in is on again.
 
     The notice said "turn it on again"; once the owner has, it is no longer
     news, so it leaves the tray instead of reading as a live problem. Returns

@@ -1,5 +1,5 @@
 /**
- * QUI-P02 acceptance — a permission changed in one place is shown everywhere
+ * A permission changed in one place is shown everywhere
  * without a reload.
  *
  * Each permission is stored once (decision modes, gates, standing grants and

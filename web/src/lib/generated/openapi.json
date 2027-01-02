@@ -2,7 +2,7 @@
   "components": {
     "schemas": {
       "AccountDeletionPreview": {
-        "description": "What deleting this account removes and keeps, counted by the server (DEC-10 step 8).\n\n``username`` is what the confirmation asks the owner to type; ``kept`` is\nwhat the delete does not reach, said rather than implied.",
+        "description": "What deleting this account removes and keeps, counted by the server.\n\n``username`` is what the confirmation asks the owner to type; ``kept`` is\nwhat the delete does not reach, said rather than implied.",
         "properties": {
           "connector_credentials": {
             "title": "Connector Credentials",
@@ -176,7 +176,7 @@
         "type": "object"
       },
       "AgentPlan": {
-        "description": "The agent's standing plan for one conversation (B6); only ``steps`` when there is none.",
+        "description": "The agent's standing plan for one conversation; only ``steps`` when there is none.",
         "properties": {
           "blocked": {
             "title": "Blocked",
@@ -416,7 +416,7 @@
       },
       "AnswerOwnerQuestionRequest": {
         "additionalProperties": false,
-        "description": "The owner's answer to a mid-turn question (ADD-22).\n\n`answers` is keyed by the exact question text and each value is the chosen\noption label, or a list of them for a multi-select. `response` is the owner\nreplying in their own words instead of picking; when it is set the answers\nmap is ignored, because they said something the options did not offer.",
+        "description": "The owner's answer to a mid-turn question.\n\n`answers` is keyed by the exact question text and each value is the chosen\noption label, or a list of them for a multi-select. `response` is the owner\nreplying in their own words instead of picking; when it is set the answers\nmap is ignored, because they said something the options did not offer.",
         "properties": {
           "answers": {
             "additionalProperties": true,
@@ -753,7 +753,7 @@
         "type": "object"
       },
       "ApprovalReplaced": {
-        "description": "BUG-271 — the proposal denied, and the reviewer's own edit raised in its place.\n\nThe resume handle's keys sit beside these, not under them.",
+        "description": "The proposal denied, and the reviewer's own edit raised in its place.\n\nThe resume handle's keys sit beside these, not under them.",
         "properties": {
           "action_id": {
             "title": "Action Id",
@@ -899,7 +899,7 @@
         "type": "object"
       },
       "ApprovalSendUndone": {
-        "description": "QUI-F19 — a held send taken back inside its undo window.",
+        "description": "A held send taken back inside its undo window.",
         "properties": {
           "approval_id": {
             "title": "Approval Id",
@@ -952,6 +952,11 @@
                 "type": "null"
               }
             ]
+          },
+          "background": {
+            "default": false,
+            "title": "Background",
+            "type": "boolean"
           },
           "capability": {
             "title": "Capability",
@@ -1258,7 +1263,7 @@
         "type": "object"
       },
       "AttachmentProvenance": {
-        "description": "Which exchange produced a generated file, and the passage that asked for it (BUG-27).",
+        "description": "Which exchange produced a generated file, and the passage that asked for it.",
         "properties": {
           "anchors": {
             "items": {
@@ -1652,7 +1657,7 @@
         "type": "object"
       },
       "BackgroundIndexView": {
-        "description": "The background indexer's last pass (FIXED-1426), read from ``logs/background-index.json``.",
+        "description": "The background indexer's last pass, read from ``logs/background-index.json``.",
         "properties": {
           "at": {
             "title": "At",
@@ -1846,7 +1851,7 @@
         "type": "object"
       },
       "BackupView": {
-        "description": "One encrypted backup of the workspace database (DEC-24 step 5).",
+        "description": "One encrypted backup of the workspace database.",
         "properties": {
           "backup_id": {
             "title": "Backup Id",
@@ -2485,7 +2490,7 @@
         "type": "object"
       },
       "BrainSourceReview": {
-        "description": "What adding a source would read, before anything is read (NEW-MAP-03).",
+        "description": "What adding a source would read, before anything is read.",
         "properties": {
           "examples": {
             "items": {
@@ -2758,7 +2763,7 @@
         "type": "object"
       },
       "BuildCheckRow": {
-        "description": "BR-D01 — one declared check, and what the turn's command record says of it.",
+        "description": "One declared check, and what the turn's command record says of it.",
         "properties": {
           "command": {
             "title": "Command",
@@ -2896,7 +2901,7 @@
         "type": "object"
       },
       "BuildReadBackRow": {
-        "description": "BR-D01 — one file the turn wrote, read back from disk after the turn.",
+        "description": "One file the turn wrote, read back from disk after the turn.",
         "properties": {
           "path": {
             "title": "Path",
@@ -2958,7 +2963,7 @@
         "type": "object"
       },
       "BuildTurnOutcome": {
-        "description": "BR-D01 — the strongest claim a turn's own records support about its change.",
+        "description": "The strongest claim a turn's own records support about its change.",
         "properties": {
           "checks": {
             "items": {
@@ -3065,7 +3070,7 @@
         "type": "object"
       },
       "BuildTurnReviewSummary": {
-        "description": "BR-D04 — the stored review of the patch in the turn's repository now.",
+        "description": "The stored review of the patch in the turn's repository now.",
         "properties": {
           "findings": {
             "title": "Findings",
@@ -3089,7 +3094,7 @@
         "type": "object"
       },
       "BuildTurnTargetSummary": {
-        "description": "BR-D02 — where a turn ran: the target it started on.",
+        "description": "Where a turn ran: the target it started on.",
         "properties": {
           "branch": {
             "title": "Branch",
@@ -3145,7 +3150,7 @@
         "type": "object"
       },
       "CapabilityContainmentView": {
-        "description": "Every monitored capability's containment, in one owner-facing shape (BUG-77).",
+        "description": "Every monitored capability's containment, in one owner-facing shape.",
         "properties": {
           "capabilities": {
             "items": {
@@ -3669,7 +3674,7 @@
         "type": "object"
       },
       "ChannelCapabilities": {
-        "description": "DEC-14 step 1 — what one channel type can carry, declared by its adapter.\n\nDeclared rather than discovered so the Messaging page can say what a channel\nwill and will not do before it is set up, and so the executor can refuse a\nreply the platform would reject instead of finding out from a failed send.\nEvery rich feature is ``False`` on purpose: a Raiker channel is a governed\ntext relay, and each of those would need its own governance answer before it\ncould ship (see the module docstring).",
+        "description": "What one channel type can carry, declared by its adapter.\n\nDeclared rather than discovered so the Messaging page can say what a channel\nwill and will not do before it is set up, and so the executor can refuse a\nreply the platform would reject instead of finding out from a failed send.\nEvery rich feature is ``False`` on purpose: a Raiker channel is a governed\ntext relay, and each of those would need its own governance answer before it\ncould ship (see the module docstring).",
         "properties": {
           "authentication": {
             "title": "Authentication",
@@ -3738,7 +3743,7 @@
         "type": "object"
       },
       "ChannelDeliveryReviewed": {
-        "description": "DEC-14 step 7 — a failed or unknown delivery is off the review list.",
+        "description": "A failed or unknown delivery is off the review list.",
         "properties": {
           "ok": {
             "title": "Ok",
@@ -3762,7 +3767,7 @@
         "type": "object"
       },
       "ChannelDestination": {
-        "description": "UX-MSG-04 — where this channel delivers, bound on the pairing.\n\n``url`` for the reference webhook (the owner sets it), ``owner_chat`` for\nTelegram (the bound owner sender's chat), ``none`` for a transport this\nbuild cannot deliver over. ``host`` is the bound URL's host only — a path\ncan carry a token and is never returned.",
+        "description": "Where this channel delivers, bound on the pairing.\n\n``url`` for the reference webhook (the owner sets it), ``owner_chat`` for\nTelegram (the bound owner sender's chat), ``none`` for a transport this\nbuild cannot deliver over. ``host`` is the bound URL's host only — a path\ncan carry a token and is never returned.",
         "properties": {
           "allowlisted": {
             "anyOf": [
@@ -4142,7 +4147,7 @@
         "type": "object"
       },
       "ChannelLastTest": {
-        "description": "The last owner test delivery, for the setup checklist (UX-MSG-03).",
+        "description": "The last owner test delivery, for the setup checklist.",
         "properties": {
           "at": {
             "title": "At",
@@ -4236,7 +4241,7 @@
       },
       "ChannelPausedRequest": {
         "additionalProperties": false,
-        "description": "DEC-14 step 10 — pause or resume one paired channel.",
+        "description": "Pause or resume one paired channel.",
         "properties": {
           "expected_revision": {
             "anyOf": [
@@ -4261,7 +4266,7 @@
         "type": "object"
       },
       "ChannelPausedSet": {
-        "description": "DEC-14 step 10 — paused keeps receiving and recording; it starts and sends nothing.",
+        "description": "Paused keeps receiving and recording; it starts and sends nothing.",
         "properties": {
           "ok": {
             "title": "Ok",
@@ -4355,7 +4360,7 @@
         "type": "object"
       },
       "ChannelProfile": {
-        "description": "One connector profile, and each separate fact about it (BUG-225).",
+        "description": "One connector profile, and each separate fact about it.",
         "properties": {
           "approval_relay_enabled": {
             "title": "Approval Relay Enabled",
@@ -4669,7 +4674,7 @@
         "type": "object"
       },
       "ChannelReceipt": {
-        "description": "UX-MSG-06 — one message or test, each stage its own fact.",
+        "description": "One message or test, each stage its own fact.",
         "properties": {
           "accepted_at": {
             "anyOf": [
@@ -4905,7 +4910,7 @@
         "type": "object"
       },
       "ChannelReplySent": {
-        "description": "BUG-315 — a held reply the owner sent: whether it went, never its text.",
+        "description": "A held reply the owner sent: whether it went, never its text.",
         "properties": {
           "channel_type": {
             "title": "Channel Type",
@@ -4969,7 +4974,7 @@
         "type": "object"
       },
       "ChannelRoutePreview": {
-        "description": "06 §3 — where a message from one sender would land, and why.",
+        "description": "Where a message from one sender would land, and why.",
         "properties": {
           "project_id": {
             "anyOf": [
@@ -5033,7 +5038,7 @@
         "type": "object"
       },
       "ChannelRouteScope": {
-        "description": "UX-MSG-05 — what the stored route actually does, stated by the server.\n\nCodes rather than prose, so the page words them and cannot claim a scope\nthe receiver does not enforce.",
+        "description": "What the stored route actually does, stated by the server.\n\nCodes rather than prose, so the page words them and cannot claim a scope\nthe receiver does not enforce.",
         "properties": {
           "bot_loop_protection": {
             "enum": [
@@ -5312,7 +5317,7 @@
       },
       "ChannelSenderRoutesRequest": {
         "additionalProperties": false,
-        "description": "06 §3 — every exact sender binding on one pairing, replaced at once.",
+        "description": "Every exact sender binding on one pairing, replaced at once.",
         "properties": {
           "expected_revision": {
             "anyOf": [
@@ -5485,7 +5490,7 @@
       },
       "ChannelTestDeliveryRequest": {
         "additionalProperties": false,
-        "description": "One test delivery through the governed outbound path.\n\nNo destination: a test goes where the channel delivers (UX-MSG-04).",
+        "description": "One test delivery through the governed outbound path.\n\nNo destination: a test goes where the channel delivers.",
         "properties": {
           "connector_id": {
             "title": "Connector Id",
@@ -6361,7 +6366,7 @@
         "type": "object"
       },
       "CodeRepoBrowseView": {
-        "description": "B13 — one directory of the repository Build is pointed at.\n\nThe same entry shape as a project's tree, so one explorer serves both;\n``index_state`` is always null here. ``reason_code`` says why there is\nnothing to show when ``root_missing``.",
+        "description": "One directory of the repository Build is pointed at.\n\nThe same entry shape as a project's tree, so one explorer serves both;\n``index_state`` is always null here. ``reason_code`` says why there is\nnothing to show when ``root_missing``.",
         "properties": {
           "entries": {
             "items": {
@@ -6511,7 +6516,7 @@
         "type": "object"
       },
       "CodeRepoDiagnosticsView": {
-        "description": "B10 — parse-level problems for one file; ``checked`` false means not looked at.",
+        "description": "Parse-level problems for one file; ``checked`` false means not looked at.",
         "properties": {
           "available": {
             "title": "Available",
@@ -6619,7 +6624,7 @@
         "type": "object"
       },
       "CodeRepoModelReviewView": {
-        "description": "BR-D04 — the answer to asking a model to read the current patch.",
+        "description": "The answer to asking a model to read the current patch.",
         "properties": {
           "fingerprint": {
             "title": "Fingerprint",
@@ -6869,7 +6874,7 @@
         "type": "object"
       },
       "CodeRepoTargetView": {
-        "description": "BR-D02 — the execution target a Build turn on this repository would use.",
+        "description": "The execution target a Build turn on this repository would use.",
         "properties": {
           "authority": {
             "$ref": "#/components/schemas/TargetAuthority"
@@ -7110,7 +7115,7 @@
         "type": "object"
       },
       "CodeRepoWorktreeCreated": {
-        "description": "BR-03 — a task worktree on a new owned branch, connected as its own repository.",
+        "description": "A task worktree on a new owned branch, connected as its own repository.",
         "properties": {
           "base": {
             "title": "Base",
@@ -7258,7 +7263,7 @@
       },
       "CodexLoginRequest": {
         "additionalProperties": false,
-        "description": "How the owner wants to sign in to ChatGPT: a browser callback or a device code.",
+        "description": "How the owner wants to sign in to the subscription service: a browser callback or a device code.",
         "properties": {
           "method": {
             "default": "browser",
@@ -7274,7 +7279,7 @@
         "type": "object"
       },
       "CodexLoginStarted": {
-        "description": "A sign-in the owner finishes in their own browser.\n\n``url`` is the ChatGPT page to open; a device-code sign-in also carries the\none-time ``user_code`` to type there. Tokens and the PKCE verifier stay in\nthe Codex process.",
+        "description": "A sign-in the owner finishes in their own browser.\n\n``url`` is the subscription service page to open; a device-code sign-in also carries the\none-time ``user_code`` to type there. Tokens and the PKCE verifier stay in\nthe subscription client process.",
         "properties": {
           "connection_status": {
             "const": "login_pending",
@@ -7327,7 +7332,7 @@
         "type": "object"
       },
       "CodexStatus": {
-        "description": "Whether the ChatGPT subscription is connected, offered, signed out or not installed.",
+        "description": "Whether the subscription is connected, offered, signed out or not installed.",
         "properties": {
           "connection_status": {
             "enum": [
@@ -7863,6 +7868,17 @@
             "title": "Enforced",
             "type": "boolean"
           },
+          "macos_runner_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Macos Runner Path"
+          },
           "mxc": {
             "anyOf": [
               {
@@ -7929,7 +7945,8 @@
           "wsl_missing",
           "wsl_setup_command",
           "native_ready",
-          "native_install_command"
+          "native_install_command",
+          "macos_runner_path"
         ],
         "title": "CommandSandboxView",
         "type": "object"
@@ -7970,7 +7987,7 @@
         "type": "object"
       },
       "CommitProvenance": {
-        "description": "BR-D05 — one recent commit, and what its Raiker trailers prove here.",
+        "description": "One recent commit, and what its Raiker trailers prove here.",
         "properties": {
           "commit": {
             "title": "Commit",
@@ -8273,7 +8290,7 @@
         "type": "object"
       },
       "ConnectorAccount": {
-        "description": "QUI-F07 — one named account on a connector. Never a credential value.",
+        "description": "One named account on a connector. Never a credential value.",
         "properties": {
           "account_id": {
             "title": "Account Id",
@@ -8359,7 +8376,7 @@
       },
       "ConnectorAccountRequest": {
         "additionalProperties": false,
-        "description": "QUI-F07 — the owner's name for an account: \"Work Gmail\".",
+        "description": "The owner's name for an account: \"Work Gmail\".",
         "properties": {
           "label": {
             "maxLength": 60,
@@ -8534,7 +8551,7 @@
         "type": "object"
       },
       "ConnectorActivity": {
-        "description": "QUI-P04 — recent activity under a connection, newest first.",
+        "description": "Recent activity under a connection, newest first.",
         "properties": {
           "connector_id": {
             "title": "Connector Id",
@@ -8777,7 +8794,7 @@
       },
       "ConnectorPresetRequest": {
         "additionalProperties": false,
-        "description": "QUI-P04 — Read only, Ask first, or Custom.",
+        "description": "Read only, Ask first, or Custom.",
         "properties": {
           "preset": {
             "maxLength": 16,
@@ -9499,7 +9516,7 @@
         "type": "object"
       },
       "ConversationBranch": {
-        "description": "A second conversation, seeded from a checkpoint; the first is untouched (C14).",
+        "description": "A second conversation, seeded from a checkpoint; the first is untouched.",
         "properties": {
           "checkpoint_id": {
             "title": "Checkpoint Id",
@@ -9613,7 +9630,7 @@
         "type": "object"
       },
       "ConversationBranchPlan": {
-        "description": "What branching from a checkpoint would seed (C14), without doing it.",
+        "description": "What branching from a checkpoint would seed, without doing it.",
         "properties": {
           "can_execute": {
             "title": "Can Execute",
@@ -9659,7 +9676,7 @@
       },
       "ConversationBranchRequest": {
         "additionalProperties": false,
-        "description": "A title for the branch, and nothing else (GAP-CHAT C14).\n\nThe checkpoint is in the path and the owner comes from the authenticated\nsession, so the only thing a caller may supply is what to call the new\nconversation. An empty title lets the service derive one from the\ncheckpoint's own summary rather than accepting a caller-chosen default.\n\n``with_conversation`` also copies the exchanges up to the checkpoint into\nthe branch, as Claude Code's rewind restores the conversation. The source\nkeeps every turn; nothing is rewritten.",
+        "description": "A title for the branch, and nothing else.\n\nThe checkpoint is in the path and the owner comes from the authenticated\nsession, so the only thing a caller may supply is what to call the new\nconversation. An empty title lets the service derive one from the\ncheckpoint's own summary rather than accepting a caller-chosen default.\n\n``with_conversation`` also copies the exchanges up to the checkpoint into\nthe branch. The source\nkeeps every turn; nothing is rewritten.",
         "properties": {
           "title": {
             "default": "",
@@ -9869,7 +9886,7 @@
       },
       "CorrectionMemoryRequest": {
         "additionalProperties": false,
-        "description": "QUI-F20 — the owner's correction, offered as a memory proposal.",
+        "description": "The owner's correction, offered as a memory proposal.",
         "properties": {
           "scope": {
             "default": "project",
@@ -9908,7 +9925,7 @@
         "type": "object"
       },
       "CorrectionProposed": {
-        "description": "QUI-F20 — a correction waiting in Suggestions until the owner decides it.",
+        "description": "A correction waiting in Suggestions until the owner decides it.",
         "properties": {
           "candidate_id": {
             "title": "Candidate Id",
@@ -10008,7 +10025,7 @@
       },
       "CreateCodeWorktreeRequest": {
         "additionalProperties": false,
-        "description": "BR-03 — a task worktree on a new ``raiker/<name>`` branch of a connected repository.",
+        "description": "A task worktree on a new ``raiker/<name>`` branch of a connected repository.",
         "properties": {
           "name": {
             "maxLength": 48,
@@ -10857,7 +10874,7 @@
         "type": "object"
       },
       "DesignAssetUsage": {
-        "description": "DW-05 — which live documents place an image, so removing it is never silent.",
+        "description": "Which live documents place an image, so removing it is never silent.",
         "properties": {
           "asset_id": {
             "title": "Asset Id",
@@ -10918,7 +10935,7 @@
       },
       "DesignBrandGuideRequest": {
         "additionalProperties": false,
-        "description": "BUG-348 DW-06 — a brand guide PDF, base64, read on this machine.",
+        "description": "A brand guide PDF, base64, read on this machine.",
         "properties": {
           "data_base64": {
             "maxLength": 14000000,
@@ -10941,7 +10958,7 @@
         "type": "object"
       },
       "DesignChangeView": {
-        "description": "DW-08 — a change written as a new version.\n\n``rebased`` is true when the change was made against an older version and\ntouched nothing changed since, so it was applied on top rather than refused.",
+        "description": "A change written as a new version.\n\n``rebased`` is true when the change was made against an older version and\ntouched nothing changed since, so it was applied on top rather than refused.",
         "properties": {
           "document": {
             "$ref": "#/components/schemas/DesignDocumentView"
@@ -11254,7 +11271,7 @@
         "type": "object"
       },
       "DesignExportView": {
-        "description": "DW-11 — one export, pinned to the version and validation it came from.",
+        "description": "One export, pinned to the version and validation it came from.",
         "properties": {
           "byte_size": {
             "title": "Byte Size",
@@ -11363,7 +11380,7 @@
         "type": "object"
       },
       "DesignHandoffRecord": {
-        "description": "DW-11 — what Build was given: a bounded context document, never authority.",
+        "description": "What Build was given: a bounded context document, never authority.",
         "properties": {
           "attachment_id": {
             "title": "Attachment Id",
@@ -11508,7 +11525,7 @@
       },
       "DesignImportAssetRequest": {
         "additionalProperties": false,
-        "description": "DW-04 — one of the owner's own pictures, base64, checked like any image upload.",
+        "description": "One of the owner's own pictures, base64, checked like any image upload.",
         "properties": {
           "data_base64": {
             "maxLength": 7000000,
@@ -11549,7 +11566,7 @@
         "type": "object"
       },
       "DesignImportedAsset": {
-        "description": "DW-04 — the owner's own picture, stored as an asset without any provider.",
+        "description": "The owner's own picture, stored as an asset without any provider.",
         "properties": {
           "generation": {
             "$ref": "#/components/schemas/ImageGeneration"
@@ -11568,7 +11585,7 @@
       },
       "DesignOperationsRequest": {
         "additionalProperties": false,
-        "description": "DW-08 — typed operations, made against ``base_version``.",
+        "description": "Typed operations, made against ``base_version``.",
         "properties": {
           "base_version": {
             "minimum": 1.0,
@@ -11593,7 +11610,7 @@
         "type": "object"
       },
       "DesignPalette": {
-        "description": "DW-06 — a picture's dominant colours, read on this machine.",
+        "description": "A picture's dominant colours, read on this machine.",
         "properties": {
           "asset_id": {
             "title": "Asset Id",
@@ -11659,7 +11676,7 @@
         "type": "object"
       },
       "DesignProposalDecision": {
-        "description": "DW-08 — what accepting or rejecting a proposal did, and what it refused to overwrite.",
+        "description": "What accepting or rejecting a proposal did, and what it refused to overwrite.",
         "properties": {
           "applied": {
             "items": {
@@ -11869,7 +11886,7 @@
         "type": "object"
       },
       "DesignProposalView": {
-        "description": "DW-07 — an agent's plan and typed operations, waiting on the owner.",
+        "description": "An agent's plan and typed operations, waiting on the owner.",
         "properties": {
           "base_version": {
             "title": "Base Version",
@@ -12015,7 +12032,7 @@
       },
       "DesignSystemChoiceRequest": {
         "additionalProperties": false,
-        "description": "DW-06 — which system a document uses; ``system_id`` null clears it.",
+        "description": "Which system a document uses; ``system_id`` null clears it.",
         "properties": {
           "base_version": {
             "anyOf": [
@@ -12104,7 +12121,7 @@
         "type": "object"
       },
       "DesignSystemPreview": {
-        "description": "DW-06 — what choosing a system would change in this document, before anything is written.",
+        "description": "What choosing a system would change in this document, before anything is written.",
         "properties": {
           "changes": {
             "items": {
@@ -12173,7 +12190,7 @@
         "type": "object"
       },
       "DesignSystemView": {
-        "description": "DW-06 — one version of a design system.",
+        "description": "One version of a design system.",
         "properties": {
           "created_at": {
             "title": "Created At",
@@ -12213,7 +12230,7 @@
         "type": "object"
       },
       "DesignTokenImport": {
-        "description": "DW-06 — what a tokens file holds, as variables for a new system. Writes nothing.",
+        "description": "What a tokens file holds, as variables for a new system. Writes nothing.",
         "properties": {
           "filename": {
             "title": "Filename",
@@ -12257,7 +12274,7 @@
       },
       "DesignTokenImportRequest": {
         "additionalProperties": false,
-        "description": "DW-06 — a tokens file's text (CSS custom properties or JSON).",
+        "description": "A tokens file's text (CSS custom properties or JSON).",
         "properties": {
           "filename": {
             "maxLength": 200,
@@ -12377,7 +12394,7 @@
         "type": "object"
       },
       "DesignValidationView": {
-        "description": "DW-10 — each check's honest state, at one document version.",
+        "description": "Each check's honest state, at one document version.",
         "properties": {
           "checks": {
             "items": {
@@ -13478,7 +13495,7 @@
         "type": "object"
       },
       "EmbeddingIndexBuilt": {
-        "description": "One governed embedding run (MEM-10), as the executor reported it.",
+        "description": "One governed embedding run, as the executor reported it.",
         "properties": {
           "content_redacted": {
             "title": "Content Redacted",
@@ -13805,7 +13822,7 @@
         "type": "object"
       },
       "ExecutionBoundaryView": {
-        "description": "DEC-06 step 1 — where a Build turn would run, as the server resolves it.\n\nBuild used to assemble this line from three independent reads and its own\nclient state, so the sentence an owner read was the browser's opinion of\nthe boundary rather than the one the turn would be held to. Every fact here\nis resolved server-side from the same stored selections a turn reads; the\nclient proposes changes through the selection routes and renders this.",
+        "description": "Where a Build turn would run, as the server resolves it.\n\nBuild used to assemble this line from three independent reads and its own\nclient state, so the sentence an owner read was the browser's opinion of\nthe boundary rather than the one the turn would be held to. Every fact here\nis resolved server-side from the same stored selections a turn reads; the\nclient proposes changes through the selection routes and renders this.",
         "properties": {
           "environment_available": {
             "title": "Environment Available",
@@ -14033,7 +14050,7 @@
         "type": "object"
       },
       "ExecutionEnvironmentEnabled": {
-        "description": "DEC-11 step 6 — an environment turned on or off, and the commands that stopped with it.",
+        "description": "An environment turned on or off, and the commands that stopped with it.",
         "properties": {
           "enabled": {
             "title": "Enabled",
@@ -14079,7 +14096,7 @@
         "type": "object"
       },
       "ExecutionEnvironmentRemoved": {
-        "description": "DEC-11 step 6 — a configured environment removed; what ran there is kept.",
+        "description": "A configured environment removed; what ran there is kept.",
         "properties": {
           "name": {
             "title": "Name",
@@ -14569,7 +14586,7 @@
         "type": "object"
       },
       "ExecutionReceipt": {
-        "description": "BUG-62 — where an executed action's result now lives.",
+        "description": "Where an executed action's result now lives.",
         "properties": {
           "href": {
             "title": "Href",
@@ -14674,7 +14691,7 @@
       },
       "ExportSessionRequest": {
         "additionalProperties": false,
-        "description": "Which rendering of a conversation transcript to produce (BUG-22).\n\nThe format is the whole request: scope comes from the authenticated session\nand the session id in the path, never from the body, so an export cannot be\nwidened by what a caller asks for.",
+        "description": "Which rendering of a conversation transcript to produce.\n\nThe format is the whole request: scope comes from the authenticated session\nand the session id in the path, never from the body, so an export cannot be\nwidened by what a caller asks for.",
         "properties": {
           "format": {
             "default": "html",
@@ -15187,7 +15204,7 @@
         "type": "object"
       },
       "GitCredentialLastUse": {
-        "description": "DEC-21 Git credential — when the credential was last lent, and for what.",
+        "description": "When the credential was last lent, and for what.",
         "properties": {
           "at": {
             "title": "At",
@@ -16108,7 +16125,7 @@
         "type": "object"
       },
       "GitHubStates": {
-        "description": "§4.2 — the six states, kept apart. No single *Connected* light.",
+        "description": "The six states, kept apart. No single *Connected* light.",
         "properties": {
           "application_installed": {
             "title": "Application Installed",
@@ -16306,7 +16323,7 @@
       },
       "GoalCriterionInput": {
         "additionalProperties": false,
-        "description": "PA-D01 — one success criterion. ``validator`` is how its evidence is recorded.",
+        "description": "One success criterion. ``validator`` is how its evidence is recorded.",
         "properties": {
           "mandatory": {
             "default": true,
@@ -16469,7 +16486,7 @@
       },
       "GoalStepInput": {
         "additionalProperties": false,
-        "description": "PA-D01 — one step. ``depends_on`` and ``criteria`` are indices into this plan.",
+        "description": "One step. ``depends_on`` and ``criteria`` are indices into this plan.",
         "properties": {
           "criteria": {
             "items": {
@@ -16661,7 +16678,7 @@
       },
       "GoalSuggestionDismissRequest": {
         "additionalProperties": false,
-        "description": "QUI-F03 — *Not now*: the aim's keywords, as the suggestion named them.",
+        "description": "*Not now*: the aim's keywords, as the suggestion named them.",
         "properties": {
           "keywords": {
             "items": {
@@ -16698,7 +16715,7 @@
         "type": "object"
       },
       "GoalSuggestionView": {
-        "description": "QUI-F03 — an aim that came up in more than one conversation.",
+        "description": "An aim that came up in more than one conversation.",
         "properties": {
           "aim_key": {
             "title": "Aim Key",
@@ -17227,7 +17244,7 @@
         "type": "object"
       },
       "HealthView": {
-        "description": "Liveness, and whether the encrypted store opens (BUG-86).\n\nThe text-search keys are present only when the store opened, because they\nare read from it.",
+        "description": "Liveness, and whether the encrypted store opens.\n\nThe text-search keys are present only when the store opened, because they\nare read from it.",
         "properties": {
           "app": {
             "const": "raiker",
@@ -17841,7 +17858,7 @@
         "type": "object"
       },
       "HostAccessView": {
-        "description": "BUG-358 — how this host is reached, as the running host reports it.",
+        "description": "How this host is reached, as the running host reports it.",
         "properties": {
           "address": {
             "anyOf": [
@@ -18029,7 +18046,7 @@
         "type": "object"
       },
       "HostPathListing": {
-        "description": "BUG-251 — one directory listing from the host, for the Browse… dialog.",
+        "description": "One directory listing from the host, for the Browse… dialog.",
         "properties": {
           "entries": {
             "items": {
@@ -18101,7 +18118,7 @@
         "type": "object"
       },
       "HostView": {
-        "description": "BUG-40 — state, in-flight work, and whether the host starts on its own.",
+        "description": "State, in-flight work, and whether the host starts on its own.",
         "properties": {
           "access": {
             "$ref": "#/components/schemas/HostAccessView"
@@ -18477,7 +18494,7 @@
         "type": "object"
       },
       "HuggingFaceTrending": {
-        "description": "The most-downloaded repositories; an unreachable Hub is an answer here (BUG-296).",
+        "description": "The most-downloaded repositories; an unreachable Hub is an answer here.",
         "properties": {
           "items": {
             "items": {
@@ -18640,6 +18657,9 @@
             },
             "title": "Generations",
             "type": "array"
+          },
+          "local_profile": {
+            "$ref": "#/components/schemas/ModelProfileView"
           },
           "operations": {
             "additionalProperties": {
@@ -19029,7 +19049,7 @@
         "type": "object"
       },
       "ImportableModel": {
-        "description": "A6 — a model another agent on this computer is set to use. No key value.",
+        "description": "A model another agent on this computer is set to use. No key value.",
         "properties": {
           "key_found": {
             "title": "Key Found",
@@ -19337,7 +19357,7 @@
         "type": "object"
       },
       "InstallationView": {
-        "description": "BUG-44 — what this installation is, read from the build that produced it.",
+        "description": "What this installation is, read from the build that produced it.",
         "properties": {
           "built_at": {
             "anyOf": [
@@ -19990,7 +20010,7 @@
         "type": "object"
       },
       "IssueToPrRoutineView": {
-        "description": "BUG-339 — a plan and the Build task that would carry it out. Starts nothing.",
+        "description": "A plan and the Build task that would carry it out. Starts nothing.",
         "properties": {
           "blocked_needs_owner": {
             "title": "Blocked Needs Owner",
@@ -20142,7 +20162,7 @@
         "type": "object"
       },
       "KeyRotated": {
-        "description": "BUG-354 — a verified re-key of the workspace database.",
+        "description": "A verified re-key of the workspace database.",
         "properties": {
           "backup_id": {
             "title": "Backup Id",
@@ -20184,7 +20204,7 @@
         "type": "object"
       },
       "KnowledgeSource": {
-        "description": "One thing Raiker may read: a file it holds, or a folder the owner granted (BUG-305).",
+        "description": "One thing Raiker may read: a file it holds, or a folder the owner granted.",
         "properties": {
           "added_at": {
             "title": "Added At",
@@ -20731,7 +20751,7 @@
       },
       "LibraryPinMoveRequest": {
         "additionalProperties": false,
-        "description": "QUI-F15 — file a pin in another project, or in none.",
+        "description": "File a pin in another project, or in none.",
         "properties": {
           "project_id": {
             "anyOf": [
@@ -20768,7 +20788,7 @@
       },
       "LibraryPinRequest": {
         "additionalProperties": false,
-        "description": "QUI-F15 — pin one block of a stored answer, by its place in that answer.",
+        "description": "Pin one block of a stored answer, by its place in that answer.",
         "properties": {
           "part_index": {
             "maximum": 64.0,
@@ -21062,7 +21082,7 @@
       },
       "LimitRuleRequest": {
         "additionalProperties": false,
-        "description": "QUI-P03 — the limits of an Allow-with-limits rule made from an approval.\n\nOnly limits: the action's shape (tool, risk, conversation) is read from the\napproval on the server. Validated by ``raiker.runtime.authority.grant_limits``.",
+        "description": "The limits of an Allow-with-limits rule made from an approval.\n\nOnly limits: the action's shape (tool, risk, conversation) is read from the\napproval on the server. Validated by ``raiker.runtime.authority.grant_limits``.",
         "properties": {
           "limits": {
             "additionalProperties": true,
@@ -21079,7 +21099,7 @@
         "type": "object"
       },
       "LimitRuleSuggestion": {
-        "description": "QUI-P09 — the same narrow action, allowed again and again.",
+        "description": "The same narrow action, allowed again and again.",
         "properties": {
           "approval_id": {
             "title": "Approval Id",
@@ -21869,7 +21889,7 @@
         "type": "object"
       },
       "LoginResultView": {
-        "description": "A sign-in step: a full session, or a ticket that MFA must upgrade.\n\n``csrf_token`` pairs with the reload-surviving session cookie and is set\nonly on a full session (BUG-253).",
+        "description": "A sign-in step: a full session, or a ticket that MFA must upgrade.\n\n``csrf_token`` pairs with the reload-surviving session cookie and is set\nonly on a full session.",
         "properties": {
           "csrf_token": {
             "anyOf": [
@@ -22511,7 +22531,7 @@
         "type": "object"
       },
       "McpDirectoryEntry": {
-        "description": "An official remote MCP server Raiker lists, as Claude's connector directory does.",
+        "description": "An official remote MCP server Raiker lists.",
         "properties": {
           "already_added": {
             "title": "Already Added",
@@ -22601,7 +22621,7 @@
         "type": "object"
       },
       "McpOffer": {
-        "description": "An MCP server an installed plugin offers. Inert until the owner adds it (BUG-221).",
+        "description": "An MCP server an installed plugin offers. Inert until the owner adds it.",
         "properties": {
           "already_added": {
             "title": "Already Added",
@@ -22923,7 +22943,7 @@
         "type": "object"
       },
       "McpResumed": {
-        "description": "A resume and the connection test it re-ran (DEC-15 step 12).\n\n``check`` is ``failed`` when the server did not pass, and then\n``monitor_state`` is the contained state it went back to, with\n``check_reason`` the refusal. ``pending`` names tools held for review.",
+        "description": "A resume and the connection test it re-ran.\n\n``check`` is ``failed`` when the server did not pass, and then\n``monitor_state`` is the contained state it went back to, with\n``check_reason`` the refusal. ``pending`` names tools held for review.",
         "properties": {
           "check": {
             "enum": [
@@ -22981,7 +23001,7 @@
         "type": "object"
       },
       "McpScope": {
-        "description": "UX-MCP-02 — what adding or testing a server exposes, before it is done.\n\nRead from the launcher and the endpoint policy rather than written as\ncopy, so the preview cannot claim a boundary the process does not have.",
+        "description": "What adding or testing a server exposes, before it is done.\n\nRead from the launcher and the endpoint policy rather than written as\ncopy, so the preview cannot claim a boundary the process does not have.",
         "properties": {
           "encrypted": {
             "anyOf": [
@@ -23238,7 +23258,7 @@
         "type": "object"
       },
       "McpServerSecrets": {
-        "description": "DEC-15 step 2 — the secret names one local server is given. Never values.",
+        "description": "The secret names one local server is given. Never values.",
         "properties": {
           "names": {
             "items": {
@@ -23711,7 +23731,7 @@
         "type": "object"
       },
       "McpToolsApproved": {
-        "description": "DEC-15 step 10 — tools accepted for a server, and what it still holds.",
+        "description": "Tools accepted for a server, and what it still holds.",
         "properties": {
           "approved": {
             "items": {
@@ -24194,7 +24214,7 @@
         "type": "object"
       },
       "MemoryImportBatch": {
-        "description": "UX-MEM-08 — one import receipt.",
+        "description": "One import receipt.",
         "properties": {
           "batch_id": {
             "title": "Batch Id",
@@ -24299,7 +24319,7 @@
         "type": "object"
       },
       "MemoryImportPreview": {
-        "description": "What an import would change, before it changes anything (BUG-244, UX-MEM-08).",
+        "description": "What an import would change, before it changes anything.",
         "properties": {
           "duplicate_count": {
             "title": "Duplicate Count",
@@ -24358,7 +24378,7 @@
         "type": "object"
       },
       "MemoryImportRecord": {
-        "description": "UX-MEM-08 — one record of the file, and what importing it would do.\n\n``status`` is ``new``, ``duplicate`` (already stored word for word),\n``duplicate_in_file`` or ``similar`` (stored already, differing only in\ncase, spacing or punctuation). ``memory_id`` names the stored record a\nduplicate or similar one matches, and is empty otherwise.",
+        "description": "One record of the file, and what importing it would do.\n\n``status`` is ``new``, ``duplicate`` (already stored word for word),\n``duplicate_in_file`` or ``similar`` (stored already, differing only in\ncase, spacing or punctuation). ``memory_id`` names the stored record a\nduplicate or similar one matches, and is empty otherwise.",
         "properties": {
           "index": {
             "title": "Index",
@@ -24691,7 +24711,7 @@
         "type": "object"
       },
       "MemoryPressure": {
-        "description": "DEC-24 step 1 — memory this machine has left, as the operating system reports it.\n\nRead when the page asks; nothing is written. A local model, an index\nrebuild and a backup all want memory at once, and a machine that is out of\nit fails them slowly and without a reason — so it is named before then.",
+        "description": "Memory this machine has left, as the operating system reports it.\n\nRead when the page asks; nothing is written. A local model, an index\nrebuild and a backup all want memory at once, and a machine that is out of\nit fails them slowly and without a reason — so it is named before then.",
         "properties": {
           "available_bytes": {
             "anyOf": [
@@ -25138,7 +25158,7 @@
         "type": "object"
       },
       "MemorySource": {
-        "description": "The passage a memory was drawn from, or the stated reason it cannot be opened (BUG-27).",
+        "description": "The passage a memory was drawn from, or the stated reason it cannot be opened.",
         "properties": {
           "anchors": {
             "items": {
@@ -26108,7 +26128,7 @@
         "type": "object"
       },
       "ModelPatchReview": {
-        "description": "BR-D04 — one connected model's reading of an exact patch, stored by patch and model.",
+        "description": "One connected model's reading of an exact patch, stored by patch and model.",
         "properties": {
           "counts": {
             "additionalProperties": {
@@ -26159,7 +26179,7 @@
       },
       "ModelPatchReviewRequest": {
         "additionalProperties": false,
-        "description": "BR-D04 — which connected model reads the patch; the owner's selection when unset.",
+        "description": "Which connected model reads the patch; the owner's selection when unset.",
         "properties": {
           "model": {
             "anyOf": [
@@ -26191,7 +26211,7 @@
       },
       "ModelPriceRequest": {
         "additionalProperties": false,
-        "description": "An administrator's price override for one model, per million tokens.\n\nBoth input and output null clears the override and returns the model to the\nprovider-published or documented list price. Rates are strings so a decimal\nprice survives the round trip without binary float drift.\n\nCache-write and cache-read are separate optional components (BUG-21): a\nprovider bills them independently of input, and an omitted one stays unset\nrather than being inferred. ``effective_from`` dates the row so a correction\ncan be recorded as of when it actually applied, and ``reason`` is kept with\nthe row so an override is never anonymous.",
+        "description": "An administrator's price override for one model, per million tokens.\n\nBoth input and output null clears the override and returns the model to the\nprovider-published or documented list price. Rates are strings so a decimal\nprice survives the round trip without binary float drift.\n\nCache-write and cache-read are separate optional components: a\nprovider bills them independently of input, and an omitted one stays unset\nrather than being inferred. ``effective_from`` dates the row so a correction\ncan be recorded as of when it actually applied, and ``reason`` is kept with\nthe row so an override is never anonymous.",
         "properties": {
           "cache_read_per_mtok": {
             "anyOf": [
@@ -26282,7 +26302,7 @@
         "type": "object"
       },
       "ModelPricingEntryView": {
-        "description": "One exact model's pricing row for the Models → Pricing surface (BUG-21).",
+        "description": "One exact model's pricing row for the Models → Pricing surface.",
         "properties": {
           "as_of": {
             "anyOf": [
@@ -27678,7 +27698,7 @@
         "type": "object"
       },
       "MoveStatusView": {
-        "description": "RU-17 — whether first run can open a move file here, and its limits.",
+        "description": "Whether first run can open a move file here, and its limits.",
         "properties": {
           "can_import": {
             "title": "Can Import",
@@ -27702,7 +27722,7 @@
         "type": "object"
       },
       "MxcProbeView": {
-        "description": "RU-05 — the last measurement of Microsoft's MXC ProcessContainer here.",
+        "description": "The last measurement of Microsoft's MXC ProcessContainer here.",
         "properties": {
           "available": {
             "title": "Available",
@@ -28845,7 +28865,7 @@
         "type": "object"
       },
       "ObservationView": {
-        "description": "MEM-04 — one eidetic observation, as the owner reads it.\n\nEverything here is metadata *about* material the runtime saw. There is no\nfield carrying the material itself, and that is deliberate rather than\nincidental: the point of an observation is that it makes recall possible\nwithout making a second ungoverned copy of everything the agent has read.",
+        "description": "One eidetic observation, as the owner reads it.\n\nEverything here is metadata *about* material the runtime saw. There is no\nfield carrying the material itself, and that is deliberate rather than\nincidental: the point of an observation is that it makes recall possible\nwithout making a second ungoverned copy of everything the agent has read.",
         "properties": {
           "artifact_ref": {
             "anyOf": [
@@ -29321,7 +29341,7 @@
         "type": "object"
       },
       "ParkedApproval": {
-        "description": "An unresolved approval a parked turn is waiting on (BUG-34) — metadata only.",
+        "description": "An unresolved approval a parked turn is waiting on — metadata only.",
         "properties": {
           "approval_id": {
             "title": "Approval Id",
@@ -29620,7 +29640,7 @@
         "type": "object"
       },
       "PatchReviewFinding": {
-        "description": "BR-D04 — one deterministic finding on an exact patch.",
+        "description": "One deterministic finding on an exact patch.",
         "properties": {
           "category": {
             "title": "Category",
@@ -29799,7 +29819,7 @@
         "type": "object"
       },
       "PausedTurn": {
-        "description": "A turn the owner paused (RU-14): ids and counts, never the conversation.",
+        "description": "A turn the owner paused: ids and counts, never the conversation.",
         "properties": {
           "created_at": {
             "title": "Created At",
@@ -29953,7 +29973,7 @@
       },
       "PersonaRequest": {
         "additionalProperties": false,
-        "description": "ADR-0005 — a persona as the owner wrote it. Validated in `raiker.personas`.",
+        "description": "A persona as the owner wrote it. Validated in `raiker.personas`.",
         "properties": {
           "color": {
             "default": "slate",
@@ -30105,7 +30125,7 @@
         "type": "object"
       },
       "PluginCodeRuntime": {
-        "description": "BUG-308 — where this plugin's own code would run on this machine.",
+        "description": "Where this plugin's own code would run on this machine.",
         "properties": {
           "summary": {
             "title": "Summary",
@@ -30153,7 +30173,7 @@
         "type": "object"
       },
       "PluginContributions": {
-        "description": "What a plugin provides, read from the files the runtime loads (BUG-221).",
+        "description": "What a plugin provides, read from the files the runtime loads.",
         "properties": {
           "error": {
             "anyOf": [
@@ -30289,7 +30309,7 @@
         "type": "object"
       },
       "PluginSignatureView": {
-        "description": "What a plugin manifest's signature actually proved (BUG-79).",
+        "description": "What a plugin manifest's signature actually proved.",
         "properties": {
           "explanation": {
             "title": "Explanation",
@@ -30416,7 +30436,7 @@
       },
       "PresetRequest": {
         "additionalProperties": false,
-        "description": "06 §5 — a project preset: a persona and/or a model. No tools, no grants.",
+        "description": "a project preset: a persona and/or a model. No tools, no grants.",
         "properties": {
           "model": {
             "anyOf": [
@@ -30839,7 +30859,7 @@
         "type": "object"
       },
       "ProjectAttachmentView": {
-        "description": "UX-PROJ-04 — a file shared with every chat in a project, as a person names it.\n\n``available`` is false when the id no longer resolves to a file this owner\nholds; the row says so rather than disappearing, because the context still\nnames it and the owner can only remove what they can see.",
+        "description": "A file shared with every chat in a project, as a person names it.\n\n``available`` is false when the id no longer resolves to a file this owner\nholds; the row says so rather than disappearing, because the context still\nnames it and the owner can only remove what they can see.",
         "properties": {
           "attachment_id": {
             "title": "Attachment Id",
@@ -31173,7 +31193,7 @@
         "type": "object"
       },
       "ProjectDeletionPreviewView": {
-        "description": "UX-PROJ-07 — everything a delete removes, counted before it runs.\n\n``folder_files`` and ``folder_bytes`` describe the managed folder Raiker\nremoves from disk; an attached folder is the owner's and is never counted,\nbecause nothing in it is touched. ``folder_truncated`` is true when the\ncount stopped at its ceiling, so the preview reads \"at least\".",
+        "description": "Everything a delete removes, counted before it runs.\n\n``folder_files`` and ``folder_bytes`` describe the managed folder Raiker\nremoves from disk; an attached folder is the owner's and is never counted,\nbecause nothing in it is touched. ``folder_truncated`` is true when the\ncount stopped at its ceiling, so the preview reads \"at least\".",
         "properties": {
           "checkpoints": {
             "title": "Checkpoints",
@@ -31459,7 +31479,7 @@
         "type": "object"
       },
       "ProjectLimitsBody": {
-        "description": "QUI-F21 — the repositories, sites and connections a project's work may reach.",
+        "description": "The repositories, sites and connections a project's work may reach.",
         "properties": {
           "connections": {
             "items": {
@@ -31493,7 +31513,7 @@
       },
       "ProjectLimitsRequest": {
         "additionalProperties": false,
-        "description": "QUI-F21 — what a project's work may reach; an empty list limits nothing.",
+        "description": "What a project's work may reach; an empty list limits nothing.",
         "properties": {
           "connections": {
             "items": {
@@ -32563,7 +32583,7 @@
         "type": "object"
       },
       "PullRequestReceipt": {
-        "description": "BR-12 — what GitHub confirmed about a pull request Raiker opened.",
+        "description": "What GitHub confirmed about a pull request Raiker opened.",
         "properties": {
           "base_branch": {
             "title": "Base Branch",
@@ -32925,7 +32945,7 @@
         "type": "object"
       },
       "ReadinessFact": {
-        "description": "RU-08 — one first-run fact, with the page that fixes it.",
+        "description": "One first-run fact, with the page that fixes it.",
         "properties": {
           "detail": {
             "title": "Detail",
@@ -33023,7 +33043,7 @@
         "type": "object"
       },
       "RecallModeSet": {
-        "description": "MEM-MODE-02 — the owner's ambient-recall mode, as stored.",
+        "description": "The owner's ambient-recall mode, as stored.",
         "properties": {
           "ok": {
             "title": "Ok",
@@ -33135,7 +33155,7 @@
         "type": "object"
       },
       "RecoveryBackupsView": {
-        "description": "BUG-323 — what the lock screen may restore from, read from manifests only.",
+        "description": "What the lock screen may restore from, read from manifests only.",
         "properties": {
           "backups": {
             "items": {
@@ -34135,7 +34155,7 @@
         "type": "object"
       },
       "RemoteAccessView": {
-        "description": "BUG-347 / BUG-358 — how requests reach this host, read from the running process.\n\nNever carries a credential, a code, a secret or a session token: counts,\ntimes and the listener's address only.",
+        "description": "How requests reach this host, read from the running process.\n\nNever carries a credential, a code, a secret or a session token: counts,\ntimes and the listener's address only.",
         "properties": {
           "disabled_while_running": {
             "title": "Disabled While Running",
@@ -34375,7 +34395,7 @@
       },
       "ReplaceApprovalRequest": {
         "additionalProperties": false,
-        "description": "BUG-271 — the reviewer corrected a line, so this is a *different action*.\n\nDeliberately not a field on :class:`ResolveApprovalRequest`. That model refuses\nunknown fields precisely so an edited payload cannot arrive on a\ndecision, and relaxing it would let the relay execute bytes no human read.\nAn edit is submitted as a fresh proposal instead: it gets its own preview,\nits own immutable-intent hash and its own approval, and the approval it\nreplaces resolves as denied with the replacement named — so the audit trail\nsays what happened rather than showing an amendment.",
+        "description": "The reviewer corrected a line, so this is a *different action*.\n\nDeliberately not a field on :class:`ResolveApprovalRequest`. That model refuses\nunknown fields precisely so an edited payload cannot arrive on a\ndecision, and relaxing it would let the relay execute bytes no human read.\nAn edit is submitted as a fresh proposal instead: it gets its own preview,\nits own immutable-intent hash and its own approval, and the approval it\nreplaces resolves as denied with the replacement named — so the audit trail\nsays what happened rather than showing an amendment.",
         "properties": {
           "patch": {
             "default": "",
@@ -34716,7 +34736,7 @@
         "type": "object"
       },
       "RestoreRequested": {
-        "description": "The approval a checkpoint restore raised (BUG-230); nothing has been restored.",
+        "description": "The approval a checkpoint restore raised; nothing has been restored.",
         "properties": {
           "action_id": {
             "title": "Action Id",
@@ -34848,7 +34868,7 @@
         "type": "object"
       },
       "ResumeHandle": {
-        "description": "Whether a turn was parked on this decision, and where it continues (B2).\n\nThe ids and the ADD-02 batch counters are present only when it was.",
+        "description": "Whether a turn was parked on this decision, and where it continues.\n\nThe ids and the earlier batch counters are present only when it was.",
         "properties": {
           "queue_position": {
             "title": "Queue Position",
@@ -34914,7 +34934,7 @@
         "type": "object"
       },
       "ReviewAttestationView": {
-        "description": "BR-D05 — whether a stored review is exactly what this installation signed.\n\n``verified``: signed here and unchanged; ``invalid``: the review or its\nsignature was changed after it was taken; ``unknown_key``: signed by a key\nthis installation does not hold; ``unsigned``: taken before reviews were\nsigned. Evidence only — no state grants or blocks anything.",
+        "description": "Whether a stored review is exactly what this installation signed.\n\n``verified``: signed here and unchanged; ``invalid``: the review or its\nsignature was changed after it was taken; ``unknown_key``: signed by a key\nthis installation does not hold; ``unsigned``: taken before reviews were\nsigned. Evidence only — no state grants or blocks anything.",
         "properties": {
           "key_id": {
             "anyOf": [
@@ -34974,7 +34994,7 @@
         "type": "object"
       },
       "RoutineDelivery": {
-        "description": "QUI-F06 — a routine whose results also go to a channel, with the owner's consent.",
+        "description": "A routine whose results also go to a channel, with the owner's consent.",
         "properties": {
           "channel_name": {
             "title": "Channel Name",
@@ -35343,7 +35363,7 @@
         "type": "object"
       },
       "SchedulerQueue": {
-        "description": "DEC-24 step 1 — due work no pass has claimed, and how long the oldest has waited.",
+        "description": "Due work no pass has claimed, and how long the oldest has waited.",
         "properties": {
           "due": {
             "title": "Due",
@@ -35386,7 +35406,7 @@
         "type": "object"
       },
       "SearchIndexHealth": {
-        "description": "One search index as the host's last check found it (BUG-322, DEC-24 step 6).",
+        "description": "One search index as the host's last check found it.",
         "properties": {
           "checked_at": {
             "title": "Checked At",
@@ -36214,7 +36234,7 @@
         "type": "object"
       },
       "SessionStateView": {
-        "description": "Who this browser is — all three null when nobody is (BUG-267).",
+        "description": "Who this browser is — all three null when nobody is.",
         "properties": {
           "display_name": {
             "anyOf": [
@@ -36909,7 +36929,7 @@
         "type": "object"
       },
       "SetupCheck": {
-        "description": "One row of the system or installation check (DIST-05, DIST-06).",
+        "description": "One row of the system or installation check.",
         "properties": {
           "data": {
             "additionalProperties": true,
@@ -37531,7 +37551,7 @@
         "type": "object"
       },
       "SimilarMemory": {
-        "description": "FIXED-1439 — the approved memory a proposal closely repeats.",
+        "description": "The approved memory a proposal closely repeats.",
         "properties": {
           "basis": {
             "enum": [
@@ -37693,7 +37713,7 @@
         "type": "object"
       },
       "SkillDraft": {
-        "description": "06 §2 — a procedure drafted from one settled turn, waiting for review.",
+        "description": "a procedure drafted from one settled turn, waiting for review.",
         "properties": {
           "body": {
             "title": "Body",
@@ -37812,7 +37832,7 @@
       },
       "SkillDraftDecisionRequest": {
         "additionalProperties": false,
-        "description": "06 §2 — the owner's decision on a drafted skill, with any edits.",
+        "description": "The owner's decision on a drafted skill, with any edits.",
         "properties": {
           "body": {
             "anyOf": [
@@ -38221,7 +38241,7 @@
       },
       "SpeechRuntimeRequest": {
         "additionalProperties": false,
-        "description": "The local transcription runtime dictation should use, if any (BUG-256).\n\nBoth fields are optional so a caller can set the address without restating\nthe model, which is the common case: most transcription servers serve one.",
+        "description": "The local transcription runtime dictation should use, if any.\n\nBoth fields are optional so a caller can set the address without restating\nthe model, which is the common case: most transcription servers serve one.",
         "properties": {
           "cloud_model": {
             "anyOf": [
@@ -38322,7 +38342,7 @@
       },
       "SpendLimitRequest": {
         "additionalProperties": false,
-        "description": "DEC-24 step 2 — the owner's 24-hour spending limit in US dollars; null clears it.",
+        "description": "The owner's 24-hour spending limit in US dollars; null clears it.",
         "properties": {
           "limit_usd": {
             "anyOf": [
@@ -38340,7 +38360,7 @@
         "type": "object"
       },
       "SpendLimitView": {
-        "description": "DEC-24 step 2 — the owner's one spending limit and what the window has spent.",
+        "description": "The owner's one spending limit and what the window has spent.",
         "properties": {
           "limit_usd": {
             "anyOf": [
@@ -38583,7 +38603,7 @@
         "type": "object"
       },
       "StopAllResult": {
-        "description": "GEP-02 — every task, turn and command the stop switch reached, and what would not stop.",
+        "description": "Every task, turn, command and image the stop switch reached, and what would not stop.",
         "properties": {
           "commands": {
             "items": {
@@ -38598,6 +38618,10 @@
             },
             "title": "Failed",
             "type": "array"
+          },
+          "images": {
+            "title": "Images",
+            "type": "integer"
           },
           "safe_boundary": {
             "title": "Safe Boundary",
@@ -38622,6 +38646,7 @@
           "tasks",
           "turns",
           "commands",
+          "images",
           "failed",
           "safe_boundary"
         ],
@@ -38663,7 +38688,7 @@
         "type": "object"
       },
       "StorageSpace": {
-        "description": "DEC-24 step 1 — room left on the volume that holds this workspace.\n\nRead when the page asks, from the operating system; nothing is written. A\nfull disk is the pressure that fails everything at once — the database, a\nbackup, an update's staging — so it is named before it arrives.",
+        "description": "Room left on the volume that holds this workspace.\n\nRead when the page asks, from the operating system; nothing is written. A\nfull disk is the pressure that fails everything at once — the database, a\nbackup, an update's staging — so it is named before it arrives.",
         "properties": {
           "free_bytes": {
             "anyOf": [
@@ -39040,7 +39065,7 @@
         "type": "object"
       },
       "TargetDelegation": {
-        "description": "BR-01 — one active repository delegation a Build turn here would act under.",
+        "description": "One active repository delegation a Build turn here would act under.",
         "properties": {
           "actions_left": {
             "anyOf": [
@@ -39401,7 +39426,7 @@
         "type": "object"
       },
       "TaskDetailView": {
-        "description": "One task at its own address, with the attempts behind its status.\n\nBUG-299 / UX-TASK-04. The board says what a task *is* doing; this says what\nit *has* done — every cycle in order, the decision each waited on, the\ncontinuation that followed and the conversation it produced. It exists\nbecause two shipped changes promised it: a deduplicated Home row that links\nto \"the canonical Tasks detail\", and a stop control that can honestly report\n``outcome_unknown`` and tell the owner to refresh to see the run's state.\n\nNothing here is stored separately. The attempts are derived from the\ngoverned events the task's own lifecycle already writes, so this view can\nnever disagree with the audit log — it *is* the audit log, grouped.",
+        "description": "One task at its own address, with the attempts behind its status.\n\nThe board says what a task *is* doing; this says what\nit *has* done — every cycle in order, the decision each waited on, the\ncontinuation that followed and the conversation it produced. It exists\nbecause two shipped changes promised it: a deduplicated Home row that links\nto \"the canonical Tasks detail\", and a stop control that can honestly report\n``outcome_unknown`` and tell the owner to refresh to see the run's state.\n\nNothing here is stored separately. The attempts are derived from the\ngoverned events the task's own lifecycle already writes, so this view can\nnever disagree with the audit log — it *is* the audit log, grouped.",
         "properties": {
           "approvals": {
             "items": {
@@ -39435,7 +39460,7 @@
       },
       "TaskDraftUpdateRequest": {
         "additionalProperties": false,
-        "description": "06 §1 — edits to a routine draft. Left out keeps the stored value.",
+        "description": "Edits to a routine draft. Left out keeps the stored value.",
         "properties": {
           "description": {
             "anyOf": [
@@ -39607,7 +39632,7 @@
         "type": "object"
       },
       "TaskReceipt": {
-        "description": "QUI-F16 for a task — its own conversation's turn receipts, summed.",
+        "description": "Its own conversation's turn receipts, summed.",
         "properties": {
           "changes": {
             "items": {
@@ -39727,7 +39752,7 @@
         "type": "object"
       },
       "TaskResumed": {
-        "description": "The owner's retry of a parked run (BUG-25); ``task_status`` and ``summary`` once it ran.",
+        "description": "The owner's retry of a parked run; ``task_status`` and ``summary`` once it ran.",
         "properties": {
           "ok": {
             "title": "Ok",
@@ -41316,7 +41341,7 @@
         "type": "object"
       },
       "TurnMemoryDisclosure": {
-        "description": "MEM-MODE-02 — which recall mode a turn ran under and what answered.\n\n``recall_mode`` is the owner's setting; ``effective_mode`` is what ran,\nwhich Incognito turns to ``off``. Labels and counts only.",
+        "description": "Which recall mode a turn ran under and what answered.\n\n``recall_mode`` is the owner's setting; ``effective_mode`` is what ran,\nwhich Incognito turns to ``off``. Labels and counts only.",
         "properties": {
           "brief_count": {
             "title": "Brief Count",
@@ -41380,7 +41405,7 @@
         "type": "object"
       },
       "TurnReceipt": {
-        "description": "QUI-F16 — what one turn used, read, changed and sent, from its own records.",
+        "description": "What one turn used, read, changed and sent, from its own records.",
         "properties": {
           "changes": {
             "items": {
@@ -41576,7 +41601,7 @@
         "type": "object"
       },
       "TurnReceiptFallback": {
-        "description": "MD-5 — the candidate a fallback replaced, and the reason code it gave.",
+        "description": "The candidate a fallback replaced, and the reason code it gave.",
         "properties": {
           "after_provider": {
             "title": "After Provider",
@@ -41595,7 +41620,7 @@
         "type": "object"
       },
       "TurnReceiptLine": {
-        "description": "QUI-F16 — one thing a turn changed or sent, with when it was approved.",
+        "description": "One thing a turn changed or sent, with when it was approved.",
         "properties": {
           "approved_at": {
             "anyOf": [
@@ -41679,7 +41704,7 @@
         "type": "object"
       },
       "TurnSourceExcerpt": {
-        "description": "One cited source, opened at the passage the turn used (C4).",
+        "description": "One cited source, opened at the passage the turn used.",
         "properties": {
           "anchors": {
             "items": {
@@ -41801,7 +41826,7 @@
         "type": "object"
       },
       "TurnSourceView": {
-        "description": "What one turn read: a label and a locator, never the passage itself (C6).",
+        "description": "What one turn read: a label and a locator, never the passage itself.",
         "properties": {
           "attachment_id": {
             "title": "Attachment Id",
@@ -43513,7 +43538,7 @@
       },
       "VoiceSettingsRequest": {
         "additionalProperties": false,
-        "description": "Voice spec §6.2 — every field optional; what is sent is changed.",
+        "description": "Every field optional; what is sent is changed.",
         "properties": {
           "conversation": {
             "anyOf": [
@@ -44004,6 +44029,10 @@
             ],
             "title": "Commands"
           },
+          "images": {
+            "title": "Images",
+            "type": "integer"
+          },
           "tasks": {
             "title": "Tasks",
             "type": "integer"
@@ -44024,6 +44053,7 @@
           "tasks",
           "turns",
           "commands",
+          "images",
           "turn_sessions"
         ],
         "title": "WorkInFlight",
@@ -44119,7 +44149,7 @@
         "type": "object"
       },
       "WorkThreadView": {
-        "description": "One thread of the owner's work, whatever started it (GAP-CHAT C18).\n\nChat search covered titles and message text, which answers *\"where did I say\nthat\"* and not *\"what am I working on\"*. Those are different questions: the\nsecond one spans conversations the owner typed **and** the threads a routine\nis advancing on its own (C11), it wants the project each sits in, and it\nwants to know which of them is blocked on the owner.\n\nEvery field here is read from a row that already existed. This view invents\nno state; it is the join nothing was performing.",
+        "description": "One thread of the owner's work, whatever started it.\n\nChat search covered titles and message text, which answers *\"where did I say\nthat\"* and not *\"what am I working on\"*. Those are different questions: the\nsecond one spans conversations the owner typed **and** the threads a routine\nis advancing on its own, it wants the project each sits in, and it\nwants to know which of them is blocked on the owner.\n\nEvery field here is read from a row that already existed. This view invents\nno state; it is the join nothing was performing.",
         "properties": {
           "archived": {
             "default": false,
@@ -44306,7 +44336,7 @@
   "paths": {
     "/api/account": {
       "delete": {
-        "description": "Irreversibly delete this account (DEC-10 step 8).\n\nRequires an elevated (re-authenticated) session *and* the account's\nusername typed as ``confirm``: the step-up proves who is asking, the typed\nname proves which irreversible thing they meant to ask for.",
+        "description": "Irreversibly delete this account.\n\nRequires an elevated (re-authenticated) session *and* the account's\nusername typed as ``confirm``: the step-up proves who is asking, the typed\nname proves which irreversible thing they meant to ask for.",
         "operationId": "delete_account_api_account_delete",
         "parameters": [
           {
@@ -44347,7 +44377,7 @@
     },
     "/api/account/deletion-preview": {
       "get": {
-        "description": "DEC-10 step 8 — the server's own count of what Delete account removes.",
+        "description": "The server's own count of what Delete account removes.",
         "operationId": "account_deletion_preview_api_account_deletion_preview_get",
         "responses": {
           "200": {
@@ -44409,7 +44439,7 @@
     },
     "/api/approvals/resumable": {
       "get": {
-        "description": "Parked turns this account may continue right now (BUG-24).\n\nA Chat tab that did not resolve the approval itself has no way to learn that\nanother tab did. This is that signal, made authoritative rather than\ninferred: the server already knows which suspended turns have a recorded\noutcome and have not yet been claimed, so a client asks rather than guesses.\n\nThe read is authenticated and principal-scoped, returns ids only, and is\nidempotent — polling it changes nothing. Exactly-once resumption is still\nenforced where it always was, by ``claim_suspended_turn``: a turn listed to\ntwo tabs can only ever be claimed by one of them.",
+        "description": "Parked turns this account may continue right now.\n\nA Chat tab that did not resolve the approval itself has no way to learn that\nanother tab did. This is that signal, made authoritative rather than\ninferred: the server already knows which suspended turns have a recorded\noutcome and have not yet been claimed, so a client asks rather than guesses.\n\nThe read is authenticated and principal-scoped, returns ids only, and is\nidempotent — polling it changes nothing. Exactly-once resumption is still\nenforced where it always was, by ``claim_suspended_turn``: a turn listed to\ntwo tabs can only ever be claimed by one of them.",
         "operationId": "list_resumable_turns_api_approvals_resumable_get",
         "parameters": [
           {
@@ -44573,7 +44603,7 @@
     },
     "/api/approvals/{approval_id}/answer": {
       "post": {
-        "description": "Answer a mid-turn question and let the turn continue (ADD-22).\n\nThe question parked the turn through the approval transport, and this is the\nhalf that is not an approval: nothing is granted, nothing is executed, and\nthe outcome handed back to the model is what the owner chose. An ordinary\napproval cannot be answered here for the mirror of the reason a question\ncannot be approved next door — the two kinds resolve through different doors\nso neither can be mistaken for the other.",
+        "description": "Answer a mid-turn question and let the turn continue.\n\nThe question parked the turn through the approval transport, and this is the\nhalf that is not an approval: nothing is granted, nothing is executed, and\nthe outcome handed back to the model is what the owner chose. An ordinary\napproval cannot be answered here for the mirror of the reason a question\ncannot be approved next door — the two kinds resolve through different doors\nso neither can be mistaken for the other.",
         "operationId": "answer_owner_question_api_approvals__approval_id__answer_post",
         "parameters": [
           {
@@ -44938,7 +44968,7 @@
     },
     "/api/approvals/{approval_id}/undo-send": {
       "post": {
-        "description": "QUI-F19 — take back an approved send while it is still held. Nothing leaves.\n\nAnswers 409 ``send_not_held`` when there is nothing to take back: the window\nclosed and it was sent, it was never held, or it is not this owner's.",
+        "description": "Take back an approved send while it is still held. Nothing leaves.\n\nAnswers 409 ``send_not_held`` when there is nothing to take back: the window\nclosed and it was sent, it was never held, or it is not this owner's.",
         "operationId": "undo_held_send_api_approvals__approval_id__undo_send_post",
         "parameters": [
           {
@@ -45016,7 +45046,7 @@
     },
     "/api/attention": {
       "get": {
-        "description": "DEC-02 — everything waiting on the owner, read from each subsystem's own record.\n\nReferences and counts only; an item is gone when its subsystem says it is\nresolved. A subsystem that cannot be read is listed in ``unknown``.",
+        "description": "Everything waiting on the owner, read from each subsystem's own record.\n\nReferences and counts only; an item is gone when its subsystem says it is\nresolved. A subsystem that cannot be read is listed in ``unknown``.",
         "operationId": "get_attention_api_attention_get",
         "responses": {
           "200": {
@@ -45330,7 +45360,7 @@
     },
     "/api/auth/mfa/disable": {
       "post": {
-        "description": "Turn MFA off, with fresh MFA; remote access is suspended at once (BUG-358).",
+        "description": "Turn MFA off, with fresh MFA; remote access is suspended at once.",
         "operationId": "mfa_disable_api_auth_mfa_disable_post",
         "responses": {
           "200": {
@@ -45349,7 +45379,7 @@
     },
     "/api/auth/mfa/enroll": {
       "post": {
-        "description": "Start enrolment, or (BUG-358) a reset of an active one, which needs fresh MFA.\n\nA reset is staged: the current authenticator keeps working, and remote\naccess with it, until the new one's first code is confirmed.",
+        "description": "Start enrolment, or a reset of an active one, which needs fresh MFA.\n\nA reset is staged: the current authenticator keeps working, and remote\naccess with it, until the new one's first code is confirmed.",
         "operationId": "mfa_enroll_api_auth_mfa_enroll_post",
         "responses": {
           "200": {
@@ -45596,7 +45626,7 @@
     },
     "/api/auth/session-state": {
       "get": {
-        "description": "Whether this browser is signed in — an answer, never a failure (BUG-267).\n\nThe page asks this once on boot to decide between the workspace and the lock\nscreen, and \"nobody\" is one of the two expected answers. Asking it of\n``/api/auth/whoami`` made the browser write a failed request to the console\non every locked load, which is how a console stops being the place a real\nfault stands out. So the boot question gets a route that answers it: ``200``\nwith a null principal, and ``200`` with the principal when there is one.\n\nIt is not a second way in. Nothing here is readable without a live session —\na caller that is not signed in learns only that it is not signed in, which is\nwhat it asked. The stale readable CSRF cookie is cleared on that answer, so\nthe *next* load has nothing to ask with and does not ask at all.",
+        "description": "Whether this browser is signed in — an answer, never a failure.\n\nThe page asks this once on boot to decide between the workspace and the lock\nscreen, and \"nobody\" is one of the two expected answers. Asking it of\n``/api/auth/whoami`` made the browser write a failed request to the console\non every locked load, which is how a console stops being the place a real\nfault stands out. So the boot question gets a route that answers it: ``200``\nwith a null principal, and ``200`` with the principal when there is one.\n\nIt is not a second way in. Nothing here is readable without a live session —\na caller that is not signed in learns only that it is not signed in, which is\nwhat it asked. The stale readable CSRF cookie is cleared on that answer, so\nthe *next* load has nothing to ask with and does not ask at all.",
         "operationId": "session_state_api_auth_session_state_get",
         "responses": {
           "200": {
@@ -45694,7 +45724,7 @@
     },
     "/api/auth/whoami": {
       "get": {
-        "description": "Who this browser is — the governed read, which refuses when nobody is (BUG-253).\n\nA safe read, so no CSRF proof is required. It answers 401 exactly as every\nother governed route does when there is no live session. That is right for a\ncaller that *needs* an identity — the CLI, a script, a test — and wrong for\nthe page's own boot probe, which has ``/api/auth/session-state`` instead.",
+        "description": "Who this browser is — the governed read, which refuses when nobody is.\n\nA safe read, so no CSRF proof is required. It answers 401 exactly as every\nother governed route does when there is no live session. That is right for a\ncaller that *needs* an identity — the CLI, a script, a test — and wrong for\nthe page's own boot probe, which has ``/api/auth/session-state`` instead.",
         "operationId": "whoami_api_auth_whoami_get",
         "responses": {
           "200": {
@@ -45713,7 +45743,7 @@
     },
     "/api/backups": {
       "get": {
-        "description": "DEC-24 step 5 — the encrypted backups of this workspace's database, newest first.",
+        "description": "The encrypted backups of this workspace's database, newest first.",
         "operationId": "list_backups_api_backups_get",
         "responses": {
           "200": {
@@ -46232,7 +46262,7 @@
     },
     "/api/build/boundary": {
       "get": {
-        "description": "Where a Build turn would run: Project → repository → environment → model.\n\nDEC-06 step 1. Resolved from the same stored selections a turn reads, with\nthe first link that would stop a turn named and its one remedy. The\nproject is the client's proposal, resolved against this owner's projects;\nan id that names none comes back as no project.",
+        "description": "Where a Build turn would run: Project → repository → environment → model.\n\nResolved from the same stored selections a turn reads, with\nthe first link that would stop a turn named and its one remedy. The\nproject is the client's proposal, resolved against this owner's projects;\nan id that names none comes back as no project.",
         "operationId": "get_build_boundary_api_build_boundary_get",
         "parameters": [
           {
@@ -46797,7 +46827,7 @@
     },
     "/api/channels/deliver-test": {
       "post": {
-        "description": "Send one test delivery through the governed outbound path.\n\nNot a shortcut: this builds a governed action and routes it through the\nruntime authority, so a closed `external_channel_runtime` gate refuses it\nwith `disabled_by_capability_gate` and an unallowlisted host refuses it at\nthe egress boundary — exactly as a real delivery would. It names no\ndestination: it goes where the channel delivers (UX-MSG-04).",
+        "description": "Send one test delivery through the governed outbound path.\n\nNot a shortcut: this builds a governed action and routes it through the\nruntime authority, so a closed `external_channel_runtime` gate refuses it\nwith `disabled_by_capability_gate` and an unallowlisted host refuses it at\nthe egress boundary — exactly as a real delivery would. It names no\ndestination: it goes where the channel delivers.",
         "operationId": "deliver_channel_test_api_channels_deliver_test_post",
         "requestBody": {
           "content": {
@@ -46836,7 +46866,7 @@
     },
     "/api/channels/deliveries/{receipt_id}/reviewed": {
       "post": {
-        "description": "DEC-14 step 7 — take a failed or unknown delivery off the review list.\n\nNothing is sent: a delivery that may already have arrived is the owner's to\nfollow up, not Raiker's to repeat.",
+        "description": "Take a failed or unknown delivery off the review list.\n\nNothing is sent: a delivery that may already have arrived is the owner's to\nfollow up, not Raiker's to repeat.",
         "operationId": "mark_channel_delivery_reviewed_api_channels_deliveries__receipt_id__reviewed_post",
         "parameters": [
           {
@@ -46876,7 +46906,7 @@
     },
     "/api/channels/deliveries/{receipt_id}/send": {
       "post": {
-        "description": "Send a reply that was held because it carries sensitive information (BUG-315).",
+        "description": "Send a reply that was held because it carries sensitive information.",
         "operationId": "send_held_channel_reply_api_channels_deliveries__receipt_id__send_post",
         "parameters": [
           {
@@ -47090,7 +47120,7 @@
     },
     "/api/channels/pairings/{pairing_id}/destination": {
       "put": {
-        "description": "UX-MSG-04 — bind where a webhook channel delivers. Telegram has no URL.",
+        "description": "Bind where a webhook channel delivers. Telegram has no URL.",
         "operationId": "set_channel_destination_api_channels_pairings__pairing_id__destination_put",
         "parameters": [
           {
@@ -47189,7 +47219,7 @@
     },
     "/api/channels/pairings/{pairing_id}/paused": {
       "put": {
-        "description": "DEC-14 step 10 — hold a channel: messages are kept, no work starts, nothing is sent.",
+        "description": "Hold a channel: messages are kept, no work starts, nothing is sent.",
         "operationId": "set_channel_paused_api_channels_pairings__pairing_id__paused_put",
         "parameters": [
           {
@@ -47289,7 +47319,7 @@
     },
     "/api/channels/pairings/{pairing_id}/route-preview": {
       "get": {
-        "description": "06 §3 — where a message from ``sender_id`` would land, and which rule says so.",
+        "description": "Where a message from ``sender_id`` would land, and which rule says so.",
         "operationId": "preview_channel_route_api_channels_pairings__pairing_id__route_preview_get",
         "parameters": [
           {
@@ -47387,7 +47417,7 @@
     },
     "/api/channels/pairings/{pairing_id}/sender-routes": {
       "put": {
-        "description": "06 §3 — exact bindings: one verified sender to one project and conversation.",
+        "description": "Exact bindings: one verified sender to one project and conversation.",
         "operationId": "set_channel_sender_routes_api_channels_pairings__pairing_id__sender_routes_put",
         "parameters": [
           {
@@ -47658,7 +47688,7 @@
     },
     "/api/channels/{connector_id}/inbound": {
       "post": {
-        "description": "One message on the reference webhook.\n\nDEC-14 step 4 — a caller that may re-send sends ``Idempotency-Key``; a\nrepeat of a message already accepted under it is answered with the first\nmessage's receipt and runs nothing.\n\nDEC-14 step 5 — a caller may sign instead of presenting the secret:\n``X-Raiker-Timestamp`` and ``X-Raiker-Signature``, verified before routing,\nwithin five minutes, once. With\n``RAIKER_CHANNEL_INBOUND_REQUIRE_SIGNATURE`` set, an unsigned message is\nrefused.",
+        "description": "One message on the reference webhook.\n\nA caller that may re-send sends ``Idempotency-Key``; a\nrepeat of a message already accepted under it is answered with the first\nmessage's receipt and runs nothing.\n\nA caller may sign instead of presenting the secret:\n``X-Raiker-Timestamp`` and ``X-Raiker-Signature``, verified before routing,\nwithin five minutes, once. With\n``RAIKER_CHANNEL_INBOUND_REQUIRE_SIGNATURE`` set, an unsigned message is\nrefused.",
         "operationId": "receive_inbound_api_channels__connector_id__inbound_post",
         "parameters": [
           {
@@ -47819,7 +47849,7 @@
         "summary": "Remove Channel Secret"
       },
       "put": {
-        "description": "ADR-0007 — keep a channel's bot token encrypted in Raiker. No read returns it.",
+        "description": "Keep a channel's bot token encrypted in Raiker. No read returns it.",
         "operationId": "set_channel_secret_api_channels__connector_id__secrets__name__put",
         "parameters": [
           {
@@ -48109,7 +48139,7 @@
     },
     "/api/checkpoints/{checkpoint_id}/branch": {
       "post": {
-        "description": "Branch the conversation from this checkpoint into a second one (C14).\n\nThe original conversation is untouched: no turn is rewritten and nothing that\nfollowed the checkpoint is discarded. The branch is a new session seeded from\nthe checkpoint's state summary and memory candidates, owned by the same user,\nand every turn taken in it is governed exactly as one in the original.",
+        "description": "Branch the conversation from this checkpoint into a second one.\n\nThe original conversation is untouched: no turn is rewritten and nothing that\nfollowed the checkpoint is discarded. The branch is a new session seeded from\nthe checkpoint's state summary and memory candidates, owned by the same user,\nand every turn taken in it is governed exactly as one in the original.",
         "operationId": "branch_conversation_api_checkpoints__checkpoint_id__branch_post",
         "parameters": [
           {
@@ -48159,7 +48189,7 @@
     },
     "/api/checkpoints/{checkpoint_id}/branch-plan": {
       "get": {
-        "description": "What branching a conversation from this checkpoint would seed (C14).\n\nMetadata-only, and deliberately not the restore preflight: a branch writes no\nworkspace file, so it is not an approval-gated mutation. It reports the state\nsummary and memory-candidate count the new conversation would start from.",
+        "description": "What branching a conversation from this checkpoint would seed.\n\nMetadata-only, and deliberately not the restore preflight: a branch writes no\nworkspace file, so it is not an approval-gated mutation. It reports the state\nsummary and memory-candidate count the new conversation would start from.",
         "operationId": "get_conversation_branch_plan_api_checkpoints__checkpoint_id__branch_plan_get",
         "parameters": [
           {
@@ -48199,7 +48229,7 @@
     },
     "/api/checkpoints/{checkpoint_id}/restore": {
       "post": {
-        "description": "Raise the governed approval that rewinds the workspace to a checkpoint.\n\nBUG-230. ``CheckpointRestoreExecutor`` has been implemented, registered,\nclassified and tested since Workstream B, and nothing in the product ever\nconstructed a ``checkpoint_restore`` action — so \"recoverable\" was a claim\nwith no control behind it. This route is the caller.\n\nIt performs no restore of its own. It recomputes the preflight (so a caller\ncannot name files), records the proposal, and returns an approval id. The\nrestore itself runs only when a human approves it, and re-passes its own\ncapability gate, policy review and posture check at that point. A restore\nthat would overwrite work last changed by a *different* principal is marked\ncritical here, so it takes the human-only, step-up lifecycle rather than the\nordinary relay — the same rule ``classify_critical`` applies at execution.",
+        "description": "Raise the governed approval that rewinds the workspace to a checkpoint.\n\n``CheckpointRestoreExecutor`` has been implemented, registered,\nclassified and tested since an earlier fix, and nothing in the product ever\nconstructed a ``checkpoint_restore`` action — so \"recoverable\" was a claim\nwith no control behind it. This route is the caller.\n\nIt performs no restore of its own. It recomputes the preflight (so a caller\ncannot name files), records the proposal, and returns an approval id. The\nrestore itself runs only when a human approves it, and re-passes its own\ncapability gate, policy review and posture check at that point. A restore\nthat would overwrite work last changed by a *different* principal is marked\ncritical here, so it takes the human-only, step-up lifecycle rather than the\nordinary relay — the same rule ``classify_critical`` applies at execution.",
         "operationId": "request_checkpoint_restore_api_checkpoints__checkpoint_id__restore_post",
         "parameters": [
           {
@@ -48279,7 +48309,7 @@
     },
     "/api/code/map": {
       "get": {
-        "description": "B9 — the code map's state for the repository Build is pointed at.\n\nMetadata only: the gate, the decision mode, the repository, and the counts.\nNever a path, never a symbol, so the status call cannot become a listing of\nthe owner's tree over a route meant to describe an index.",
+        "description": "The code map's state for the repository Build is pointed at.\n\nMetadata only: the gate, the decision mode, the repository, and the counts.\nNever a path, never a symbol, so the status call cannot become a listing of\nthe owner's tree over a route meant to describe an index.",
         "operationId": "get_code_map_status_api_code_map_get",
         "responses": {
           "200": {
@@ -48298,7 +48328,7 @@
     },
     "/api/code/map/paths": {
       "get": {
-        "description": "B19 — completion for an `@`-mention in the Build composer.\n\nPaths and languages only, read out of the index the owner explicitly built,\nbehind the same `code_map_indexing` gate as every other code-map read. It\nlists nothing the owner's own indexing run did not already accept, and a map\nthat was never built answers with a named reason and the control that fixes\nit rather than an empty menu.",
+        "description": "Completion for an `@`-mention in the Build composer.\n\nPaths and languages only, read out of the index the owner explicitly built,\nbehind the same `code_map_indexing` gate as every other code-map read. It\nlists nothing the owner's own indexing run did not already accept, and a map\nthat was never built answers with a named reason and the control that fixes\nit rather than an empty menu.",
         "operationId": "get_code_map_paths_api_code_map_paths_get",
         "parameters": [
           {
@@ -48638,7 +48668,7 @@
     },
     "/api/code/repos/{repo_id}/diagnostics": {
       "get": {
-        "description": "Parse-level problems for one open file (GAP-BUILD B10).\n\nThe workspace could show an owner a file and not tell them it no longer\nparses, which is the one thing they most want to know about a file the agent\njust edited. This is the same read the agent's own ``diagnostics`` tool\nperforms, through the same service and the same ``language_intelligence``\ngate, so the browser and the model see one answer rather than two.\n\nA file whose language this runtime cannot parse comes back with\n``checked: false``. The UI must say *not checked* for it — never *no\nproblems* — for the same reason the tool does.",
+        "description": "Parse-level problems for one open file.\n\nThe workspace could show an owner a file and not tell them it no longer\nparses, which is the one thing they most want to know about a file the agent\njust edited. This is the same read the agent's own ``diagnostics`` tool\nperforms, through the same service and the same ``language_intelligence``\ngate, so the browser and the model see one answer rather than two.\n\nA file whose language this runtime cannot parse comes back with\n``checked: false``. The UI must say *not checked* for it — never *no\nproblems* — for the same reason the tool does.",
         "operationId": "read_code_repo_diagnostics_api_code_repos__repo_id__diagnostics_get",
         "parameters": [
           {
@@ -48754,7 +48784,7 @@
     },
     "/api/code/repos/{repo_id}/provenance": {
       "get": {
-        "description": "BR-D05 — recent commits and whether each says, provably, that Raiker made it.\n\n``recorded`` means the commit's trailers name a session and turn this\naccount's Raiker holds; ``unrecorded`` means they claim Raiker and nothing\nhere backs them. Evidence only — nothing reads it to decide anything.",
+        "description": "Recent commits and whether each says, provably, that Raiker made it.\n\n``recorded`` means the commit's trailers name a session and turn this\naccount's Raiker holds; ``unrecorded`` means they claim Raiker and nothing\nhere backs them. Evidence only — nothing reads it to decide anything.",
         "operationId": "read_code_repo_provenance_api_code_repos__repo_id__provenance_get",
         "parameters": [
           {
@@ -48794,7 +48824,7 @@
     },
     "/api/code/repos/{repo_id}/pull-requests": {
       "get": {
-        "description": "BR-12 — receipts for the pull requests Raiker opened on this repository.\n\nEach receipt is what GitHub said when the pull request was read back after\nit was created. Evidence only: nothing reads a receipt to allow anything.",
+        "description": "Receipts for the pull requests Raiker opened on this repository.\n\nEach receipt is what GitHub said when the pull request was read back after\nit was created. Evidence only: nothing reads a receipt to allow anything.",
         "operationId": "read_code_repo_pull_requests_api_code_repos__repo_id__pull_requests_get",
         "parameters": [
           {
@@ -48834,7 +48864,7 @@
     },
     "/api/code/repos/{repo_id}/review": {
       "get": {
-        "description": "BR-D04 — the stored review of the current patch, if one was taken.",
+        "description": "The stored review of the current patch, if one was taken.",
         "operationId": "read_code_repo_review_api_code_repos__repo_id__review_get",
         "parameters": [
           {
@@ -48872,7 +48902,7 @@
         "summary": "Read Code Repo Review"
       },
       "post": {
-        "description": "BR-D04 — review the exact current patch, once per patch.\n\nReviewing a patch that already has a stored review returns that review with\n``reused: true``: the same finding is never raised twice for the same\nchange. Nothing in the working tree changes.",
+        "description": "Review the exact current patch, once per patch.\n\nReviewing a patch that already has a stored review returns that review with\n``reused: true``: the same finding is never raised twice for the same\nchange. Nothing in the working tree changes.",
         "operationId": "review_code_repo_patch_api_code_repos__repo_id__review_post",
         "parameters": [
           {
@@ -48912,7 +48942,7 @@
     },
     "/api/code/repos/{repo_id}/review/model": {
       "post": {
-        "description": "BR-D04 — ask a connected model to read the exact current patch, once per patch and model.\n\nThe patch is credential-redacted and framed as untrusted data, no tools are\noffered, and the reading is stored by the patch fingerprint and the model.\nIts findings are marked as the model's and never decide whether a turn is\nverified. The request reaches the provider only through the owner's own\nrouter: their gates and saved connections apply.",
+        "description": "Ask a connected model to read the exact current patch, once per patch and model.\n\nThe patch is credential-redacted and framed as untrusted data, no tools are\noffered, and the reading is stored by the patch fingerprint and the model.\nIts findings are marked as the model's and never decide whether a turn is\nverified. The request reaches the provider only through the owner's own\nrouter: their gates and saved connections apply.",
         "operationId": "model_review_code_repo_patch_api_code_repos__repo_id__review_model_post",
         "parameters": [
           {
@@ -48962,7 +48992,7 @@
     },
     "/api/code/repos/{repo_id}/target": {
       "get": {
-        "description": "BR-D02 — where a Build turn on this repository would actually run.\n\nThe folder, repository identity, branch, commit and command environment,\nwith the fingerprint the turn is bound to. Read-only; a GitHub coordinate\nanswers ``remote_only`` and a moved folder ``folder_missing`` rather than\npretending the workspace root is the target.",
+        "description": "Where a Build turn on this repository would actually run.\n\nThe folder, repository identity, branch, commit and command environment,\nwith the fingerprint the turn is bound to. Read-only; a GitHub coordinate\nanswers ``remote_only`` and a moved folder ``folder_missing`` rather than\npretending the workspace root is the target.",
         "operationId": "read_code_repo_target_api_code_repos__repo_id__target_get",
         "parameters": [
           {
@@ -49042,7 +49072,7 @@
     },
     "/api/code/repos/{repo_id}/worktrees": {
       "post": {
-        "description": "BR-03 — a separate worktree on a new ``raiker/`` branch, for concurrent Build work.\n\nCreates ``<repo>.worktrees/<name>`` from HEAD and connects it as its own\nrepository. The main checkout is untouched; an existing branch, or one\nchecked out elsewhere, is refused rather than shared.",
+        "description": "A separate worktree on a new ``raiker/`` branch, for concurrent Build work.\n\nCreates ``<repo>.worktrees/<name>`` from HEAD and connects it as its own\nrepository. The main checkout is untouched; an existing branch, or one\nchecked out elsewhere, is refused rather than shared.",
         "operationId": "create_code_worktree_api_code_repos__repo_id__worktrees_post",
         "parameters": [
           {
@@ -49147,7 +49177,7 @@
     },
     "/api/command-promotions/{promotion_id}/undo": {
       "post": {
-        "description": "SB-5 — put the project back as it was before an Apply.\n\nRefused, touching nothing, when any file the Apply wrote has changed since:\nundoing then would destroy the owner's later work.",
+        "description": "Put the project back as it was before an Apply.\n\nRefused, touching nothing, when any file the Apply wrote has changed since:\nundoing then would destroy the owner's later work.",
         "operationId": "undo_task_workspace_promotion_api_command_promotions__promotion_id__undo_post",
         "parameters": [
           {
@@ -49456,7 +49486,7 @@
     },
     "/api/command-sandbox/mxc/probe": {
       "post": {
-        "description": "RU-05 — measure Microsoft's MXC ProcessContainer on this PC now.\n\nWindows only. Runs the runner's own probe (synthetic fixtures, MXC\ntelemetry routing off in Raiker's build) and keeps the verdict, which the\nsandbox view then reports. It does not change which boundary runs commands.",
+        "description": "Measure Microsoft's MXC ProcessContainer on this PC now.\n\nWindows only. Runs the runner's own probe (synthetic fixtures, MXC\ntelemetry routing off in Raiker's build) and keeps the verdict, which the\nsandbox view then reports. It does not change which boundary runs commands.",
         "operationId": "probe_command_sandbox_mxc_api_command_sandbox_mxc_probe_post",
         "responses": {
           "200": {
@@ -49957,7 +49987,7 @@
     },
     "/api/connector-store/{connector_id}/accounts": {
       "get": {
-        "description": "QUI-F07 — this connector's named accounts, default first. Never a credential.",
+        "description": "This connector's named accounts, default first. Never a credential.",
         "operationId": "list_connector_accounts_api_connector_store__connector_id__accounts_get",
         "parameters": [
           {
@@ -49995,7 +50025,7 @@
         "summary": "List Connector Accounts"
       },
       "post": {
-        "description": "QUI-F07 — add a named account. It has no credential until one is saved for it.",
+        "description": "Add a named account. It has no credential until one is saved for it.",
         "operationId": "add_connector_account_api_connector_store__connector_id__accounts_post",
         "parameters": [
           {
@@ -50045,7 +50075,7 @@
     },
     "/api/connector-store/{connector_id}/accounts/{account_id}": {
       "delete": {
-        "description": "QUI-F07 — remove a further account and its credential. The default stays.",
+        "description": "Remove a further account and its credential. The default stays.",
         "operationId": "remove_connector_account_api_connector_store__connector_id__accounts__account_id__delete",
         "parameters": [
           {
@@ -50092,7 +50122,7 @@
         "summary": "Remove Connector Account"
       },
       "put": {
-        "description": "QUI-F07 — name an account, the default included (\"Work Gmail\").",
+        "description": "Name an account, the default included (\"Work Gmail\").",
         "operationId": "rename_connector_account_api_connector_store__connector_id__accounts__account_id__put",
         "parameters": [
           {
@@ -50151,7 +50181,7 @@
     },
     "/api/connector-store/{connector_id}/accounts/{account_id}/credentials": {
       "put": {
-        "description": "QUI-F07 — the credential for one named account, in that account's own slot.",
+        "description": "The credential for one named account, in that account's own slot.",
         "operationId": "set_connector_account_credentials_api_connector_store__connector_id__accounts__account_id__credentials_put",
         "parameters": [
           {
@@ -50266,7 +50296,7 @@
     },
     "/api/connector-store/{connector_id}/activity": {
       "get": {
-        "description": "QUI-P04 — what Raiker last did with this connection: the newest ten calls.",
+        "description": "What Raiker last did with this connection: the newest ten calls.",
         "operationId": "connector_activity_api_connector_store__connector_id__activity_get",
         "parameters": [
           {
@@ -50634,7 +50664,7 @@
     },
     "/api/design/assets/import": {
       "post": {
-        "description": "DW-04 — the owner's own picture or logo, stored as an asset. No provider is involved.\n\nThe bytes pass the same validator as any image upload (allowlisted type,\nsize cap, content sniff). The row is an ``import``: provider ``owner``, no\nmodel and no prompt beyond the file's name. Sending it to a provider later\n— to edit it — is a separate, governed request the owner makes under Images.",
+        "description": "The owner's own picture or logo, stored as an asset. No provider is involved.\n\nThe bytes pass the same validator as any image upload (allowlisted type,\nsize cap, content sniff). The row is an ``import``: provider ``owner``, no\nmodel and no prompt beyond the file's name. Sending it to a provider later\n— to edit it — is a separate, governed request the owner makes under Images.",
         "operationId": "import_design_asset_api_design_assets_import_post",
         "requestBody": {
           "content": {
@@ -50673,7 +50703,7 @@
     },
     "/api/design/assets/{asset_id}/palette": {
       "get": {
-        "description": "DW-06 — the dominant colours of one of the owner's pictures, read here, sent nowhere.",
+        "description": "The dominant colours of one of the owner's pictures, read here, sent nowhere.",
         "operationId": "read_design_asset_palette_api_design_assets__asset_id__palette_get",
         "parameters": [
           {
@@ -50713,7 +50743,7 @@
     },
     "/api/design/assets/{asset_id}/usage": {
       "get": {
-        "description": "DW-05 — the documents that place this image, asked before it is put away.",
+        "description": "The documents that place this image, asked before it is put away.",
         "operationId": "read_design_asset_usage_api_design_assets__asset_id__usage_get",
         "parameters": [
           {
@@ -50769,7 +50799,7 @@
         "summary": "List Design Documents"
       },
       "post": {
-        "description": "DW-01 — a new document with one empty frame. Filing it is explicit and optional.",
+        "description": "A new document with one empty frame. Filing it is explicit and optional.",
         "operationId": "create_design_document_api_design_documents_post",
         "requestBody": {
           "content": {
@@ -50970,7 +51000,7 @@
         "summary": "List Design Exports"
       },
       "post": {
-        "description": "DW-11 — write one frame out, recording version, settings, validation and the file's hash.\n\nThe stored document is never flattened; an export is a separate file. A\nfailing validation does not stop the owner exporting — it is recorded with\nthe export, so the file says what was known about it.",
+        "description": "Write one frame out, recording version, settings, validation and the file's hash.\n\nThe stored document is never flattened; an export is a separate file. A\nfailing validation does not stop the owner exporting — it is recorded with\nthe export, so the file says what was known about it.",
         "operationId": "export_design_frame_api_design_documents__document_id__exports_post",
         "parameters": [
           {
@@ -51020,7 +51050,7 @@
     },
     "/api/design/documents/{document_id}/handoff": {
       "post": {
-        "description": "DW-11 — selected frames of this exact version, as a bounded Markdown document for Build.\n\nIt is stored as one of the owner's attachments, so Build's composer carries\nit through the governed attachment path, labelled untrusted. It grants\nBuild nothing: writes there still go through Build's own modes and approvals.",
+        "description": "Selected frames of this exact version, as a bounded Markdown document for Build.\n\nIt is stored as one of the owner's attachments, so Build's composer carries\nit through the governed attachment path, labelled untrusted. It grants\nBuild nothing: writes there still go through Build's own modes and approvals.",
         "operationId": "hand_design_to_build_api_design_documents__document_id__handoff_post",
         "parameters": [
           {
@@ -51109,7 +51139,7 @@
     },
     "/api/design/documents/{document_id}/operations": {
       "post": {
-        "description": "DW-02 / DW-08 — the owner's direct edits, as typed operations against ``base_version``.",
+        "description": "The owner's direct edits, as typed operations against ``base_version``.",
         "operationId": "apply_design_operations_api_design_documents__document_id__operations_post",
         "parameters": [
           {
@@ -51196,7 +51226,7 @@
         "summary": "List Design Proposals"
       },
       "post": {
-        "description": "DW-07 — ask the owner's chosen model for a plan and typed operations on one frame.\n\nThe answer is stored as a proposal and applied only when the owner accepts it.",
+        "description": "Ask the owner's chosen model for a plan and typed operations on one frame.\n\nThe answer is stored as a proposal and applied only when the owner accepts it.",
         "operationId": "propose_design_change_api_design_documents__document_id__proposals_post",
         "parameters": [
           {
@@ -51334,7 +51364,7 @@
     },
     "/api/design/documents/{document_id}/system": {
       "post": {
-        "description": "DW-06 — apply exactly the previewed plan to this one document, as one version.",
+        "description": "Apply exactly the previewed plan to this one document, as one version.",
         "operationId": "choose_design_system_api_design_documents__document_id__system_post",
         "parameters": [
           {
@@ -51384,7 +51414,7 @@
     },
     "/api/design/documents/{document_id}/system/preview": {
       "post": {
-        "description": "DW-06 — every layer the choice would change, from what to what. Writes nothing.",
+        "description": "Every layer the choice would change, from what to what. Writes nothing.",
         "operationId": "preview_design_system_api_design_documents__document_id__system_preview_post",
         "parameters": [
           {
@@ -51434,7 +51464,7 @@
     },
     "/api/design/documents/{document_id}/undo": {
       "post": {
-        "description": "DW-08 — structured undo: the state before the last change, written as a new version.\n\nNothing in the history is removed, so an undo can itself be redone.",
+        "description": "Structured undo: the state before the last change, written as a new version.\n\nNothing in the history is removed, so an undo can itself be redone.",
         "operationId": "undo_design_change_api_design_documents__document_id__undo_post",
         "parameters": [
           {
@@ -51484,7 +51514,7 @@
     },
     "/api/design/documents/{document_id}/validation": {
       "get": {
-        "description": "DW-10 — the checks at the current version. Reads only.",
+        "description": "The checks at the current version. Reads only.",
         "operationId": "validate_design_document_api_design_documents__document_id__validation_get",
         "parameters": [
           {
@@ -51708,7 +51738,7 @@
     },
     "/api/design/proposals/{proposal_id}/decision": {
       "post": {
-        "description": "DW-08 — accept all or some of a proposal, or reject it; never over later owner work.\n\nAn accepted operation that touches a layer changed since the proposal was\nmade is a conflict. With conflicts and no ``skip_conflicts`` nothing is\napplied and the conflicts are returned; with it, the rest are applied on\ntop of the current version and the conflicting ones are recorded as refused.",
+        "description": "Accept all or some of a proposal, or reject it; never over later owner work.\n\nAn accepted operation that touches a layer changed since the proposal was\nmade is a conflict. With conflicts and no ``skip_conflicts`` nothing is\napplied and the conflicts are returned; with it, the rest are applied on\ntop of the current version and the conflicting ones are recorded as refused.",
         "operationId": "decide_design_proposal_api_design_proposals__proposal_id__decision_post",
         "parameters": [
           {
@@ -51774,7 +51804,7 @@
         "summary": "List Design Systems"
       },
       "post": {
-        "description": "DW-06 — a new system, version 1.",
+        "description": "A new system, version 1.",
         "operationId": "create_design_system_api_design_systems_post",
         "requestBody": {
           "content": {
@@ -51813,7 +51843,7 @@
     },
     "/api/design/systems/brand-guide": {
       "post": {
-        "description": "BUG-348 DW-06 — the colours and fonts a brand guide PDF states. Writes nothing.\n\nThe PDF is validated and its text extracted here, by the same local reader\nChat attachments use; nothing is stored and no model or provider is called.\nWhat comes back fills the New design system form, as a tokens file does.",
+        "description": "The colours and fonts a brand guide PDF states. Writes nothing.\n\nThe PDF is validated and its text extracted here, by the same local reader\nChat attachments use; nothing is stored and no model or provider is called.\nWhat comes back fills the New design system form, as a tokens file does.",
         "operationId": "read_design_brand_guide_api_design_systems_brand_guide_post",
         "requestBody": {
           "content": {
@@ -51852,7 +51882,7 @@
     },
     "/api/design/systems/tokens": {
       "post": {
-        "description": "DW-06 — the colours, fonts and spacing in a tokens file, and what was skipped. Writes nothing.",
+        "description": "The colours, fonts and spacing in a tokens file, and what was skipped. Writes nothing.",
         "operationId": "read_design_tokens_api_design_systems_tokens_post",
         "requestBody": {
           "content": {
@@ -51891,7 +51921,7 @@
     },
     "/api/design/systems/{system_id}": {
       "put": {
-        "description": "DW-06 — the next version. No document using an earlier version changes.",
+        "description": "The next version. No document using an earlier version changes.",
         "operationId": "update_design_system_api_design_systems__system_id__put",
         "parameters": [
           {
@@ -51978,7 +52008,7 @@
     },
     "/api/diagnostics/recovery": {
       "get": {
-        "description": "DEC-24 step 3 — how each subsystem recovers. Static, content-free.",
+        "description": "How each subsystem recovers. Static, content-free.",
         "operationId": "get_recovery_matrix_api_diagnostics_recovery_get",
         "responses": {
           "200": {
@@ -52271,7 +52301,7 @@
     },
     "/api/execution-environments/{profile_id}": {
       "delete": {
-        "description": "DEC-11 step 6 — remove a configured environment nothing depends on.\n\nRefused 409 ``execution_environment_in_use`` while commands run there, and\n``execution_environment_selected`` while it is where work runs by default\nunless ``move_to`` names the environment to use instead.",
+        "description": "Remove a configured environment nothing depends on.\n\nRefused 409 ``execution_environment_in_use`` while commands run there, and\n``execution_environment_selected`` while it is where work runs by default\nunless ``move_to`` names the environment to use instead.",
         "operationId": "remove_execution_environment_api_execution_environments__profile_id__delete",
         "parameters": [
           {
@@ -52327,7 +52357,7 @@
     },
     "/api/execution-environments/{profile_id}/enabled": {
       "put": {
-        "description": "DEC-11 step 6 — turn a configured environment off (stopping what runs there) or on.",
+        "description": "Turn a configured environment off (stopping what runs there) or on.",
         "operationId": "set_execution_environment_enabled_api_execution_environments__profile_id__enabled_put",
         "parameters": [
           {
@@ -52419,7 +52449,7 @@
     },
     "/api/execution-environments/{profile_id}/reset": {
       "post": {
-        "description": "Discard a session's persistent execution boundary (BUG-194).\n\nOffered only for a boundary that really persists; anything else is refused\nby name, because a reset control on an environment that rebuilds itself\naround every command would be a control with nothing to do.",
+        "description": "Discard a session's persistent execution boundary.\n\nOffered only for a boundary that really persists; anything else is refused\nby name, because a reset control on an environment that rebuilds itself\naround every command would be a control with nothing to do.",
         "operationId": "reset_execution_environment_api_execution_environments__profile_id__reset_post",
         "parameters": [
           {
@@ -52614,7 +52644,7 @@
     },
     "/api/execution-profiles/{profile_id}": {
       "put": {
-        "description": "Write the next version. Goals running under the old one pause at a safe boundary (PROF-03).",
+        "description": "Write the next version. Goals running under the old one pause at a safe boundary.",
         "operationId": "update_execution_profile_api_execution_profiles__profile_id__put",
         "parameters": [
           {
@@ -53424,7 +53454,7 @@
     },
     "/api/github/routines/issue-to-pr": {
       "post": {
-        "description": "BUG-339 — which steps would run, and the Build task that would run them.\n\nRead-only: the owner schedules the returned task through Tasks, where the\nmodel check and the schedule's terms apply as to any other routine. The\ntask carries instructions, not authority — each write still meets the\nrouter, which runs it only under a covering, re-validated delegation.",
+        "description": "Which steps would run, and the Build task that would run them.\n\nRead-only: the owner schedules the returned task through Tasks, where the\nmodel check and the schedule's terms apply as to any other routine. The\ntask carries instructions, not authority — each write still meets the\nrouter, which runs it only under a covering, re-validated delegation.",
         "operationId": "plan_issue_to_pr_routine_api_github_routines_issue_to_pr_post",
         "requestBody": {
           "content": {
@@ -53619,7 +53649,7 @@
         "summary": "List Goals"
       },
       "post": {
-        "description": "Intake: a draft goal. A draft has no permission to run (PA-D01).",
+        "description": "Intake: a draft goal. A draft has no permission to run.",
         "operationId": "create_goal_api_goals_post",
         "requestBody": {
           "content": {
@@ -53658,7 +53688,7 @@
     },
     "/api/goals/suggestion": {
       "get": {
-        "description": "QUI-F03 — whether this conversation's latest request is an aim worth tracking.\n\nRead-only and local: the answer fills nothing and creates nothing. Chat\noffers it under the latest answer; *Track it* opens the Goals form filled\nin, and *Not now* is the dismissal route below.",
+        "description": "Whether this conversation's latest request is an aim worth tracking.\n\nRead-only and local: the answer fills nothing and creates nothing. Chat\noffers it under the latest answer; *Track it* opens the Goals form filled\nin, and *Not now* is the dismissal route below.",
         "operationId": "goal_suggestion_api_goals_suggestion_get",
         "parameters": [
           {
@@ -53698,7 +53728,7 @@
     },
     "/api/goals/suggestion/dismiss": {
       "post": {
-        "description": "QUI-F03 — *Not now*. The same aim is never offered again.",
+        "description": "*Not now*. The same aim is never offered again.",
         "operationId": "dismiss_goal_suggestion_api_goals_suggestion_dismiss_post",
         "requestBody": {
           "content": {
@@ -53776,7 +53806,7 @@
     },
     "/api/goals/{goal_id}/accept": {
       "post": {
-        "description": "Draft → ready under the execution profile Settings binds (PA-D02).",
+        "description": "Draft → ready under the execution profile Settings binds.",
         "operationId": "accept_goal_api_goals__goal_id__accept_post",
         "parameters": [
           {
@@ -54303,7 +54333,7 @@
     },
     "/api/health": {
       "get": {
-        "description": "Liveness *and* whether the encrypted store can be opened (BUG-86).\n\nA probe that answered ``{\"status\": \"ok\"}`` without reading anything would let\nthe lock screen's status strip call the runtime operational while every\nsign-in on the same screen failed on a store that would not open.\n``status`` stays ``ok`` only while both are true; the response is a 200\neither way, because the *server* is answering — it is the store that is\ndegraded, and the caller needs to be told which.",
+        "description": "Liveness *and* whether the encrypted store can be opened.\n\nA probe that answered ``{\"status\": \"ok\"}`` without reading anything would let\nthe lock screen's status strip call the runtime operational while every\nsign-in on the same screen failed on a store that would not open.\n``status`` stays ``ok`` only while both are true; the response is a 200\neither way, because the *server* is answering — it is the store that is\ndegraded, and the caller needs to be told which.",
         "operationId": "health_api_health_get",
         "responses": {
           "200": {
@@ -54322,7 +54352,7 @@
     },
     "/api/health/facts": {
       "get": {
-        "description": "RU-08 / BUG-364 — what first run sets up, each with the page that fixes it.\n\nThe one list Health, first run and ``raiker doctor`` print. Local reads only.\nVoice is read only for a local session, as ``/api/voice/status`` is.",
+        "description": "What first run sets up, each with the page that fixes it.\n\nThe one list Health, first run and ``raiker doctor`` print. Local reads only.\nVoice is read only for a local session, as ``/api/voice/status`` is.",
         "operationId": "get_health_facts_api_health_facts_get",
         "responses": {
           "200": {
@@ -54566,7 +54596,7 @@
     },
     "/api/host/service": {
       "post": {
-        "description": "RU-13 — **Keep Raiker running**: register (or remove) the per-user host.\n\nThe same plan ``raiker-app service install`` writes, so the panel and the\ncommand can never describe different registrations. Per-user and without\nelevation on every platform; loopback only, like Restart.",
+        "description": "**Keep Raiker running**: register (or remove) the per-user host.\n\nThe same plan ``raiker-app service install`` writes, so the panel and the\ncommand can never describe different registrations. Per-user and without\nelevation on every platform; loopback only, like Restart.",
         "operationId": "set_host_service_api_host_service_post",
         "requestBody": {
           "content": {
@@ -54783,7 +54813,7 @@
     },
     "/api/hugging-face/download": {
       "post": {
-        "description": "Queue one immutable snapshot download and return its durable operation.\n\nThe download never runs inside the request: a multi-gigabyte snapshot would\nhold a worker for its whole duration, and its completion must see a Cancel\npressed meanwhile (GCR-22, GCR-23). One background worker runs the first\nattempt and every retry.",
+        "description": "Queue one immutable snapshot download and return its durable operation.\n\nThe download never runs inside the request: a multi-gigabyte snapshot would\nhold a worker for its whole duration, and its completion must see a Cancel\npressed meanwhile. One background worker runs the first\nattempt and every retry.",
         "operationId": "download_hugging_face_model_api_hugging_face_download_post",
         "requestBody": {
           "content": {
@@ -54899,7 +54929,7 @@
     },
     "/api/hugging-face/trending": {
       "get": {
-        "description": "Most-downloaded GGUF repositories, so the panel opens with somewhere to start.\n\nRegistered before the `{owner}/{repository}` routes so `trending` is never\nread as a repository owner.\n\n**BUG-296 — an unreachable Hub is an answer here, not an error.** Every other\nHugging Face route raises 503 when the Hub cannot be reached, which is right\nfor them: an owner asked for a specific repository, a variant or a download,\nand did not get it. Nobody asks for this one. It runs on every visit to\nModels so the panel has something to open with, and a host with no route to\n`huggingface.co` therefore put `GET /api/hugging-face/trending — 503` in the\nbrowser console every single time.\n\nThat console entry was the whole defect. The panel already *handles* the\noutage correctly and says so in the right place; what the 503 cost was\nsomewhere else entirely — the live manual test plan requires a round to end\nwith zero uncaught console errors, and several live specs assert exactly\nthat. An expected, handled, correctly-reported outage was spending the\nbudget that exists to catch real ones, and a round that learns to ignore one\nconsole error has learned to ignore the next.\n\nSo the probe answers 200 with no items and the reason it has none. The\nrequest to *Raiker* did succeed; \"the Hub is not reachable from this host\" is\nthe true answer to it. The routes an owner drives keep their 503, because\nthere a failed request is a failed request.",
+        "description": "Most-downloaded GGUF repositories, so the panel opens with somewhere to start.\n\nRegistered before the `{owner}/{repository}` routes so `trending` is never\nread as a repository owner.\n\n*An unreachable Hub is an answer here, not an error.** Every other\nHugging Face route raises 503 when the Hub cannot be reached, which is right\nfor them: an owner asked for a specific repository, a variant or a download,\nand did not get it. Nobody asks for this one. It runs on every visit to\nModels so the panel has something to open with, and a host with no route to\n`huggingface.co` therefore put `GET /api/hugging-face/trending — 503` in the\nbrowser console every single time.\n\nThat console entry was the whole defect. The panel already *handles* the\noutage correctly and says so in the right place; what the 503 cost was\nsomewhere else entirely — the live manual test plan requires a round to end\nwith zero uncaught console errors, and several live specs assert exactly\nthat. An expected, handled, correctly-reported outage was spending the\nbudget that exists to catch real ones, and a round that learns to ignore one\nconsole error has learned to ignore the next.\n\nSo the probe answers 200 with no items and the reason it has none. The\nrequest to *Raiker* did succeed; \"the Hub is not reachable from this host\" is\nthe true answer to it. The routes an owner drives keep their 503, because\nthere a failed request is a failed request.",
         "operationId": "trending_hugging_face_api_hugging_face_trending_get",
         "responses": {
           "200": {
@@ -55036,7 +55066,7 @@
     },
     "/api/images/{generation_id}": {
       "delete": {
-        "description": "Put a picture in Recently deleted (UX-DESIGN-01). Recoverable: the row\nand its bytes stay until the owner removes it for good.",
+        "description": "Put a picture in Recently deleted. Recoverable: the row\nand its bytes stay until the owner removes it for good.",
         "operationId": "delete_image_api_images__generation_id__delete",
         "parameters": [
           {
@@ -55076,7 +55106,7 @@
     },
     "/api/images/{generation_id}/bytes": {
       "get": {
-        "description": "The image itself, to the principal who generated it and nobody else.\n\n``?download=1`` asks for it as a file (UX-DESIGN-01 export): the same\nowner-scoped bytes, named for what they are, with the extension of the\nmedia type actually returned rather than always ``.png``.",
+        "description": "The image itself, to the principal who generated it and nobody else.\n\n``?download=1`` asks for it as a file (export): the same\nowner-scoped bytes, named for what they are, with the extension of the\nmedia type actually returned rather than always ``.png``.",
         "operationId": "get_image_bytes_api_images__generation_id__bytes_get",
         "parameters": [
           {
@@ -55204,7 +55234,7 @@
     },
     "/api/images/{generation_id}/revert": {
       "post": {
-        "description": "Go back to an earlier version as a new version (DEC-07 step 4).\n\n``generation_id`` is the head the owner is looking at; ``body.to`` is the\nearlier version in its own history whose picture comes back. Nothing is\nrewritten or removed and no provider is contacted. Anything that is not a\nversion of this owner's picture in that lineage answers 404.",
+        "description": "Go back to an earlier version as a new version.\n\n``generation_id`` is the head the owner is looking at; ``body.to`` is the\nearlier version in its own history whose picture comes back. Nothing is\nrewritten or removed and no provider is contacted. Anything that is not a\nversion of this owner's picture in that lineage answers 404.",
         "operationId": "revert_image_api_images__generation_id__revert_post",
         "parameters": [
           {
@@ -55474,7 +55504,7 @@
         "summary": "Revoke Knowledge Source"
       },
       "get": {
-        "description": "BUG-305 — one answer to \"what can Raiker read\", over both kinds.",
+        "description": "One answer to \"what can Raiker read\", over both kinds.",
         "operationId": "list_knowledge_sources_api_knowledge_sources_get",
         "responses": {
           "200": {
@@ -55778,7 +55808,7 @@
     },
     "/api/limit-rules/suggestions": {
       "get": {
-        "description": "QUI-P09 — narrow actions the owner keeps allowing, offered as rules.\n\nThree or more allows of the same tool to the same recipients or sites in a\nweek, none declined, no active rule already covering them, and nothing\ncritical. Actions with no target are never suggested: a rule beyond one\nconversation has to name where it may reach.",
+        "description": "Narrow actions the owner keeps allowing, offered as rules.\n\nThree or more allows of the same tool to the same recipients or sites in a\nweek, none declined, no active rule already covering them, and nothing\ncritical. Actions with no target are never suggested: a rule beyond one\nconversation has to name where it may reach.",
         "operationId": "limit_rule_suggestions_api_limit_rules_suggestions_get",
         "responses": {
           "200": {
@@ -56188,7 +56218,7 @@
     },
     "/api/local-runtimes": {
       "get": {
-        "description": "What local model runtimes were last found on this machine (BUG-270).\n\nA pure row read. The detection that wrote those rows is a PATH lookup and\nnever a connection, so neither this route nor the dashboard read it feeds\ncan contact a provider (FIXED-357).",
+        "description": "What local model runtimes were last found on this machine.\n\nA pure row read. The detection that wrote those rows is a PATH lookup and\nnever a connection, so neither this route nor the dashboard read it feeds\ncan contact a provider.",
         "operationId": "list_local_runtimes_api_local_runtimes_get",
         "responses": {
           "200": {
@@ -56207,7 +56237,7 @@
     },
     "/api/local-runtimes/detect": {
       "post": {
-        "description": "Look again, now — the owner just installed something (BUG-270).\n\nDetection is cached for an hour so a status read costs a row read rather\nthan a PATH scan. That cache is exactly wrong in the one minute after an\nowner installs Ollama, so this forces a fresh look and nothing else.",
+        "description": "Look again, now — the owner just installed something.\n\nDetection is cached for an hour so a status read costs a row read rather\nthan a PATH scan. That cache is exactly wrong in the one minute after an\nowner installs Ollama, so this forces a fresh look and nothing else.",
         "operationId": "detect_local_runtimes_api_local_runtimes_detect_post",
         "responses": {
           "200": {
@@ -56394,7 +56424,7 @@
     },
     "/api/mcp/directory": {
       "get": {
-        "description": "Official remote MCP servers Raiker lists, as Claude's connector directory does.\n\nInert: adding one posts to the ordinary remote create route, and signing in\nis the browser sign-in on the server's card.",
+        "description": "Official remote MCP servers Raiker lists.\n\nInert: adding one posts to the ordinary remote create route, and signing in\nis the browser sign-in on the server's card.",
         "operationId": "list_mcp_directory_api_mcp_directory_get",
         "responses": {
           "200": {
@@ -56416,7 +56446,7 @@
     },
     "/api/mcp/offers": {
       "get": {
-        "description": "MCP servers installed plugins offer, and whether each is already added.\n\nRead-only and inert: an offer is a description, not a connection. Adding one\nposts to the ordinary create routes below, so the capability gate, the\ndecision mode and the audit event all apply exactly as they would if the\nowner had typed the same fields in themselves (BUG-221).",
+        "description": "MCP servers installed plugins offer, and whether each is already added.\n\nRead-only and inert: an offer is a description, not a connection. Adding one\nposts to the ordinary create routes below, so the capability gate, the\ndecision mode and the audit event all apply exactly as they would if the\nowner had typed the same fields in themselves.",
         "operationId": "list_mcp_offers_api_mcp_offers_get",
         "responses": {
           "200": {
@@ -56613,7 +56643,7 @@
     },
     "/api/mcp/servers/local": {
       "post": {
-        "description": "MCP-HOST — add a local server by its command; it runs as the owner.\n\nClaude Desktop's `mcpServers` and Codex's `[mcp_servers]`: the program and\nits arguments, and its own variables. Test-connect runs the handshake and\nlists the tools it declares for the owner to accept.",
+        "description": "Add a local server by its command; it runs as the owner.\n\nAnother assistant's `mcpServers` and the subscription client's `[mcp_servers]`: the program and\nits arguments, and its own variables. Test-connect runs the handshake and\nlists the tools it declares for the owner to accept.",
         "operationId": "create_local_mcp_server_api_mcp_servers_local_post",
         "requestBody": {
           "content": {
@@ -56691,7 +56721,7 @@
     },
     "/api/mcp/servers/{server_id}": {
       "delete": {
-        "description": "Delete one owner-scoped MCP server profile and its generated template\nfile (human-only).\n\n§13.2 item 6 — ``expected_name`` is the server the confirmation named; one\nrenamed since is refused 409 ``mcp_server_conflict`` and kept.",
+        "description": "Delete one owner-scoped MCP server profile and its generated template\nfile (human-only).\n\n``expected_name`` is the server the confirmation named; one\nrenamed since is refused 409 ``mcp_server_conflict`` and kept.",
         "operationId": "delete_mcp_server_api_mcp_servers__server_id__delete",
         "parameters": [
           {
@@ -56835,7 +56865,7 @@
     },
     "/api/mcp/servers/{server_id}/call-mode": {
       "put": {
-        "description": "MCP-HOST — `allow` lets this server's accepted tools be used without asking.",
+        "description": "`allow` lets this server's accepted tools be used without asking.",
         "operationId": "set_mcp_server_call_mode_api_mcp_servers__server_id__call_mode_put",
         "parameters": [
           {
@@ -57187,7 +57217,7 @@
     },
     "/api/mcp/servers/{server_id}/resume": {
       "post": {
-        "description": "Resume a paused/killed connection — only if it passes its connection test\nagain (DEC-15 step 12). Human-only, owner-scoped.",
+        "description": "Resume a paused/killed connection — only if it passes its connection test\nagain. Human-only, owner-scoped.",
         "operationId": "resume_mcp_server_api_mcp_servers__server_id__resume_post",
         "parameters": [
           {
@@ -57453,7 +57483,7 @@
         "summary": "Sign Out Mcp Server"
       },
       "post": {
-        "description": "Begin the browser sign-in to a remote server, as Claude's Connect button does.",
+        "description": "Begin the browser sign-in to a remote server.",
         "operationId": "start_mcp_sign_in_api_mcp_servers__server_id__sign_in_post",
         "parameters": [
           {
@@ -57503,7 +57533,7 @@
     },
     "/api/mcp/servers/{server_id}/tools/approve": {
       "post": {
-        "description": "Accept tools a server holds for review, as declared now (DEC-15 step 10).\n\nHuman-only, owner-scoped. A tool is held when the server added it, or\nchanged how it declares it, after the owner accepted the server; until it\nis accepted here the model is never offered it and a call to it is refused.",
+        "description": "Accept tools a server holds for review, as declared now.\n\nHuman-only, owner-scoped. A tool is held when the server added it, or\nchanged how it declares it, after the owner accepted the server; until it\nis accepted here the model is never offered it and a call to it is refused.",
         "operationId": "approve_mcp_tools_api_mcp_servers__server_id__tools_approve_post",
         "parameters": [
           {
@@ -57654,7 +57684,7 @@
     },
     "/api/memory/conversation-index/rebuild": {
       "post": {
-        "description": "MEM-09's repair for a drifted conversation index.",
+        "description": "The repair for a drifted conversation index.",
         "operationId": "rebuild_conversation_index_api_memory_conversation_index_rebuild_post",
         "responses": {
           "200": {
@@ -57713,7 +57743,7 @@
     },
     "/api/memory/embedding-backend": {
       "put": {
-        "description": "Choose which embedding space recall searches (MEM-03, human-only).\n\n``auto`` means \"the best space this workspace actually holds vectors in\".\nAny other value must name a space that exists, or the choice is refused\nrather than quietly downgraded.",
+        "description": "Choose which embedding space recall searches (human-only).\n\n``auto`` means \"the best space this workspace actually holds vectors in\".\nAny other value must name a space that exists, or the choice is refused\nrather than quietly downgraded.",
         "operationId": "set_memory_embedding_backend_api_memory_embedding_backend_put",
         "requestBody": {
           "content": {
@@ -57754,7 +57784,7 @@
     },
     "/api/memory/embedding-index": {
       "post": {
-        "description": "Embed the approved memories into a real semantic space (MEM-10, human-only).\n\nThe route names the provider and the embedding model; it never names the\nmemories. Which rows are eligible is resolved inside the executor from the\nacting principal, so this cannot be pointed at another account's memory, and\nthe run goes through ``model_provider_runtime`` - one gate read, one policy\nreview, one approval, one audit event - rather than around it.",
+        "description": "Embed the approved memories into a real semantic space (human-only).\n\nThe route names the provider and the embedding model; it never names the\nmemories. Which rows are eligible is resolved inside the executor from the\nacting principal, so this cannot be pointed at another account's memory, and\nthe run goes through ``model_provider_runtime`` - one gate read, one policy\nreview, one approval, one audit event - rather than around it.",
         "operationId": "build_memory_embedding_index_api_memory_embedding_index_post",
         "requestBody": {
           "content": {
@@ -58089,7 +58119,7 @@
     },
     "/api/memory/import/batches": {
       "get": {
-        "description": "UX-MEM-08 — recent import receipts, each one an import that can be taken back.",
+        "description": "Recent import receipts, each one an import that can be taken back.",
         "operationId": "list_memory_import_batches_api_memory_import_batches_get",
         "responses": {
           "200": {
@@ -58108,7 +58138,7 @@
     },
     "/api/memory/import/batches/{batch_id}/undo": {
       "post": {
-        "description": "UX-MEM-08 — forget what one import wrote, except what the owner has changed since.",
+        "description": "Forget what one import wrote, except what the owner has changed since.",
         "operationId": "undo_memory_import_api_memory_import_batches__batch_id__undo_post",
         "parameters": [
           {
@@ -58148,7 +58178,7 @@
     },
     "/api/memory/import/preview": {
       "post": {
-        "description": "BUG-244 — how many of these records the workspace already holds.\n\nA read. It writes nothing and proposes nothing, so the review step can say\nwhat an import would actually change before the owner decides.",
+        "description": "How many of these records the workspace already holds.\n\nA read. It writes nothing and proposes nothing, so the review step can say\nwhat an import would actually change before the owner decides.",
         "operationId": "preview_memory_import_api_memory_import_preview_post",
         "requestBody": {
           "content": {
@@ -58230,7 +58260,7 @@
     },
     "/api/memory/integrity": {
       "get": {
-        "description": "MEM-09 — the owner-started integrity report, read-only.\n\nDeclared above the `{memory_id}` routes so \"integrity\" is never read as an\nid. It scans and reports; every repair it names is a separate action.",
+        "description": "The owner-started integrity report, read-only.\n\nDeclared above the `{memory_id}` routes so \"integrity\" is never read as an\nid. It scans and reports; every repair it names is a separate action.",
         "operationId": "memory_integrity_api_memory_integrity_get",
         "responses": {
           "200": {
@@ -58290,7 +58320,7 @@
     },
     "/api/memory/maintenance": {
       "get": {
-        "description": "Review 07 §4 — near-copies and expired memories, with sources. Changes nothing.",
+        "description": "Near-copies and expired memories, with sources. Changes nothing.",
         "operationId": "memory_maintenance_preview_api_memory_maintenance_get",
         "responses": {
           "200": {
@@ -58307,7 +58337,7 @@
         "summary": "Memory Maintenance Preview"
       },
       "post": {
-        "description": "Review 07 §4 — apply the picked changes; a stale one is skipped and named.",
+        "description": "Apply the picked changes; a stale one is skipped and named.",
         "operationId": "apply_memory_maintenance_api_memory_maintenance_post",
         "requestBody": {
           "content": {
@@ -58346,7 +58376,7 @@
     },
     "/api/memory/observations": {
       "get": {
-        "description": "MEM-04 — what the runtime captured while it worked, and what it refused.",
+        "description": "What the runtime captured while it worked, and what it refused.",
         "operationId": "list_observations_api_memory_observations_get",
         "responses": {
           "200": {
@@ -58424,7 +58454,7 @@
         "summary": "List Memory Proposals"
       },
       "post": {
-        "description": "QUI-F20 — offer the owner's correction as a memory proposal, nothing more.",
+        "description": "Offer the owner's correction as a memory proposal, nothing more.",
         "operationId": "propose_memory_from_correction_api_memory_proposals_post",
         "requestBody": {
           "content": {
@@ -58603,7 +58633,7 @@
     },
     "/api/memory/recall-mode": {
       "put": {
-        "description": "Choose the ambient-recall mode (MEM-MODE-02, human-only).\n\n``off`` recalls nothing ambiently, ``brief`` attaches only the bounded\nMemory Brief, ``search_when_relevant`` adds governed retrieval. Incognito\nstill wins over all three. An unknown mode is refused, never coerced.",
+        "description": "Choose the ambient-recall mode (human-only).\n\n``off`` recalls nothing ambiently, ``brief`` attaches only the bounded\nMemory Brief, ``search_when_relevant`` adds governed retrieval. Incognito\nstill wins over all three. An unknown mode is refused, never coerced.",
         "operationId": "set_memory_recall_mode_api_memory_recall_mode_put",
         "requestBody": {
           "content": {
@@ -58814,7 +58844,7 @@
     },
     "/api/memory/text-indexes/rebuild": {
       "post": {
-        "description": "DEC-24 step 6 — rebuild every text index; the repair for a damaged one.",
+        "description": "Rebuild every text index; the repair for a damaged one.",
         "operationId": "rebuild_text_indexes_api_memory_text_indexes_rebuild_post",
         "responses": {
           "200": {
@@ -58893,7 +58923,7 @@
     },
     "/api/memory/vectors/remove-damaged": {
       "post": {
-        "description": "DEC-24 step 6 — remove vectors that cannot be read, so they can be indexed again.",
+        "description": "Remove vectors that cannot be read, so they can be indexed again.",
         "operationId": "remove_damaged_vectors_api_memory_vectors_remove_damaged_post",
         "responses": {
           "200": {
@@ -59441,7 +59471,7 @@
     },
     "/api/memory/{memory_id}/source": {
       "get": {
-        "description": "The passage this memory was drawn from, if it can still be opened (BUG-27).\n\nMemory already stored where each record came from and offered no way to go\nthere, which made provenance unverifiable — indistinguishable, from the\nowner's seat, from provenance that was invented. This resolves those stored\ncoordinates against the caller's own access and returns bounded plain text\nplus the offsets of the passage inside it.\n\nEvery non-resolvable case is a named status rather than an error, because\n\"this memory's source was deleted\" and \"you may not read that conversation\"\nare both true answers the owner is entitled to see. Nothing here reveals\nwhether a conversation the caller may not read exists.",
+        "description": "The passage this memory was drawn from, if it can still be opened.\n\nMemory already stored where each record came from and offered no way to go\nthere, which made provenance unverifiable — indistinguishable, from the\nowner's seat, from provenance that was invented. This resolves those stored\ncoordinates against the caller's own access and returns bounded plain text\nplus the offsets of the passage inside it.\n\nEvery non-resolvable case is a named status rather than an error, because\n\"this memory's source was deleted\" and \"you may not read that conversation\"\nare both true answers the owner is entitled to see. Nothing here reveals\nwhether a conversation the caller may not read exists.",
         "operationId": "get_memory_source_api_memory__memory_id__source_get",
         "parameters": [
           {
@@ -60104,7 +60134,7 @@
     },
     "/api/model-operations/{operation_id}/delete-partial-files": {
       "post": {
-        "description": "Delete the incomplete files an abandoned operation left behind.\n\nSeparate from **Clear record**, which stays metadata-only: removing bytes\nfrom disk is its own decision, so it takes its own confirmation and names\nevery exact path and the total size first. Only the paths the operation\nrecorded as its own are removed (GCR-19) — never the library directory it\nwrote them into — and each must still resolve *strictly inside* one of the\nowner's approved model-library roots. Anything else is refused rather than\ndeleted.",
+        "description": "Delete the incomplete files an abandoned operation left behind.\n\nSeparate from **Clear record**, which stays metadata-only: removing bytes\nfrom disk is its own decision, so it takes its own confirmation and names\nevery exact path and the total size first. Only the paths the operation\nrecorded as its own are removed — never the library directory it\nwrote them into — and each must still resolve *strictly inside* one of the\nowner's approved model-library roots. Anything else is refused rather than\ndeleted.",
         "operationId": "delete_partial_files_api_model_operations__operation_id__delete_partial_files_post",
         "parameters": [
           {
@@ -60201,7 +60231,7 @@
     },
     "/api/model-operations/{operation_id}/retry": {
       "post": {
-        "description": "Re-queue a failed operation **and dispatch its worker again** (BUG-75).\n\nA retry that only re-queued the row would leave it recorded and idle. The\ntyped payload persisted at start is what makes the real dispatch possible:\nthe same job, reconstructed by kind, with the credential re-read from the\nvault rather than remembered.",
+        "description": "Re-queue a failed operation **and dispatch its worker again**.\n\nA retry that only re-queued the row would leave it recorded and idle. The\ntyped payload persisted at start is what makes the real dispatch possible:\nthe same job, reconstructed by kind, with the credential re-read from the\nvault rather than remembered.",
         "operationId": "retry_model_operation_api_model_operations__operation_id__retry_post",
         "parameters": [
           {
@@ -60560,7 +60590,7 @@
         "summary": "Disconnect Chatgpt Codex"
       },
       "post": {
-        "description": "Adopt the ChatGPT subscription the local Codex client is signed in to.\n\nBUG-259 — the explicit act, never performed by a read. It refuses when\nCodex has no session, because recording a connection\nto an account that does not exist would put a provider in the pickers that\ncannot answer anything.",
+        "description": "Adopt the subscription the local subscription client is signed in to.\n\nThe explicit act, never performed by a read. It refuses when\nthe subscription client has no session, because recording a connection\nto an account that does not exist would put a provider in the pickers that\ncannot answer anything.",
         "operationId": "connect_chatgpt_codex_api_models_chatgpt_codex_connection_post",
         "responses": {
           "200": {
@@ -60596,7 +60626,7 @@
         "summary": "Cancel Chatgpt Codex Login"
       },
       "post": {
-        "description": "Start a ChatGPT sign-in and hand the owner what finishes it.\n\nFIXED-1390 — the sign-in page used to be opened by the *server*, which on a\ndesktop shell, a headless host or a remote browser opened nothing the\nowner could see; the route answered \"pending\" for a sign-in that could\nnever complete. The owner's own browser now opens the address.",
+        "description": "Start a subscription sign-in and hand the owner what finishes it.\n\nThe sign-in page used to be opened by the *server*, which on a\ndesktop shell, a headless host or a remote browser opened nothing the\nowner could see; the route answered \"pending\" for a sign-in that could\nnever complete. The owner's own browser now opens the address.",
         "operationId": "start_chatgpt_codex_login_api_models_chatgpt_codex_login_post",
         "requestBody": {
           "content": {
@@ -60660,7 +60690,7 @@
     },
     "/api/models/pricing": {
       "get": {
-        "description": "The normalised price registry for this owner (BUG-21).\n\nOne read answers everything the pricing surface must state: the exact model\nid each rate belongs to, which source supplied it, when it took effect, the\nindividual input/output/cache-write/cache-read components, the full change\nhistory, and each provider's synchronisation state including staleness.",
+        "description": "The normalised price registry for this owner.\n\nOne read answers everything the pricing surface must state: the exact model\nid each rate belongs to, which source supplied it, when it took effect, the\nindividual input/output/cache-write/cache-read components, the full change\nhistory, and each provider's synchronisation state including staleness.",
         "operationId": "get_model_pricing_api_models_pricing_get",
         "responses": {
           "200": {
@@ -60698,7 +60728,7 @@
     },
     "/api/models/spend-limit": {
       "get": {
-        "description": "DEC-24 step 2 — the owner's one spending limit and the last 24 hours' spend.",
+        "description": "The owner's one spending limit and the last 24 hours' spend.",
         "operationId": "get_spend_limit_api_models_spend_limit_get",
         "responses": {
           "200": {
@@ -62095,7 +62125,7 @@
     },
     "/api/notifications/delivery": {
       "get": {
-        "description": "DEC-21a — whether notices may interrupt now, and what quiet hours held.\n\nEvery tab, the approval card and the desktop alert read this one answer, so\ntwo tabs cannot disagree about whether it is quiet.",
+        "description": "Whether notices may interrupt now, and what quiet hours held.\n\nEvery tab, the approval card and the desktop alert read this one answer, so\ntwo tabs cannot disagree about whether it is quiet.",
         "operationId": "notification_delivery_api_notifications_delivery_get",
         "responses": {
           "200": {
@@ -62114,7 +62144,7 @@
     },
     "/api/notifications/held/acknowledge": {
       "post": {
-        "description": "DEC-21a — the end-of-interval summary was seen; it is not offered again.\n\nThe notices stay unread: seeing that three things arrived is not reading them.",
+        "description": "The end-of-interval summary was seen; it is not offered again.\n\nThe notices stay unread: seeing that three things arrived is not reading them.",
         "operationId": "acknowledge_held_notifications_api_notifications_held_acknowledge_post",
         "requestBody": {
           "content": {
@@ -62153,7 +62183,7 @@
     },
     "/api/notifications/test": {
       "post": {
-        "description": "DEC-21 — a test notice through the same record and policy as a real one.",
+        "description": "A test notice through the same record and policy as a real one.",
         "operationId": "send_test_notice_api_notifications_test_post",
         "responses": {
           "200": {
@@ -62250,7 +62280,7 @@
     },
     "/api/paused-turns/{pause_id}/resume/stream": {
       "post": {
-        "description": "Resume a paused turn and stream its continuation (RU-14).",
+        "description": "Resume a paused turn and stream its continuation.",
         "operationId": "stream_resume_paused_turn_api_paused_turns__pause_id__resume_stream_post",
         "parameters": [
           {
@@ -62432,7 +62462,7 @@
     },
     "/api/plugins": {
       "get": {
-        "description": "Installed plugins with the signature verification level each one earned (BUG-79).",
+        "description": "Installed plugins with the signature verification level each one earned.",
         "operationId": "list_plugins_api_plugins_get",
         "responses": {
           "200": {
@@ -62887,7 +62917,7 @@
     },
     "/api/projects/{project_id}/deletion-preview": {
       "get": {
-        "description": "UX-PROJ-07 — what a delete would remove, counted, before it is asked for.",
+        "description": "What a delete would remove, counted, before it is asked for.",
         "operationId": "project_deletion_preview_api_projects__project_id__deletion_preview_get",
         "parameters": [
           {
@@ -63504,7 +63534,7 @@
     },
     "/api/projects/{project_id}/restore": {
       "put": {
-        "description": "UX-PROJ-05 — undo an archive: the project and what was archived with it.",
+        "description": "Undo an archive: the project and what was archived with it.",
         "operationId": "restore_project_api_projects__project_id__restore_put",
         "parameters": [
           {
@@ -63996,7 +64026,7 @@
     },
     "/api/routine-deliveries": {
       "get": {
-        "description": "QUI-F06 — which routines also send their results to a channel, and how the last send went.",
+        "description": "Which routines also send their results to a channel, and how the last send went.",
         "operationId": "list_routine_deliveries_api_routine_deliveries_get",
         "responses": {
           "200": {
@@ -64168,7 +64198,7 @@
     },
     "/api/security/containment": {
       "get": {
-        "description": "Containment state for every monitored capability, not only MCP (BUG-77).",
+        "description": "Containment state for every monitored capability, not only MCP.",
         "operationId": "list_capability_containment_api_security_containment_get",
         "responses": {
           "200": {
@@ -64389,7 +64419,7 @@
     },
     "/api/security/workspace-key/retired/{fingerprint}": {
       "delete": {
-        "description": "BUG-354 — discard a retired key; backups made with it can no longer be opened.",
+        "description": "Discard a retired key; backups made with it can no longer be opened.",
         "operationId": "discard_retired_key_api_security_workspace_key_retired__fingerprint__delete",
         "parameters": [
           {
@@ -64429,7 +64459,7 @@
     },
     "/api/security/workspace-key/rotate": {
       "post": {
-        "description": "BUG-354 — re-key the workspace database in place, after a verified backup.\n\nIt replaces the one secret the workspace has, so it takes a recent step-up\n(an elevated session), as deleting a managed project does.",
+        "description": "Re-key the workspace database in place, after a verified backup.\n\nIt replaces the one secret the workspace has, so it takes a recent step-up\n(an elevated session), as deleting a managed project does.",
         "operationId": "rotate_workspace_key_api_security_workspace_key_rotate_post",
         "responses": {
           "200": {
@@ -64448,7 +64478,7 @@
     },
     "/api/sessions": {
       "get": {
-        "description": "List the authenticated account's sessions.\n\nDefaults to active sessions only; ``include_archived=true`` also returns the\ncaller's archived sessions. ``origin=chat`` narrows the list to conversations\nthe owner typed, leaving out the server-owned sessions task runs execute in\n(BUG-10); omitting it lists every session. Listing is always owner-scoped —\nneither flag ever widens visibility beyond the caller's own sessions.",
+        "description": "List the authenticated account's sessions.\n\nDefaults to active sessions only; ``include_archived=true`` also returns the\ncaller's archived sessions. ``origin=chat`` narrows the list to conversations\nthe owner typed, leaving out the server-owned sessions task runs execute in;\nomitting it lists every session. Listing is always owner-scoped —\nneither flag ever widens visibility beyond the caller's own sessions.",
         "operationId": "list_sessions_api_sessions_get",
         "parameters": [
           {
@@ -64781,7 +64811,7 @@
     },
     "/api/sessions/{session_id}/attachments/{attachment_id}/download": {
       "get": {
-        "description": "Take one authorised file away with you (BUG-28).\n\nA generated document was previewable and nothing else: the only way to get a\nreport Raiker wrote onto disk was to select the preview text and paste it\nsomewhere. This is the byte download, and it is deliberately narrow:\n\n* **Authorisation is the stored reference**, exactly as for preview — this\n  session, this attachment, this owner — so a download can never reach a file\n  the same person could not already open. 404 for anything else; a 403 would\n  confirm the id exists.\n* **Nothing is served as something the browser will run.** The response is\n  always ``application/octet-stream`` with an attachment disposition and\n  ``nosniff``. HTML, SVG and script-bearing formats are not upload types\n  here, and even so the browser is never invited to interpret a download.\n* **The filename is rebuilt, not echoed.** ``_download_filename`` strips\n  anything that could break out of the header or name a path.\n* **The download is evidence.** Every one appends ``attachment_downloaded``\n  with metadata only — id, name, type, size — never the bytes.",
+        "description": "Take one authorised file away with you.\n\nA generated document was previewable and nothing else: the only way to get a\nreport Raiker wrote onto disk was to select the preview text and paste it\nsomewhere. This is the byte download, and it is deliberately narrow:\n\n* **Authorisation is the stored reference**, exactly as for preview — this\n  session, this attachment, this owner — so a download can never reach a file\n  the same person could not already open. 404 for anything else; a 403 would\n  confirm the id exists.\n* **Nothing is served as something the browser will run.** The response is\n  always ``application/octet-stream`` with an attachment disposition and\n  ``nosniff``. HTML, SVG and script-bearing formats are not upload types\n  here, and even so the browser is never invited to interpret a download.\n* **The filename is rebuilt, not echoed.** ``_download_filename`` strips\n  anything that could break out of the header or name a path.\n* **The download is evidence.** Every one appends ``attachment_downloaded``\n  with metadata only — id, name, type, size — never the bytes.",
         "operationId": "download_attachment_api_sessions__session_id__attachments__attachment_id__download_get",
         "parameters": [
           {
@@ -64971,7 +65001,7 @@
     },
     "/api/sessions/{session_id}/attachments/{attachment_id}/provenance": {
       "get": {
-        "description": "Which exchange produced this file, and the passage that asked for it (BUG-27).\n\nA generated document arrived in the transcript with no way back to the\nrequest behind it. The stored reference already names the turn; this\nresolves it the same way memory provenance is resolved, so both surfaces\ngive the same four honest answers — resolved, deleted, changed, or not\nreadable here — instead of one of them offering a dead **View source**.",
+        "description": "Which exchange produced this file, and the passage that asked for it.\n\nA generated document arrived in the transcript with no way back to the\nrequest behind it. The stored reference already names the turn; this\nresolves it the same way memory provenance is resolved, so both surfaces\ngive the same four honest answers — resolved, deleted, changed, or not\nreadable here — instead of one of them offering a dead **View source**.",
         "operationId": "get_attachment_provenance_api_sessions__session_id__attachments__attachment_id__provenance_get",
         "parameters": [
           {
@@ -65325,7 +65355,7 @@
     },
     "/api/sessions/{session_id}/export/manifest": {
       "get": {
-        "description": "What an export of this conversation would contain (BUG-22).\n\nRead before choosing a format, so the owner reviews the exact messages, the\nexact files, and the redaction policy that will be applied — rather than\ndiscovering them in a downloaded document.",
+        "description": "What an export of this conversation would contain.\n\nRead before choosing a format, so the owner reviews the exact messages, the\nexact files, and the redaction policy that will be applied — rather than\ndiscovering them in a downloaded document.",
         "operationId": "get_session_export_manifest_api_sessions__session_id__export_manifest_get",
         "parameters": [
           {
@@ -65479,7 +65509,7 @@
     },
     "/api/sessions/{session_id}/paused-turns": {
       "get": {
-        "description": "Turns in this conversation the owner paused and has not resumed (RU-14).",
+        "description": "Turns in this conversation the owner paused and has not resumed.",
         "operationId": "list_paused_turns_api_sessions__session_id__paused_turns_get",
         "parameters": [
           {
@@ -65569,7 +65599,7 @@
     },
     "/api/sessions/{session_id}/plan": {
       "get": {
-        "description": "The agent's standing plan for one conversation (B6), or an empty plan.\n\nOwner-scoped: the row is keyed by (session, principal), so one account can\nnever read another's plan. Read-only — a plan is written by the model\nthrough the governed `update_plan` tool, never by this surface.",
+        "description": "The agent's standing plan for one conversation, or an empty plan.\n\nOwner-scoped: the row is keyed by (session, principal), so one account can\nnever read another's plan. Read-only — a plan is written by the model\nthrough the governed `update_plan` tool, never by this surface.",
         "operationId": "get_session_plan_api_sessions__session_id__plan_get",
         "parameters": [
           {
@@ -65659,7 +65689,7 @@
     },
     "/api/sessions/{session_id}/profile": {
       "put": {
-        "description": "QUI-P02 — remember a conversation's profile (Careful or Standard).\n\nThe profile is sent with every turn as a narrowing override the runtime\nenforces; storing it on the conversation lets every device open it the same\nway. It grants nothing. Human-only; an account cannot set another account's.",
+        "description": "Remember a conversation's profile (Careful or Standard).\n\nThe profile is sent with every turn as a narrowing override the runtime\nenforces; storing it on the conversation lets every device open it the same\nway. It grants nothing. Human-only; an account cannot set another account's.",
         "operationId": "set_session_profile_api_sessions__session_id__profile_put",
         "parameters": [
           {
@@ -65759,7 +65789,7 @@
     },
     "/api/sessions/{session_id}/recall": {
       "get": {
-        "description": "C17 — which approved memories this conversation's turns were given.\n\nRecall is ambient: it reaches a turn through the context bundle, not through\na tool the transcript can cite, so without this the only place an owner\ncould see what Raiker remembers about them was the Memory page — never the\nmoment a memory was used. The sentences are read live, so this says what\nRaiker knows now; correcting or forgetting one from the transcript is the\nsame governed action as doing it from the Memory page.",
+        "description": "Which approved memories this conversation's turns were given.\n\nRecall is ambient: it reaches a turn through the context bundle, not through\na tool the transcript can cite, so without this the only place an owner\ncould see what Raiker remembers about them was the Memory page — never the\nmoment a memory was used. The sentences are read live, so this says what\nRaiker knows now; correcting or forgetting one from the transcript is the\nsame governed action as doing it from the Memory page.",
         "operationId": "list_session_recall_api_sessions__session_id__recall_get",
         "parameters": [
           {
@@ -65859,7 +65889,7 @@
     },
     "/api/sessions/{session_id}/sources": {
       "get": {
-        "description": "What this conversation's turns actually read (C6).\n\nLabels and locators, never passages: a transcript redraws its provenance\nchips from this, and the material behind a chip is fetched only when the\nowner opens one.",
+        "description": "What this conversation's turns actually read.\n\nLabels and locators, never passages: a transcript redraws its provenance\nchips from this, and the material behind a chip is fetched only when the\nowner opens one.",
         "operationId": "list_session_sources_api_sessions__session_id__sources_get",
         "parameters": [
           {
@@ -66047,7 +66077,7 @@
     },
     "/api/sessions/{session_id}/turns/{turn_id}/outcome": {
       "get": {
-        "description": "BR-D01 — whether a turn's change was verified by the project's declared checks.\n\nRead-only, and read from the runtime's own records, never from the model's\naccount of what it ran.",
+        "description": "Whether a turn's change was verified by the project's declared checks.\n\nRead-only, and read from the runtime's own records, never from the model's\naccount of what it ran.",
         "operationId": "get_build_turn_outcome_api_sessions__session_id__turns__turn_id__outcome_get",
         "parameters": [
           {
@@ -66096,7 +66126,7 @@
     },
     "/api/sessions/{session_id}/turns/{turn_id}/receipt": {
       "get": {
-        "description": "QUI-F16 — what one turn used, read, changed and sent, from its own records.",
+        "description": "What one turn used, read, changed and sent, from its own records.",
         "operationId": "get_turn_receipt_api_sessions__session_id__turns__turn_id__receipt_get",
         "parameters": [
           {
@@ -66194,7 +66224,7 @@
     },
     "/api/sessions/{session_id}/turns/{turn_id}/sources/{source_id}/excerpt": {
       "get": {
-        "description": "Open one cited source at the passage the turn used (C4).\n\nResolution is re-run now rather than served from what was true at capture\ntime: a file that has since changed answers ``source_changed``, an\nattachment this account may no longer read answers ``not_authorized``, and\nneither is dressed up as the passage it used to be.\n\n``quote`` is the answer sentence the citation marker terminated, when the\ncaller opened this from an inline marker rather than from the strip. It\nlocates the run inside a source the turn read whole, and it is used for\nexactly one thing — finding an offset — so a caller cannot use it to read\nanything the source does not already contain.",
+        "description": "Open one cited source at the passage the turn used.\n\nResolution is re-run now rather than served from what was true at capture\ntime: a file that has since changed answers ``source_changed``, an\nattachment this account may no longer read answers ``not_authorized``, and\nneither is dressed up as the passage it used to be.\n\n``quote`` is the answer sentence the citation marker terminated, when the\ncaller opened this from an inline marker rather than from the strip. It\nlocates the run inside a source the turn read whole, and it is used for\nexactly one thing — finding an offset — so a caller cannot use it to read\nanything the source does not already contain.",
         "operationId": "get_turn_source_excerpt_api_sessions__session_id__turns__turn_id__sources__source_id__excerpt_get",
         "parameters": [
           {
@@ -66410,7 +66440,7 @@
     },
     "/api/settings/output-styles": {
       "get": {
-        "description": "Output styles to choose from, as Claude Code's `/output-style`: Default, four\nbuilt-in styles, and the owner's own from ``.raiker/output-styles/*.md``.",
+        "description": "Output styles to choose from: Default, four\nbuilt-in styles, and the owner's own from ``.raiker/output-styles/*.md``.",
         "operationId": "list_output_styles_api_settings_output_styles_get",
         "responses": {
           "200": {
@@ -66521,7 +66551,7 @@
     },
     "/api/setup/importable-models": {
       "get": {
-        "description": "A6 — models Codex or Claude Code on this computer are set to use.\n\nReads their settings files only; never a key's value, and changes nothing.",
+        "description": "Models another coding assistant on this computer are set to use.\n\nReads their settings files only; never a key's value, and changes nothing.",
         "operationId": "get_importable_models_api_setup_importable_models_get",
         "responses": {
           "200": {
@@ -66540,7 +66570,7 @@
     },
     "/api/setup/system": {
       "get": {
-        "description": "DIST-05 — what this machine can do. Local measurements only; no egress.",
+        "description": "What this machine can do. Local measurements only; no egress.",
         "operationId": "get_setup_system_api_setup_system_get",
         "responses": {
           "200": {
@@ -66559,7 +66589,7 @@
     },
     "/api/setup/verify": {
       "post": {
-        "description": "DIST-06 — whether each mandatory component works, checked from inside.\n\nChanges nothing and grants nothing: it reads the store, the permission\nregistry and the packaged components. A model request is the wizard's own\nseparate act (the model readiness check), so this needs no network.",
+        "description": "Whether each mandatory component works, checked from inside.\n\nChanges nothing and grants nothing: it reads the store, the permission\nregistry and the packaged components. A model request is the wizard's own\nseparate act (the model readiness check), so this needs no network.",
         "operationId": "verify_setup_api_setup_verify_post",
         "responses": {
           "200": {
@@ -67456,7 +67486,7 @@
         "summary": "List Tasks"
       },
       "post": {
-        "description": "Create a task. §13.2 item 6 — ``Idempotency-Key`` makes a resend return the first answer.",
+        "description": "Create a task. ``Idempotency-Key`` makes a resend return the first answer.",
         "operationId": "create_task_api_tasks_post",
         "parameters": [
           {
@@ -67513,7 +67543,7 @@
     },
     "/api/tasks/{task_id}": {
       "get": {
-        "description": "One task's attempts, in order (BUG-299).\n\nThe address a task did not have. Home's deduplicated row and Build's task\npanel link here, and the Stop control's honest `outcome_unknown` settlement\nfinally has somewhere to send an owner who was told to refresh and see the\nrun's current state.\n\nScoped by the same visibility rule as `GET /api/tasks`: a task this account\ncannot list is a 404 here, never a readable record at a guessable id.",
+        "description": "One task's attempts, in order.\n\nThe address a task did not have. Home's deduplicated row and Build's task\npanel link here, and the Stop control's honest `outcome_unknown` settlement\nfinally has somewhere to send an owner who was told to refresh and see the\nrun's current state.\n\nScoped by the same visibility rule as `GET /api/tasks`: a task this account\ncannot list is a 404 here, never a readable record at a guessable id.",
         "operationId": "get_task_detail_api_tasks__task_id__get",
         "parameters": [
           {
@@ -67553,7 +67583,7 @@
     },
     "/api/tasks/{task_id}/activate": {
       "post": {
-        "description": "06 §1 — switch a routine draft on, once its schedule, model and destination check out.\n\nThe same checks the routine doctor shows; a blocked one refuses with its\nreason, and the draft stays a draft.",
+        "description": "Switch a routine draft on, once its schedule, model and destination check out.\n\nThe same checks the routine doctor shows; a blocked one refuses with its\nreason, and the draft stays a draft.",
         "operationId": "activate_task_draft_api_tasks__task_id__activate_post",
         "parameters": [
           {
@@ -67593,7 +67623,7 @@
     },
     "/api/tasks/{task_id}/delivery": {
       "delete": {
-        "description": "QUI-F06 — stop sending this routine's results to a channel. Home and its conversation keep them.",
+        "description": "Stop sending this routine's results to a channel. Home and its conversation keep them.",
         "operationId": "stop_routine_delivery_api_tasks__task_id__delivery_delete",
         "parameters": [
           {
@@ -67633,7 +67663,7 @@
     },
     "/api/tasks/{task_id}/doctor": {
       "get": {
-        "description": "DEC-12 step 8 — whether this routine will be able to run, read from records.\n\nNothing is sent to a provider and nothing is started: the answer comes from\nthe scheduler's pass record, the stored model check, the schedule's terms\nand the owner's delivery policy.",
+        "description": "Whether this routine will be able to run, read from records.\n\nNothing is sent to a provider and nothing is started: the answer comes from\nthe scheduler's pass record, the stored model check, the schedule's terms\nand the owner's delivery policy.",
         "operationId": "task_doctor_api_tasks__task_id__doctor_get",
         "parameters": [
           {
@@ -67673,7 +67703,7 @@
     },
     "/api/tasks/{task_id}/draft": {
       "put": {
-        "description": "06 §1 — edit a routine draft. Only a draft: a live routine is not rewritten here.",
+        "description": "Edit a routine draft. Only a draft: a live routine is not rewritten here.",
         "operationId": "update_task_draft_api_tasks__task_id__draft_put",
         "parameters": [
           {
@@ -67723,7 +67753,7 @@
     },
     "/api/tasks/{task_id}/receipt": {
       "get": {
-        "description": "QUI-F16 — what a task used, read, changed and sent, across its own conversation.",
+        "description": "What a task used, read, changed and sent, across its own conversation.",
         "operationId": "get_task_receipt_api_tasks__task_id__receipt_get",
         "parameters": [
           {
@@ -67803,7 +67833,7 @@
     },
     "/api/tasks/{task_id}/resume": {
       "post": {
-        "description": "Continue one parked scheduled run whose approval has been granted (BUG-25).\n\nThe scheduler already does this on its own tick; this is the owner saying\n\"try that again\" when automatic continuation could not proceed — a browser\ntab won the claim, the host was down when the decision landed, the\ncontinuation threw. It runs exactly the same code path, so it can never\ncontinue something the automatic pass would have refused, and exactly-once\nis still the store's atomic claim rather than anything added here.",
+        "description": "Continue one parked scheduled run whose approval has been granted.\n\nThe scheduler already does this on its own tick; this is the owner saying\n\"try that again\" when automatic continuation could not proceed — a browser\ntab won the claim, the host was down when the decision landed, the\ncontinuation threw. It runs exactly the same code path, so it can never\ncontinue something the automatic pass would have refused, and exactly-once\nis still the store's atomic claim rather than anything added here.",
         "operationId": "resume_task_api_tasks__task_id__resume_post",
         "parameters": [
           {
@@ -67843,7 +67873,7 @@
     },
     "/api/tasks/{task_id}/run": {
       "post": {
-        "description": "Record explicit owner intent to run one parked task now (BUG-64).",
+        "description": "Record explicit owner intent to run one parked task now.",
         "operationId": "run_task_api_tasks__task_id__run_post",
         "parameters": [
           {
@@ -67883,7 +67913,7 @@
     },
     "/api/tasks/{task_id}/run-limit": {
       "put": {
-        "description": "DEC-12 step 6 — how long one run of this routine may take.",
+        "description": "How long one run of this routine may take.",
         "operationId": "set_task_run_limit_api_tasks__task_id__run_limit_put",
         "parameters": [
           {
@@ -68030,7 +68060,7 @@
     },
     "/api/telemetry/destinations/{destination_id}/cadence": {
       "put": {
-        "description": "BUG-276 — put this destination on a cadence, or take it off one.",
+        "description": "Put this destination on a cadence, or take it off one.",
         "operationId": "set_telemetry_cadence_api_telemetry_destinations__destination_id__cadence_put",
         "parameters": [
           {
@@ -68621,7 +68651,7 @@
     },
     "/api/voice/test": {
       "post": {
-        "description": "Spec §6.2 — play a phrase, transcribe it back, and show the accuracy.",
+        "description": "Play a phrase, transcribe it back, and show the accuracy.",
         "operationId": "test_voice_api_voice_test_post",
         "responses": {
           "200": {
@@ -68831,7 +68861,7 @@
     },
     "/api/work-threads": {
       "get": {
-        "description": "What this owner is working on, across chats, projects and routines (C18).\n\nChat search answers *\"where did I say that\"*. This answers *\"what am I\nworking on\"*, which is a different question and had no reader: it spans the\nconversations the owner started **and** the threads a routine is advancing\non its own, names the project each sits in, and says which are blocked on a\ndecision.\n\nOwner-scoped exactly like `/api/sessions`, and read-only. It joins rows that\nalready existed rather than recording anything new.",
+        "description": "What this owner is working on, across chats, projects and routines.\n\nChat search answers *\"where did I say that\"*. This answers *\"what am I\nworking on\"*, which is a different question and had no reader: it spans the\nconversations the owner started **and** the threads a routine is advancing\non its own, names the project each sits in, and says which are blocked on a\ndecision.\n\nOwner-scoped exactly like `/api/sessions`, and read-only. It joins rows that\nalready existed rather than recording anything new.",
         "operationId": "list_work_threads_api_work_threads_get",
         "parameters": [
           {
@@ -68875,7 +68905,7 @@
     },
     "/api/work-threads/page": {
       "get": {
-        "description": "The work index: one filtered, faceted, bounded page of it (NEW-THREAD-01).\n\nBeside `/api/work-threads`, which stays the unfiltered first page for\ncallers that want exactly that. This one exists because Threads was doing\nthe index's job in a browser: it read one page of a hundred rows and derived\nits Project choices from what arrived, so a project whose newest thread fell\noutside that page was not offered as a filter at all — indistinguishable, on\nscreen, from a project with nothing in it.\n\nFilters are applied first, facets are computed over everything that matched\nwith their own filter lifted, and only then is the answer paged. Owner-scoped\nexactly like the listing beside it, and read-only.\n\n``archived`` is a scope rather than a filter (BUG-303): the two sets do not\noverlap and every other filter applies within whichever one is read. Both\ncounts come back either way, so a thread archived from this page can be\nfound and restored from this page.",
+        "description": "The work index: one filtered, faceted, bounded page of it.\n\nBeside `/api/work-threads`, which stays the unfiltered first page for\ncallers that want exactly that. This one exists because Threads was doing\nthe index's job in a browser: it read one page of a hundred rows and derived\nits Project choices from what arrived, so a project whose newest thread fell\noutside that page was not offered as a filter at all — indistinguishable, on\nscreen, from a project with nothing in it.\n\nFilters are applied first, facets are computed over everything that matched\nwith their own filter lifted, and only then is the answer paged. Owner-scoped\nexactly like the listing beside it, and read-only.\n\n``archived`` is a scope rather than a filter: the two sets do not\noverlap and every other filter applies within whichever one is read. Both\ncounts come back either way, so a thread archived from this page can be\nfound and restored from this page.",
         "operationId": "work_thread_page_api_work_threads_page_get",
         "parameters": [
           {

@@ -1,6 +1,6 @@
 """The desktop release: what an owner downloads, installs and updates.
 
-DIST-01 (docs/adr/ADR-0003-desktop-distribution.md). The release pipeline in
+The release pipeline in
 :mod:`raiker.app.release` builds a reproducible *payload* — the service, the web
 assets and that platform's wheels. Installing that payload needs a Python on the
 owner's machine, so it is not what an ordinary owner should be handed. The
@@ -223,7 +223,7 @@ def desktop_record(
     )
     record["distribution"] = DISTRIBUTION
     if signed and self_signed:
-        # IN-3 — the signature is real but its publisher is Raiker's own
+        # The signature is real but its publisher is Raiker's own
         # certificate; Settings says so rather than "verified".
         record["signing"]["publisher"] = "self_signed"
     if update_channel:
@@ -272,7 +272,7 @@ def write_manifests(
         manifest_path.write_bytes(manifest_bytes)
         # Whether the OS signing step ran, beside the manifest: the manifest is
         # signed with the release key either way, so its signature is not
-        # evidence of platform signing (a `require-except-macos` build).
+        # evidence of platform signing (a build with no Apple identity, say).
         (directory / f"{name}{PLATFORM_SIGNING_SUFFIX}").write_bytes(_canonical({"platform_signed": signed}))
         signature_path: Path | None = None
         if private_key is not None:

@@ -1,4 +1,4 @@
-"""Opening the exact passage a memory or a generated file came from (BUG-27).
+"""Opening the exact passage a memory or a generated file came from.
 
 Every approved memory already carried where it came from — ``source_session_id``,
 ``source_turn_id``, ``source_type``, written once by the governed memory path and

@@ -286,7 +286,7 @@ def test_approving_a_github_read_hands_the_waiting_turn_what_it_says(
     owner: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """FIXED-1707 — read once, for the turn only, and never turned into a write."""
+    """Read once, for the turn only, and never turned into a write."""
     from raiker.runtime.connectors import GITHUB_TOKEN_ENV
     from raiker.storage.sqlite import SQLiteStore
     from tests.test_github_connector import _enable_gate, _ok_fetch

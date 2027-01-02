@@ -1,4 +1,4 @@
-"""Settings → Connections → GitHub (ADD-27): the connection, sign-in, repositories, delegations, App.
+"""Settings → Connections → GitHub: the connection, sign-in, repositories, delegations, App.
 
 GitHub itself is the stand-in in ``tests/github_fakes.py``, reached through the
 routes' one client seam; nothing here leaves the machine.
@@ -154,7 +154,7 @@ CASES: Cases = {
     ("PUT", "/api/github/repositories/{repository_id}"): patched(_repository, _github),
     ("POST", "/api/github/delegations"): patched(_delegate, _github),
     ("DELETE", "/api/github/delegations/{delegation_id}"): patched(_revoke, _github),
-    # BUG-339 — a plan with no delegation asks GitHub nothing.
+    # A plan with no delegation asks GitHub nothing.
     ("POST", "/api/github/routines/issue-to-pr"): patched(
         plain("/api/github/routines/issue-to-pr", {"repository": "octo/demo", "issue_number": 7, "work_branch": "raiker/issue-7"}),
         _github,

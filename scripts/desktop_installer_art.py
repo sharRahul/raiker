@@ -3,7 +3,7 @@
 
 The installers show the same brand as the app's Setup window
 (``desktop/static/shell.css``): the Raiker Raven, Inter, and the Quiet UI
-palette (QUI-V01), on flat grounds. The images are committed; run this only to change
+palette, on flat grounds. The images are committed; run this only to change
 them::
 
     pip install pillow fonttools brotli

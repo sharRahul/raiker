@@ -55,10 +55,10 @@ export function focusFor(event: ArtifactEvent, current: ArtifactTab): ArtifactTa
 }
 
 /**
- * UX-BUILD-03 — whether an approval has just been raised that the owner has not
+ * Whether an approval has just been raised that the owner has not
  * yet been shown.
  *
- * DEC-06 step 4: approval review overrides the normal inspector. On a narrow
+ * Approval review overrides the normal inspector. On a narrow
  * window the workbench and the file explorer are modal drawers over the
  * transcript, and the transcript is where an approval is reviewed — so a pane
  * the owner opened to read a file could sit on top of the one decision the turn
@@ -85,9 +85,9 @@ export function changesSummary(
 }
 
 /**
- * REM-BUILD-01 — the workbench remembers which view it was left on.
+ * The workbench remembers which view it was left on.
  *
- * Build's file explorer has remembered its width and its open state since B13,
+ * Build's file explorer has remembered its width and its open state since an earlier fix,
  * for the reason stated in `buildExplorer.ts`: a panel that closes itself every
  * time is one an owner stops opening. The workbench did not, so every reload
  * put an owner reading a failing command's output back on a closed pane, and

@@ -1,5 +1,5 @@
 /**
- * QUI-A block toolbar — a drawn chart as a PNG the owner can keep.
+ * A drawn chart as a PNG the owner can keep.
  *
  * The chart is inline SVG styled by the page's tokens, so a bare copy of the
  * element would lose every colour (they are `var(--chart-n)` in a stylesheet

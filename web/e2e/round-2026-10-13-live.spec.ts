@@ -1,14 +1,14 @@
 /**
  * The 2026-10-13 round: fourteen open defects closed from the ledger, proved
- * against a running host with a real Anthropic key and its workspace ID.
+ * against a running host with a real hosted provider key and its workspace ID.
  *
- * - BUG-332 / BUG-331 — first-run setup draws its step at once, does not call
+ * - First-run setup draws its step at once, does not call
  *   an identity-linked key "connected" while it lists nothing, and asks for the
  *   workspace ID with the field focused; the workspace makes the models list.
- * - BUG-313 — "Answer in one sentence." no longer stops recall finding the
+ * - "Answer in one sentence." no longer stops recall finding the
  *   memory the question is about.
- * - BUG-316 — Build says where the work is filed and where it runs.
- * - BUG-315 — the owner's own Telegram message is answered back over Telegram
+ * - Build says where the work is filed and where it runs.
+ * - The owner's own Telegram message is answered back over Telegram
  *   through the governed sender; a reply carrying sensitive information is
  *   held on Deliveries to review with Send to chat and Discard.
  *
@@ -16,7 +16,7 @@
  * with `RAIKER_CHANNEL_INBOUND_SECRET=round-inbound-secret-1013`,
  * `RAIKER_TELEGRAM_BOT_TOKEN` set to a token Telegram does not know and
  * `RAIKER_CHANNEL_EGRESS_ALLOWLIST=api.telegram.org`, and `RAIKER_LIVE_WORKSPACE`
- * pointing at it. The Anthropic key and workspace ID come from
+ * pointing at it. The hosted provider key and workspace ID come from
  * `RAIKER_LIVE_ANTHROPIC_KEY` and `RAIKER_LIVE_ANTHROPIC_WORKSPACE` and are typed
  * into setup the way an owner does; neither is written anywhere. Telegram's
  * side is this spec posting updates the way Telegram's servers would — there
@@ -94,7 +94,7 @@ test("setup asks for the workspace ID, and the workspace makes the models list",
   await expect(page.locator("#setup-title")).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Where should I think?" })).toBeVisible();
-  // QUI-W03 — the providers open from the answer to "Where should I think?".
+  // The providers open from the answer to "Where should I think?".
   await page.getByRole("button", { name: /^An account I have/ }).click();
 
   // The key, typed where setup asks for it.
@@ -105,7 +105,7 @@ test("setup asks for the workspace ID, and the workspace makes the models list",
     .last();
   await anthropic.getByRole("button", { name: "Save and list models" }).click();
 
-  // BUG-332 — not "connected": the provider said the key needs its workspace.
+  // Not "connected": the provider said the key needs its workspace.
   await expect(page.getByText("Anthropic needs its workspace ID")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/Anthropic is connected/)).toHaveCount(0);
   await capture(page, join(SHOTS, "01-setup-asks-for-the-workspace.png"));
@@ -148,7 +148,7 @@ test("an instruction in the prompt no longer hides the memory it asks about", as
   await chooseModelForTurn(page, HAIKU);
   const answers = page.locator(".message-bubble-raiker");
   const before = await answers.count();
-  // BUG-313 — the exact sentence the 2026-10-02 round found recalled nothing.
+  // The exact sentence the 2026-10-02 round found recalled nothing.
   await sendTurn(page, "What is my favourite tea? Answer in one sentence.");
   await expect(page.getByTestId("turn-control")).toBeHidden({ timeout: 240_000 });
   await expect.poll(async () => answers.count(), { timeout: 60_000 }).toBeGreaterThan(before);

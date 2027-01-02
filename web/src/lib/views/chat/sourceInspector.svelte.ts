@@ -1,5 +1,5 @@
 /**
- * UX-CHAT-01 — the file and source inspector, out of ChatView.
+ * The file and source inspector, out of ChatView.
  *
  * One state machine with one owner: which file or cited source the right-hand
  * pane shows, its preview and the object URL behind it, the provenance read,
@@ -31,14 +31,14 @@ export class SourceInspector {
    */
   objectUrl = $state<string | null>(null);
   /**
-   * BUG-27 — where a generated file came from. Resolved on demand, because the
+   * Where a generated file came from. Resolved on demand, because the
    * answer depends on what is still readable *now*, not on what was true when
    * the file was written.
    */
   source = $state<SourceExcerptView | null>(null);
   sourceLoading = $state(false);
   /**
-   * C6/C4 — what each turn in this conversation actually read. Labels only;
+   * What each turn in this conversation actually read. Labels only;
    * opening a chip is what fetches the passage behind it.
    */
   turnSources = $state<TurnSourceView[]>([]);
@@ -48,7 +48,7 @@ export class SourceInspector {
    */
   openSourceId = $state<string | null>(null);
   openSourceTurnId = $state<string | null>(null);
-  /** BUG-28 — the pane's own download, with every outcome stated. */
+  /** The pane's own download, with every outcome stated. */
   downloadState = $state<"idle" | "working" | "done">("idle");
   downloadError = $state<string | null>(null);
   /**
@@ -66,7 +66,7 @@ export class SourceInspector {
   constructor(
     /** The conversation the pane reads from; nothing opens without one. */
     private readonly session: () => string | null,
-    /** One detail panel at a time — they share the right-hand column (B18). */
+    /** One detail panel at a time — they share the right-hand column. */
     private readonly beforeOpen: () => void,
   ) {}
 
@@ -77,7 +77,7 @@ export class SourceInspector {
   }
 
   /**
-   * BUG-07 — an attachment chip opens a view-only preview of the file it names.
+   * An attachment chip opens a view-only preview of the file it names.
    * Authorized by the conversation that carried the file; no upload, edit, or
    * download control beyond the governed download.
    */
@@ -170,7 +170,7 @@ export class SourceInspector {
   };
 
   /**
-   * Open one cited source at the passage the turn used (C4).
+   * Open one cited source at the passage the turn used.
    *
    * An attachment is opened in the file pane *and* marked at its passage, so
    * "which document" and "which part of it" are the same action. Everything

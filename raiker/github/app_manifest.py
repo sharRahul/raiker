@@ -15,7 +15,7 @@ GitHub documents this as the way to register a preconfigured App for someone
 All three steps must finish within an hour. The returned secrets go straight
 into the vault, by reference, exactly as a hand-configured App's do; nothing
 is pasted, nothing is shown. The App asks for what Raiker's GitHub features
-use and no more (GITHUB_CONNECTION_SPEC §8): Contents write to push an
+use and no more : Contents write to push an
 authorised branch, Pull requests write to open or update one, Issues read for
 issue-to-PR, Metadata read. Webhooks stay off and the App is private.
 

@@ -592,7 +592,7 @@ def test_web_fetch_denied_no_url(tmp_path: Path) -> None:
 
 
 def test_web_fetch_executor_applies_the_tools_rules(tmp_path: Path) -> None:
-    """BUG-232: the capability executor enforces what the model-facing tool does.
+    """The capability executor enforces what the model-facing tool does.
 
     The old executor called a helper whose only control was a four-host netloc
     glob. It now routes through `WebAccessService`. Since the owner's decision of
@@ -647,7 +647,7 @@ def test_web_fetch_refuses_private_address(tmp_path: Path) -> None:
 
 
 def test_network_execution_capability_no_longer_exists(tmp_path: Path) -> None:
-    """BUG-232: the second, weaker egress capability is gone, not merely unrouted."""
+    """The second, weaker egress capability is gone, not merely unrouted."""
     from raiker.phase_gates import ALL_CAPABILITIES
     from raiker.runtime.authority.router import CAPABILITY_GATE_MAP
     from raiker.runtime.executors import REAL_EXECUTOR_CAPABILITIES

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The voice catalogue: every downloadable voice component, and nothing else.
 
-Voice spec §5.6. ``raiker/config/voice-catalogue.json`` lists engine builds,
+``raiker/config/voice-catalogue.json`` lists engine builds,
 Whisper models and speaking models and voices, each with its source, licence,
 SHA-256 and size. The installer downloads only what this module says is
 installable:
@@ -27,7 +27,7 @@ from typing import Any
 CATALOGUE_PATH = Path(__file__).resolve().parents[1] / "config" / "voice-catalogue.json"
 
 #: Licences a downloaded component may carry. Anything else (including
-#: ``unreviewed``) needs sign-off under LICENSING_POLICY.md first.
+#: ``unreviewed``) needs licence sign-off first.
 PERMISSIVE_LICENCES = frozenset({"MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "CC0-1.0", "CC-BY-4.0"})
 
 #: Hosts a voice download may come from, redirects included.

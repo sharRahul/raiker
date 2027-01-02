@@ -296,9 +296,9 @@ def keep_memory(
 ) -> KeepOutcome:
     """One model memory save, the same on every path that writes one.
 
-    Incognito keeps nothing; a repeat is not stored twice (Hermes); `replaces`
+    Incognito keeps nothing; a repeat is not stored twice; `replaces`
     patches a fact, and a save that restates a fact with a new value updates
-    it (Claude); the save is recorded for the answer's "Remembered" + Undo.
+    it; the save is recorded for the answer's "Remembered" + Undo.
     """
     owner = owner_principal_id
     if store is not None:

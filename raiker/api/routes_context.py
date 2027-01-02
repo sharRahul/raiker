@@ -11,7 +11,7 @@ This route is the same operation with a different reason for starting. It shares
 summarise-and-record step, so `PreCompact` still decides, the transcript is still
 framed as untrusted data, the summary is still bound to an exact turn id, and the
 usage is still recorded. A second implementation here would be the second route
-into a governed action that `REFERENCE_PLATFORM_COMPATIBILITY.md` §4.5 refuses.
+into a governed action that Raiker refuses to allow.
 
 **What it does not do.** It does not delete anything. Compaction changes only the
 messages a model is sent; the transcript rows remain the source of truth, so a
@@ -128,7 +128,7 @@ async def compact_conversation(
             through_turn_id=body.through_turn_id,
         )
     except ConversationHistoryUnavailable as exc:
-        # GCR-36 — the transcript could not be read. Summarising nothing and
+        # The transcript could not be read. Summarising nothing and
         # reporting success would tell the owner their conversation had been
         # shortened when it had not been looked at.
         raise HTTPException(

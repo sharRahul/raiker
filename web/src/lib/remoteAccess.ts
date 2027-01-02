@@ -1,4 +1,4 @@
-// BUG-347 / BUG-358 — Settings → Security → Remote access, in words.
+// Settings → Security → Remote access, in words.
 //
 // The server decides everything: what is open, what is allowed, what a change
 // needs. This module only names what it says, so the rows, the Host menu and
@@ -34,7 +34,7 @@ export const MODE_CHOICES: { mode: RemoteMode; label: string; detail: string }[]
 ];
 
 /**
- * BUG-359 — whether a page served at `hostname` is being used from another
+ * Whether a page served at `hostname` is being used from another
  * device. Loopback names and addresses are this computer; an empty name (a
  * test or a file page) is treated as this computer too.
  */
@@ -177,7 +177,7 @@ export function exposureSentence(form: RemoteForm): string {
 /**
  * Run one sensitive call on a five-minute elevated session granted on the
  * password and a fresh code, then go back to the session the page was using.
- * The server refuses the call unless that code was checked (BUG-358).
+ * The server refuses the call unless that code was checked.
  */
 export async function withFreshMfa<T>(password: string, code: string, run: () => Promise<T>): Promise<T> {
   const control = getToken();

@@ -4,7 +4,7 @@ Every change here is an authenticated, human-only owner action, never a model
 tool: turning file instructions on for a project, approving one exact revision
 (by the digest the owner saw), and disabling a file. Reading the state needs no
 provider call. See ``raiker/context/raiker_md.py`` and
-``docs/architecture/RAIKER_MD_INSTRUCTIONS.md``.
+the reviewed instruction-file design.
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 /**
- * DW-D02 to DW-D06 — the structured Design canvas on a running host.
+ * The structured Design canvas on a running host.
  *
  * On a fresh `raiker-web` (`scripts/reset_live_workspace.py`):
  *
@@ -9,7 +9,7 @@
  * 2. A mobile variant is made from the frame and named as one.
  * 3. A design system is created; choosing it previews the layer changes before
  *    anything is written, then applies them as one version.
- * 4. Anthropic is connected through Models with the round's key (and workspace
+ * 4. The hosted provider is connected through Models with the round's key (and workspace
  *    ID for an identity-linked key); the agent proposes typed operations for
  *    the frame, nothing applies until they are accepted, and the history then
  *    names the agent's version.

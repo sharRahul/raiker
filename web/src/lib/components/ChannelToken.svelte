@@ -1,5 +1,5 @@
 <!--
-  ADR-0007 — a channel's bot token, pasted once and kept encrypted.
+  A channel's bot token, pasted once and kept encrypted.
 
   The value goes one way. Nothing Raiker returns contains it, so a saved token
   shows as saved and can be replaced or removed, never read back. A token set in

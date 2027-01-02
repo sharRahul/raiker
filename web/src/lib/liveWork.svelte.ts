@@ -1,12 +1,12 @@
 /**
- * QUI-F04 — the live work line: one line in the top bar while something runs.
+ * The live work line: one line in the top bar while something runs.
  *
  * Two sources, both true as they are read. Background work is the task list
  * every surface counts (`isActiveTask` over `GET /api/tasks`), and each task
  * says its own `current_step` when it has one. A Chat or Build turn being
  * written in this window is not a task, so the surface running it reports it
  * here while it streams and withdraws it when it ends; the step is the same
- * status line the turn shows under its composer (QUI-C03).
+ * status line the turn shows under its composer.
  *
  * Nothing here invents progress: a task that reports no step says its state
  * ("running", "waiting for you"), never a percentage or a guess.
@@ -63,7 +63,7 @@ export function liveWorkItems(
   for (const task of tasks) {
     if (!isActiveTask(task.status)) continue;
     // A routine queued for a later time is waiting for its slot, not running:
-    // counting it would make "2 tasks running" untrue (found live, TOOL round).
+    // counting it would make "2 tasks running" untrue.
     if (task.status === "queued" && task.scheduled_at && Date.parse(task.scheduled_at) > now) continue;
     const waiting = task.status === "waiting_for_approval" || task.status === "paused";
     const reported = (task.current_step ?? "").trim();

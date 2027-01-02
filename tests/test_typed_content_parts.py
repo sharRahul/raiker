@@ -1,6 +1,6 @@
 """A turn can say what a part of its answer *is*, and be held to it.
 
-BUG-288. The renderer could already draw a table and highlight code — from
+The renderer could already draw a table and highlight code — from
 characters that happened to parse. Nothing knew the result was a table, so
 nothing could sort it or announce it as one, and there was no chart at all.
 
@@ -218,12 +218,12 @@ def test_the_model_is_told_the_channel_exists() -> None:
     assert "raiker:chart" in _TYPED_ANSWERS_PROMPT
     assert _TYPED_ANSWERS_PROMPT in _system_messages("chat")
     # Build answers about a repository: a small model shown these fences wrote
-    # its tool calls in the same shape instead of calling the tools (BD-5).
+    # its tool calls in the same shape instead of calling the tools.
     assert _TYPED_ANSWERS_PROMPT not in _system_messages("build")
 
 
 def test_a_surface_that_renders_parts_takes_the_typed_route_for_a_refusal() -> None:
-    """BUG-300 — the refusal is the difference between the two predicates.
+    """The refusal is the difference between the two predicates.
 
     ``has_typed_part`` answers "is there content here", and a refusal is not
     content: nothing was accepted. ``renders_as_parts`` answers the question
@@ -243,7 +243,7 @@ def test_a_surface_that_renders_parts_takes_the_typed_route_for_a_refusal() -> N
 
 
 class TestAStoredTurnIsReopenedAsThePartsItDeclared:
-    """BUG-300 — a reopened turn answers in the shapes it answered in.
+    """A reopened turn answers in the shapes it answered in.
 
     ``AgentResponse`` derives the parts, so a *live* turn always carried them.
     Every surface that reads the record — a reloaded conversation, the Sessions

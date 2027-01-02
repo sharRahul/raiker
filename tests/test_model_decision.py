@@ -172,9 +172,9 @@ class TestSelectionResolvesMostSpecificFirst:
     def test_an_owner_who_has_chosen_nothing_has_nothing_selected(
         self, workspace: Path
     ) -> None:
-        """BUG-286 — the shipped default is not a choice the owner made.
+        """The shipped default is not a choice the owner made.
 
-        Observed on a workspace with Anthropic connected and no default chosen:
+        Observed on a workspace with the hosted provider connected and no default chosen:
         the Chat picker's trigger read `Not selected`, correct, while the menu
         directly above it opened with `Gemma 4:31B Cloud — Selected ·
         unavailable`. Nothing selected that model. It is the shipped Ollama
@@ -202,7 +202,7 @@ class TestSelectionResolvesMostSpecificFirst:
     def test_a_stored_global_selection_is_still_reported(
         self, workspace: Path
     ) -> None:
-        """The other half of BUG-286, and the reason it is not just a blanket.
+        """The other half, and the reason it is not just a blanket.
 
         Emptying `selected` for an owner who *has* chosen would be the same
         defect pointing the other way — a selection that disappears — so the
@@ -249,7 +249,7 @@ class TestAnUnavailableSelectionStaysSelected:
         ).decide(OWNER, "chat")
 
         # This is the invariant. Before this contract a picker that could not reach
-        # Anthropic re-rendered showing the local model, which is
+        # the hosted provider re-rendered showing the local model, which is
         # indistinguishable from having lost the owner's choice.
         assert decision.selected.profile_id == HOSTED
         assert decision.selected.model == "claude-big"

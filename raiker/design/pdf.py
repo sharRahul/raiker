@@ -1,4 +1,4 @@
-"""DW-11 — a vector PDF page: shapes stay paths, text stays selectable text.
+"""A vector PDF page: shapes stay paths, text stays selectable text.
 
 The raster PDF (:func:`raiker.design.render.encode_raster`) is a picture of the
 frame. This one is drawn with PDF's own operators, so it stays sharp at any
@@ -14,7 +14,7 @@ zoom and its text can be selected and searched:
 * a placed picture is embedded at twice its box's size after its crop and fit,
   the one part of the page that is pixels because the asset itself is.
 
-Since 2026-11-19 (BUG-348 DW-11) text is written in any script the embedded
+Since 2026-11-19 text is written in any script the embedded
 font covers: the TrueType file is a composite (``Type0``, ``Identity-H``) font,
 each character is its glyph id read from the file's own ``cmap`` table, and a
 ``ToUnicode`` map keeps the words selectable and searchable. A character the

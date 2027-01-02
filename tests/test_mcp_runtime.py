@@ -1,4 +1,4 @@
-"""Governed local MCP builder + connector runtime (Control Deck plan Task 4).
+"""Governed local MCP builder + connector runtime.
 
 These tests cover the fail-closed contract for the two new capabilities:
 
@@ -474,7 +474,7 @@ def test_api_rename_mcp_server(tmp_path: Path) -> None:
 
 
 def test_api_rename_and_delete_carry_the_name_the_page_showed(tmp_path: Path) -> None:
-    """§13.2 item 6 — a tab still showing the old name cannot rename or delete over a newer one."""
+    """A tab still showing the old name cannot rename or delete over a newer one."""
     _ws, client = _mgmt_client(tmp_path, "mgmt_rename_stale")
     client.post("/api/mcp/servers", json={"name": "echo", "template": "python-stdio-echo"})
     server_id = client.get("/api/mcp/servers").json()[0]["server_id"]
@@ -749,7 +749,7 @@ def test_api_create_remote_rejects_bad_url(tmp_path: Path) -> None:
     assert resp.json()["detail"]["reason_code"] == "mcp_remote_invalid_endpoint"
 
 
-# ── RR-MCP-02: what an owner learns while the URL is still in front of them ──
+# ── What an owner learns while the URL is still in front of them ──
 
 
 @pytest.mark.parametrize(

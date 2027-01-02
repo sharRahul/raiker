@@ -1,4 +1,4 @@
-/** QUI-G06 — Library errors name the item, what it affected and one safe next step. */
+/** Library errors name the item, what it affected and one safe next step. */
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LibraryView from "./LibraryView.svelte";

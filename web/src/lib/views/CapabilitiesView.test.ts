@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CapabilitiesView from "./CapabilitiesView.svelte";
+import { api } from "../api";
 import { makeGate, stubFetch } from "../test-helpers";
 
 // Decision modes arrive inline on each gate (gate.decision_mode) from the single
@@ -55,7 +56,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The category rail, QUI-L06. */
+/** The category rail. */
 function rail() {
   return within(screen.getByRole("navigation", { name: "Permission categories" }));
 }
@@ -79,7 +80,7 @@ const SHELL_GATE = {
   decision_mode: "ask",
 };
 
-// GEP-04 — a switch beside a running feature that it does not govern tells the
+// A switch beside a running feature that it does not govern tells the
 // owner something untrue about their own control. The pane has to say so.
 describe("CapabilitiesView — what each switch actually decides", () => {
   it("asks two questions instead of showing two parallel systems", async () => {
@@ -190,6 +191,13 @@ describe("CapabilitiesView (QUI-L06)", () => {
     expect(window.location.hash).toBe("#/capabilities?category=commands");
   });
 
+  it("a link naming only a permission opens it, not the overview", async () => {
+    window.location.hash = "#/capabilities?item=web_fetch";
+    stubFetch({ "GET /api/capability-gates": GATES });
+    render(CapabilitiesView);
+    expect(await screen.findByRole("option", { name: /Web fetch/ })).toHaveAttribute("aria-selected", "true");
+  });
+
   it("offers the technical grouping from the overflow menu", async () => {
     stubFetch({ "GET /api/capability-gates": GATES });
     render(CapabilitiesView);
@@ -228,7 +236,7 @@ describe("CapabilitiesView (QUI-L06)", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  // §13.2 item 6 — a change carries the mode the page showed, and a page that
+  // A change carries the mode the page showed, and a page that
   // is out of date is told so and shows today's value rather than overwriting.
   it("sends the mode it showed, and on a conflict shows what is true now", async () => {
     const changedElsewhere = GATES.map((gate) =>
@@ -300,7 +308,7 @@ describe("CapabilitiesView (QUI-L06)", () => {
 });
 
 /*
- * NEW-PERM-01 / NEW-PERM-02 / NEW-PERM-03 — a summary that cannot act, a summary
+ * A summary that cannot act, a summary
  * that disagrees with the control, and an unrecognised mode read as permission.
  */
 describe("Permissions — summaries, shortcuts and review", () => {
@@ -461,7 +469,7 @@ describe("Permissions — Select several", () => {
   });
 });
 
-// BUG-308 — code that runs with this machine's network is its own permission,
+// Code that runs with this machine's network is its own permission,
 // and its detail says, measured, whether it has the network here.
 it("names the host-network capability and says where code runs on this machine", async () => {
   stubFetch({
@@ -486,7 +494,7 @@ it("names the host-network capability and says where code runs on this machine",
   );
 });
 
-// UX-PERM-05 — the owner's question is "can Raiker edit my files?", not what
+// The owner's question is "can Raiker edit my files?", not what
 // one registry row is set to. The page says it by goal, read-only, from the
 // same effective gates the rows render.
 describe("CapabilitiesView — posture by goal", () => {
@@ -504,6 +512,19 @@ describe("CapabilitiesView — posture by goal", () => {
     // not claim either answer about it.
     expect(within(goals).queryByText(/edit project files/)).toBeNull();
     expect(within(goals).getAllByRole("button", { name: /Change/ })).toHaveLength(2);
+  });
+
+  it("says the sandbox is being checked before saying it needs setting up", async () => {
+    let answer: (view: unknown) => void = () => {};
+    const read = vi.spyOn(api, "commandSandbox").mockReturnValue(new Promise((resolve) => { answer = resolve as typeof answer; }));
+    stubFetch({ "GET /api/capability-gates": GATES });
+    render(CapabilitiesView);
+    const panel = await screen.findByTestId("postures");
+    expect(within(panel).getByText(/Checking whether the command sandbox is ready/)).toBeInTheDocument();
+    answer({ windows_backend: "account", applies: true, wsl_configured: false, native_ready: null, enforced: false });
+    expect(await within(panel).findByText(/Needs the command sandbox set up/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/Checking whether the command sandbox/)).toBeNull();
+    read.mockRestore();
   });
 
   it("offers the three postures and keeps Work in the sandbox closed until the sandbox is enforced (RU-07)", async () => {

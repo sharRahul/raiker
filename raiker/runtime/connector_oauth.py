@@ -104,7 +104,7 @@ class SignInTarget:
     api_host: str
 
 
-#: Read scopes plus the write scopes ``outlook_write`` needs. As with Claude's
+#: Read scopes plus the write scopes ``outlook_write`` needs. As with another assistant's
 #: connectors, access is asked for once, when the account is connected, and every
 #: write still needs the owner's approval at the time. ``Mail.Send`` sends,
 #: ``Mail.ReadWrite`` saves drafts, and ``Calendars.ReadWrite`` changes events;

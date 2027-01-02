@@ -14,6 +14,8 @@
 
   let entries = $state<McpDirectoryEntry[] | null>(null);
   let unavailable = $state(false);
+  const previewSize = 6;
+  let expanded = $state(false);
   let query = $state("");
   let category = $state("All");
   let busy = $state<string | null>(null);
@@ -89,8 +91,8 @@
     <a href="#/connections?tab=advanced&kind=mcp">Advanced › MCP servers</a>.
   </p>
   <div class="filters">
-    <input class="input" type="search" bind:value={query} placeholder="Search connectors" aria-label="Search connectors" />
-    <select class="select" bind:value={category} aria-label="Category">
+    <input class="input" type="search" bind:value={query} oninput={() => expanded = false} placeholder="Search connectors" aria-label="Search connectors" />
+    <select class="select" bind:value={category} onchange={() => expanded = false} aria-label="Category">
       {#each categories as c (c)}<option value={c}>{c}</option>{/each}
     </select>
   </div>
@@ -103,7 +105,7 @@
     <a href="#/connections?tab=advanced&kind=mcp">Advanced › MCP servers</a>.</p>
   {:else}
     <ul class="grid">
-      {#each shown as e (e.id)}
+      {#each (expanded ? shown : shown.slice(0, previewSize)) as e (e.id)}
         <li class="card">
           <div class="head">
             <ConnectorLogo id={e.id} name={e.name} />
@@ -124,6 +126,11 @@
         </li>
       {/each}
     </ul>
+    {#if shown.length > previewSize}
+      <button class="btn btn-ghost" aria-expanded={expanded} onclick={() => expanded = !expanded}>
+        {expanded ? "Show fewer connectors" : `Show all ${shown.length} connectors`}
+      </button>
+    {/if}
   {/if}
 </section>
 {/if}

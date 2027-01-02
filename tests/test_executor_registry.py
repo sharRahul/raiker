@@ -338,7 +338,7 @@ class TestExecutorRegistryStandalone:
         executor = TrackingExecutor("read_file")
         registry.register("read_file", executor)
         assert registry.has("read_file") is True
-        # CR-01 — handed out behind the dispatch guard, never bare.
+        # Handed out behind the dispatch guard, never bare.
         fetched = registry.get("read_file")
         assert fetched is not None
         assert fetched.inner is executor

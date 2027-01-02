@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Projects, their roots, context and hierarchy (GCR-11).
+"""Projects, their roots, context and hierarchy.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 
 def _checks(raw: object) -> list[str]:
-    """BR-D01 — a stored checks list, read defensively."""
+    """A stored checks list, read defensively."""
     try:
         values = json.loads(str(raw or "[]"))
     except (TypeError, ValueError):
@@ -539,7 +539,7 @@ class ProjectStore:
     ) -> bool:
         """Hard-delete project; archive descendants + reparent to NULL with orphaned/ path.
 
-        ``journal`` records the deletion outside the database (BUG-324), so a
+        ``journal`` records the deletion outside the database, so a
         restore from an older backup does not bring the project back; the
         replay itself and the undo of a half-created project pass ``False``.
         """
@@ -672,6 +672,6 @@ class ProjectStore:
             "attachment_ids": list(dict.fromkeys(attachment_ids)),
             "memory_enabled": memory_mode == "enabled",
             "memory_mode": memory_mode,
-            # BR-D01 — the nearest folder that declares checks decides them.
+            # The nearest folder that declares checks decides them.
             "checks": checks,
         }

@@ -83,8 +83,7 @@ def _handle(
 ) -> AgentResponse:
     # `AgentGateway` records the turn before dispatching (`sessions.track_turn`),
     # and this harness drives the orchestrator directly. Recording it here keeps
-    # the harness faithful to the one path a real surface takes — BUG-218's
-    # alignment check reads the turn's prompt, and a harness that never wrote one
+    # the harness faithful to the one path a real surface takes — the alignment check reads the turn's prompt, and a harness that never wrote one
     # would be testing a state no owner can reach.
     store = orchestrator.tool_broker.store
     if store is not None:
@@ -186,7 +185,7 @@ def test_model_executes_every_parallel_read_and_returns_every_result(tmp_path: P
     ])
     orchestrator = _orchestrator(tmp_path, router)
     response = _handle(orchestrator, _envelope("compare a and b"))
-    # FIXED-550 — the answer is everything the model wrote in the turn, not only
+    # The answer is everything the model wrote in the turn, not only
     # the round that ended it. "Reading both." streamed to the browser and used
     # to go nowhere: the turn the owner read and the turn Raiker stored were
     # different strings, and a reopened conversation or an export lost the
@@ -203,7 +202,7 @@ def test_model_executes_every_parallel_read_and_returns_every_result(tmp_path: P
 def test_runtime_discloses_a_tool_level_withholding_without_relying_on_model_copy(
     tmp_path: Path,
 ) -> None:
-    """BUG-60: an allowed call that a capability gate withholds is runtime UI state."""
+    """An allowed call that a capability gate withholds is runtime UI state."""
     router = FakeRouter([
         ModelResponse(text="", tool_calls=[_list_dir_call()], finish_reason="tool_calls"),
         ModelResponse(text="The model may narrate this, but is not the disclosure.", finish_reason="stop"),
@@ -276,8 +275,8 @@ def test_tool_call_budget_is_enforced(tmp_path: Path) -> None:
 
 def test_tool_round_trip_carries_assistant_tool_call_message(tmp_path: Path) -> None:
     """A valid tool round-trip on both wire protocols: the follow-up model call
-    must contain the assistant message that made the tool call (Anthropic
-    tool_use / OpenAI tool_calls) followed by the matching tool result —
+    must contain the assistant message that made the tool call (the hosted provider
+    tool_use / the chat-completions provider tool_calls) followed by the matching tool result —
     hosted providers reject a tool result with no preceding tool call."""
     (tmp_path / "README.md").write_text("hi", encoding="utf-8")
     router = FakeRouter(
@@ -301,17 +300,17 @@ def test_tool_round_trip_carries_assistant_tool_call_message(tmp_path: Path) -> 
 
 
 def test_assistant_tool_calls_serialize_for_both_protocols() -> None:
-    from raiker.models.providers.anthropic_messages import _to_anthropic_messages
+    from raiker.models.providers.messages_api import _to_anthropic_messages
 
     assistant = ModelMessage(role="assistant", content="Listing…", tool_calls=(_list_dir_call(),))
     tool = ModelMessage(role="tool", content="{}", tool_call_id="call_ls", name="list_directory")
 
-    # OpenAI shape: tool_calls field with JSON-encoded arguments.
+    # The chat-completions provider shape: tool_calls field with JSON-encoded arguments.
     serialized = assistant.to_dict()
     assert serialized["tool_calls"][0]["id"] == "call_ls"
     assert serialized["tool_calls"][0]["function"]["name"] == "list_directory"
 
-    # Anthropic shape: assistant tool_use block whose id matches the tool_result.
+    # The hosted provider shape: assistant tool_use block whose id matches the tool_result.
     _, converted = _to_anthropic_messages([assistant, tool])
     assert converted[0]["role"] == "assistant"
     tool_use = [b for b in converted[0]["content"] if b["type"] == "tool_use"]
@@ -487,7 +486,7 @@ def test_outside_workspace_read_is_denied_even_when_approvals_are_skipped(tmp_pa
 
 
 def test_the_answer_is_everything_the_model_wrote_in_the_turn(tmp_path: Path) -> None:
-    """FIXED-550 — a turn that narrates its work stores what it showed.
+    """A turn that narrates its work stores what it showed.
 
     `final_text` used to be assigned in exactly one place: the round that came
     back with no tool calls. Anything the model wrote *alongside* a tool call
@@ -527,7 +526,7 @@ def test_the_answer_is_everything_the_model_wrote_in_the_turn(tmp_path: Path) ->
 
 
 def test_a_round_that_writes_nothing_contributes_nothing(tmp_path: Path) -> None:
-    """An ordinary turn stores exactly what it stored before FIXED-550.
+    """An ordinary turn stores exactly what it stored before this was fixed.
 
     Most tool rounds carry no text at all. If an empty round contributed a blank
     line, every answer in the product would have gained leading whitespace.
@@ -552,7 +551,7 @@ def test_a_turn_declaring_a_table_before_a_tool_call_still_declares_it(
     """The live failure, as a test.
 
     The model wrote the block, called a tool, and then wrote a sentence. Before
-    FIXED-550 the stored answer was the sentence, so the table the owner was
+    this was fixed the stored answer was the sentence, so the table the owner was
     looking at was not in the turn's own parts — and the one surface that could
     render it fell back to drawing the fence as a code block.
     """
@@ -580,7 +579,7 @@ def test_a_turn_declaring_a_table_before_a_tool_call_still_declares_it(
     assert table["data"]["columns"] == ["City", "Millions"]
 
 
-# DEC-12 step 6 — a routine run's own cost limit, read at the safe boundary.
+# A routine run's own cost limit, read at the safe boundary.
 
 
 def _priced(monkeypatch: Any, per_mtok: str = "1") -> None:
@@ -593,7 +592,7 @@ def _priced(monkeypatch: Any, per_mtok: str = "1") -> None:
 
 
 def _costly_tool_round() -> ModelResponse:
-    # Most of it cached, as an Anthropic routine's prompt is: 100k written to
+    # Most of it cached, as an hosted provider routine's prompt is: 100k written to
     # the cache and 900k sent at $1/Mtok — $1 a response. Counting only
     # `input_tokens` would see a tenth of it (the fifth 2026-10-05 round).
     return ModelResponse(
@@ -651,7 +650,7 @@ def test_an_unpriced_model_is_not_counted_as_free_or_stopped(tmp_path: Path, mon
     assert spend.unpriced and spend.total == 0
 
 
-# DEC-24 step 2 — the owner's one spending limit, across every turn.
+# The owner's one spending limit, across every turn.
 
 
 def _owner_limit(orchestrator: Any, limit: float | None) -> None:

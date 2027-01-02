@@ -108,8 +108,8 @@ def test_checkpoint_restore_and_fork_are_executable_governed_plans(
     checkpoint, _ = service.write_turn_checkpoint(
         session_id="sess", turn_id="turn", runtime_state="CLOSED", summary="s", last_event_id="evt"
     )
-    # B2: restore is an executable, approval-required governed action (the
-    # dry-run plan is metadata-only). B3: fork is now executable too, but — since
+    # Restore is an executable, approval-required governed action (the
+    # dry-run plan is metadata-only). Fork is now executable too, but — since
     # it mutates no workspace files — it is not an approval-required mutation.
     restore_plan = service.plan_restore(checkpoint.checkpoint_id)
     assert restore_plan["can_execute"] is True

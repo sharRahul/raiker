@@ -1,6 +1,5 @@
 <!--
-  A remote MCP server's sign-in and request headers, the way Claude's custom
-  connectors work: Connect opens the server's own sign-in page in the browser,
+  A remote MCP server's sign-in and request headers: Connect opens the server's own sign-in page in the browser,
   and the token it returns is kept in the encrypted vault. Headers are for a
   server that wants an API key or another header instead; a ${VARIABLE} value
   is read where Raiker runs, any other value is kept encrypted. Values are

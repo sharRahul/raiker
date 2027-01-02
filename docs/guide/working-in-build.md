@@ -309,8 +309,12 @@ sandbox can reach nothing else; a host that was refused is named in the
 command's output so you can decide whether to add it. On Windows this needs the
 restricted sandbox account.
 
-The native sandbox is foreground-only for now: background runs and interactive
-terminals are refused rather than run unsandboxed.
+**Background runs.** A command normally has 30 seconds. For a development server
+or anything longer, Raiker can ask to run it in the background and carry on. The
+approval card says so. Open **Terminal** to see its output or stop it; STOP ends
+it too, and it ends by itself after two hours. This works on Linux, on macOS with no
+setup, and on Windows with the sandbox account or WSL2. Elsewhere it is refused
+rather than run without the sandbox.
 
 ## Committing and pushing
 

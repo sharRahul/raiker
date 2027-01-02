@@ -34,21 +34,22 @@ This does not close native-account, clean-machine or full Apply/push release gat
 | `test_only` | Reserved for offline test support |
 | `disabled_deferred` | No usable executor; fails closed |
 
-**Counts (reconciled with the code 2026-10-20).** `ALL_CAPABILITIES`
-(`raiker/phase_gates.py`) declares 70 capabilities; 50 have a real executor
-(`REAL_EXECUTOR_CAPABILITIES`, `raiker/runtime/executors/__init__.py`); 14 are
-relayed on approval. The 20 without an executor are the seven sensitive
+**Counts (held by `tests/test_docs_consistency.py`).** `ALL_CAPABILITIES`
+(`raiker/phase_gates.py`) declares 65 capabilities; 46 have a real executor
+(`REAL_EXECUTOR_CAPABILITIES`, `raiker/runtime/executors/__init__.py`); 17 are
+relayed on approval. The 19 without an executor are the seven sensitive
 domains, two governance mutations, three interface contracts, the four durable
-graph and semantic-store gates, and four historical gate names.
+graph and semantic-store gates, and three historical gate names.
 
-Approval resolution executes approved local file mutations, and twelve other
-capabilities besides — fourteen in all. The complete set is
+Approval resolution executes approved local file mutations and the other
+capabilities in the relayed set. The complete set is
 `EXECUTABLE_ON_APPROVAL` (`raiker/approvals/execution.py`): local file
 mutations (`file_write_execution`, `patch_apply_execution`), bounded local
 `shell` commands (`shell_execution`), the git write path
 (`git_write_execution`), a fetch or clone (`git_fetch_execution`), the push
-(`git_push_execution`), a checkpoint restore (`checkpoint_restore_execution`), a GitHub write
-(`connector_github_runtime`), durable memory writes and forgets
+(`git_push_execution`), a checkpoint restore (`checkpoint_restore_execution`), a GitHub or Outlook
+write (`connector_github_runtime`, `connector_outlook_runtime`), a note write
+(`note_write_execution`), an approved page fetch (`web_fetch`), durable memory writes and forgets
 (`memory_write_execution`, `memory_forget_execution`), the two local planning
 rows (`task_management_runtime`, `project_assignment_runtime`), and
 owner-selected SSH and Daytona commands (`remote_execution_cap`,
@@ -97,7 +98,7 @@ available; an unavailable billing adapter is explicit and retains the estimate.
 Scheduled task turns carry the same validated attachments as Chat and Build.
 
 Integrated real executors (including graph indexing, semantic/vector runtimes,
-plugin slices, channels, container read tools, governed local commands,
+plugin slices, channels, governed local commands,
 scheduled routines, model providers, and local email/calendar/reminder stores) are
 governed per action. Sensitive finance/investment/medical/pregnancy/CCTV/
 home-security/hardware domains remain `disabled_deferred` and fail closed.
@@ -201,7 +202,7 @@ Phase 3 is complete for the following metadata and readiness slices. Phase 4 rem
 | Slice M | Storage cleanup reports readiness and produces cleanup previews. Cleanup execution remains governed and fail-closed where no executor is available. |
 | Slice N | Plugin server startup readiness reports plugin capability and blockers; plugins do not become an authority bypass. |
 | Slice O | The historical Phase 3 readiness flag `external_channels_enabled` stays `False`; it scopes that readiness record, not the channel surface. Channels have governed outbound delivery plus inbound owner-secret authentication, sender allowlisting, a 60-per-minute per-sender bound, and owner-stored `record_only`, `new_turn`, tool-free `side_question`, or target-bound `interrupt` routing. Approval response is separately disabled, exact, single-use, owner-bound, and refuses critical or connector-write approvals (FIXED-298). |
-| Slice P | The historical Phase 3 readiness record remains metadata-only. Current SSH, Daytona, and bounded container profiles have real executors and stay unavailable until an owner configures and selects one; other remote/cloud types remain fail-closed. |
+| Slice P | The historical Phase 3 readiness record remains metadata-only. Current SSH and Daytona profiles have real executors and stay unavailable until an owner configures and selects one; other remote/cloud types remain fail-closed. |
 
 Strict non-allow blocking, role revoke governed, and capability gate per action are enforced. This document distinguishes metadata-only, dry-run-only, contract-only, readiness-only, implemented-read-only, and test-only surfaces from executable capabilities.
 
@@ -225,8 +226,8 @@ no send authority until exact, fresh evidence exists, and the shared gate is
 used by Workbench, Chat, Build, Tasks, and Schedule. Approved-root GGUF indexing,
 managed llama.cpp deployment, Ollama pulls, and immutable Hugging Face GGUF
 downloads are implemented. Optional Safetensors conversion is
-`implemented_policy_gated` by explicit owner confirmation and the isolated
-container boundary.
+`implemented_policy_gated` by explicit owner confirmation and the native
+sandbox.
 
 The gate judges the resolved chain — the selected model followed by the owner's
 fallback sequence — and an exhausted account is its own state

@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * The inspector: one pane for looking at a file, and at where something came
-   * from (BUG-07, BUG-26, BUG-27, BUG-28).
+   * from.
    *
    * It renders only what the session-authorized endpoints returned, and it
    * executes nothing. Markdown goes through the shared escape-first renderer
@@ -15,12 +15,12 @@
    *
    * Three things it does beyond reading, each deliberately narrow:
    *
-   * * **Image inspection** (BUG-26) is a CSS transform on the picture already on
+   * * **Image inspection** is a CSS transform on the picture already on
    *   screen. `ImageViewport` owns it; the stored artifact is never touched.
-   * * **A source passage** (BUG-27) is bounded plain text plus two integers
+   * * **A source passage** is bounded plain text plus two integers
    *   naming the run to mark. The highlight is applied by *slicing that text*,
    *   never by rendering markup the source supplied.
-   * * **Download** (BUG-28) is the one action here that produces something
+   * * **Download** is the one action here that produces something
    *   outside the pane, and it is still a read: the same authorization as
    *   preview, bytes the server serves as `application/octet-stream`, and a
    *   stated state for every outcome including refusal.
@@ -56,11 +56,11 @@
     error?: string | null;
     /** Blob URL for the bytes of a PDF or image preview; null until fetched. */
     objectUrl?: string | null;
-    /** BUG-27 — a resolved source passage to show alongside (or instead of) a file. */
+    /** A resolved source passage to show alongside (or instead of) a file. */
     source?: SourceExcerptView | null;
     sourceLoading?: boolean;
     onclose: () => void;
-    /** BUG-28 — omitted when this pane has nothing downloadable. */
+    /** Omitted when this pane has nothing downloadable. */
     ondownload?: (() => void | Promise<void>) | null;
     downloadState?: "idle" | "working" | "done";
     downloadError?: string | null;
@@ -116,7 +116,7 @@
       : (UNAVAILABLE_TEXT[preview.unavailable_reason ?? ""] ?? "This file cannot be previewed."),
   );
 
-  // BUG-27 — every state this resolution can be in, said plainly. None of these
+  // Every state this resolution can be in, said plainly. None of these
   // is an error: "the conversation was deleted" is a fact the owner is entitled
   // to, and a dead **View source** that silently did nothing was worse than all
   // of them.
@@ -135,7 +135,7 @@
   // How the passage on screen was located. Each phrasing states exactly what
   // was checked, because "verified" and "found by searching for the words" are
   // genuinely different guarantees and a reader is entitled to know which one
-  // they have. C6/C4 adds the two the citation ledger produces.
+  // they have. There are also the two the citation ledger produces.
   const RESOLUTION_TEXT: Record<string, string> = {
     stored_coordinates: "Verified from stored coordinates",
     matching_text: "Located by matching text",
@@ -155,7 +155,7 @@
   // Only a *conversation* source gets a link, because opening a conversation is
   // the only thing this link does. A file source is already open — the pane is
   // the document — so offering "Open document" there would send the owner back
-  // to the chat they are standing in (found while verifying C6/C4).
+  // to the chat they are standing in.
   const sourceHref = $derived(
     source === null || source.session_id === "" || source.kind !== "conversation"
       ? null
@@ -183,7 +183,7 @@
     </div>
     <div class="header-actions">
       {#if ondownload !== null}
-        <!-- BUG-28 — distinct from Preview and from conversation export: this
+        <!-- Distinct from Preview and from conversation export: this
              is the file itself, as bytes, saved where the owner wants it. -->
         <button
           type="button"
@@ -288,7 +288,7 @@
             <p class="muted truncation">Showing the passage and the text around it only.</p>
           {/if}
         {/if}
-        <!-- BUG-245 — a search that returned ten exchanges now names all ten
+        <!-- A search that returned ten exchanges now names all ten
              as links. The single "Open conversation" below lands at the top of
              a conversation and is kept only for a source that has no exchange
              coordinates of its own to offer. -->
@@ -359,7 +359,7 @@
     font-size: var(--text-sm);
     line-height: 1.5;
   }
-  /* BUG-27 — the passage, in its own surrounding text. The mark is a slice of
+  /* The passage, in its own surrounding text. The mark is a slice of
      the excerpt, so nothing the source wrote can style or escape it. */
   .source {
     display: grid;

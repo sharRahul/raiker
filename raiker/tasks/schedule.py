@@ -1,4 +1,4 @@
-"""When a repeating task runs next, in the zone its owner chose (UX-TASK-02).
+"""When a repeating task runs next, in the zone its owner chose.
 
 The scheduler used to step every cadence as a fixed number of seconds from the
 slot before. That is right for "every twenty minutes" and "hourly", and wrong for
@@ -79,7 +79,7 @@ LATE_NOTICE_AFTER = timedelta(minutes=5)
 _MAX_STEPS = 800
 
 
-#: Custom cadences, as Claude Code's scheduled tasks and ``/loop`` offer:
+#: Custom cadences:
 #: ``every:<n>m``, ``every:<n>h``, ``every:<n>d`` and ``cron:<five fields>``,
 #: the cron fields read in the task's own zone. The shortest is ten minutes,
 #: so a custom cadence is never tighter than ``continuous`` by much and each

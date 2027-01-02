@@ -10,7 +10,7 @@ resolving the model a consult would call.
 profile makes it unrunnable and drops it from the fallback chain and from
 readiness, so a storage failure must never read as ``None``: it would silently
 change which model Raiker runs, and every surface would report that altered
-reality as the truth (GCR-46).
+reality as the truth.
 
 The distinction this module exists to keep:
 

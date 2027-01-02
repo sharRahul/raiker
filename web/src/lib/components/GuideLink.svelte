@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * One page's way into the guide (BUG-208 slice B).
+   * One page's way into the guide.
    *
    * The guide is the destination for explanation; this is how a page points at
    * it. Deliberately quiet — one line — so the page opens with its own state

@@ -1,4 +1,4 @@
-"""DEC-24 step 3 — the recovery matrix names code that exists and does what it says."""
+"""The recovery matrix names code that exists and does what it says."""
 
 from __future__ import annotations
 

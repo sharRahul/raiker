@@ -72,12 +72,20 @@
   let atList = $state(namesNoSection());
   const listing = $derived(phone && atList);
   let layoutElement = $state<HTMLElement>();
-  async function backToList() {
+  function backToList() {
     const left = active;
     atList = true;
-    window.location.hash = "#/settings";
-    await tick();
-    layoutElement?.querySelector<HTMLElement>(`[data-section="${left}"]`)?.focus();
+    openThenFocus("#/settings", `[data-section="${left}"]`);
+  }
+  /**
+   * A new address moves focus to the page (`App.svelte`), a moment after it is
+   * set. Placing focus before that lost it again now and then, so it waits.
+   */
+  function openThenFocus(hash: string, selector: string) {
+    const place = () => void tick().then(() => layoutElement?.querySelector<HTMLElement>(selector)?.focus());
+    if (window.location.hash === hash) return place();
+    window.addEventListener("hashchange", () => setTimeout(place, 0), { once: true });
+    window.location.hash = hash;
   }
 
   function selectAdvanced(next: AdvancedSetting) {
@@ -101,7 +109,7 @@
   let dirty = $state(false);
   let dirtySections = $state<string[]>([]);
   /*
-   * NEW-SET-01 — which section each unsaved key was edited in.
+   * Which section each unsaved key was edited in.
    *
    * A save acknowledges *the revision it submitted*, so the marks are
    * recomputed from the keys still outstanding, which needs to know where each
@@ -110,7 +118,7 @@
   let keySection: Record<string, string> = {};
 
   /*
-   * DEC-21 Personalisation — appearance is a reversible preview.
+   * Appearance is a reversible preview.
    *
    * Density and typeface follow the draft as it changes, so the owner sees a
    * choice before keeping it; Discard, or leaving with the edit unsaved, puts
@@ -164,7 +172,7 @@
     loadError = null;
     try {
       const s = await api.settings();
-      // FIXED-85 — an edit made while this read was in flight must survive it.
+      // An edit made while this read was in flight must survive it.
       // The controls render before the read resolves, so a fast owner (or a
       // second load triggered by a re-mount) could choose a value, watch the
       // control show it, and then have the arriving snapshot overwrite it
@@ -229,7 +237,7 @@
   }
 
   /*
-   * NEW-SET-01 — a save acknowledges the revision it submitted, and only that.
+   * A save acknowledges the revision it submitted, and only that.
    *
    * `push` snapshotted the settings, awaited the request, and then cleared the
    * dirty state outright. Everything about that is fine until the owner edits
@@ -299,7 +307,7 @@
     inFlight = snapshot;
     try {
       const answer = await api.putSettings(snapshot, revision, base);
-      // FIXED-455's rule: an answer without the document is read as "what was sent".
+      // The rule: an answer without the document is read as "what was sent".
       const saved = {
         settings: answer && typeof answer.settings === "object" && answer.settings !== null ? answer.settings : snapshot,
         revision: typeof answer?.revision === "string" ? answer.revision : null,
@@ -328,7 +336,7 @@
         saveIconChoice(iconDraft);
         confirmedIcon = iconDraft;
       }
-      // DEC-21a — quiet hours are evaluated on the server; tell the dock and
+      // Quiet hours are evaluated on the server; tell the dock and
       // the approval card to re-read them now rather than at their next tick.
       announceDeliveryChanged();
       recomputeDirty();
@@ -395,14 +403,17 @@
 
   function selectSection(id: string) {
     active = id;
-    window.location.hash = `#/settings?tab=${encodeURIComponent(id)}`;
-    if (!phone) return;
+    const hash = `#/settings?tab=${encodeURIComponent(id)}`;
+    if (!phone) {
+      window.location.hash = hash;
+      return;
+    }
     atList = false;
-    void tick().then(() => layoutElement?.querySelector<HTMLElement>(".back")?.focus());
+    openThenFocus(hash, ".back");
   }
 
   /**
-   * DEC-09 step 5 — leaving Settings with edits that were never saved asks
+   * Leaving Settings with edits that were never saved asks
    * first. Moving between sections keeps the draft (this page stays mounted),
    * so only a route away from Settings is a question; a reload or a closed tab
    * gets the browser's own prompt.
@@ -445,7 +456,7 @@
      before showing anything — Models, Tasks and Extensions all open with a
      single guide link instead, and this now matches them. The heading stays for
      the landmark; the sentence's job belongs to the guide. -->
-<!-- QUI-L05 — the help panel behind ? opens on this page's article, so the
+<!-- The help panel behind ? opens on this page's article, so the
      page no longer spends a line on its own guide link. -->
 <h2 class="sr-only">Settings</h2>
 
@@ -493,7 +504,7 @@
     {#if elsewhere}<p class="computer-note"><Icon name="host" size="sm" /><span>{COMPUTER_SECTIONS_NOTE}</span></p>{/if}
   </nav>
   {:else}
-    <button type="button" class="btn btn-ghost back" onclick={() => void backToList()}><Icon name="chevron-left" size="sm" /> All settings</button>
+    <button type="button" class="btn btn-ghost back" onclick={backToList}><Icon name="chevron-left" size="sm" /> All settings</button>
   {/if}
 
   <div class="section-body">
@@ -522,8 +533,8 @@
     {:else if active === "updates"}
       <Updates />
     {:else if active === "advanced"}
-      <!-- QUI-L09 — the developer and runtime settings, one segment at a time.
-           FIXED-1391 — every other section opens with its own name; this one
+      <!-- The developer and runtime settings, one segment at a time.
+           Every other section opens with its own name; this one
            opened on its segment control and a sub-heading. -->
       <header class="page-heading"><h2>Advanced</h2></header>
       <div class="segmented advanced-segments" role="group" aria-label="Advanced settings">
@@ -621,9 +632,11 @@
   @media (max-width: 960px) {
     .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
     .section-rail { position: static; gap: var(--space-2); }
-    .rail-section { display: flex; flex-wrap: wrap; align-items: center; }
+    /* The label keeps its own column, so a second row of links starts under
+       the first one and not under the label. */
+    .rail-section { display: flex; flex-wrap: wrap; align-items: center; padding-left: 7.5rem; }
     .rail-section + .rail-section { margin-top: 0; }
-    .rail-group { width: 7.5rem; margin: 0; }
+    .rail-group { width: 7.5rem; margin: 0 0 0 -7.5rem; }
   }
   .computer-note { display: flex; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0 var(--space-3); color: var(--text-2); font-size: var(--text-sm); }
   .computer-note :global(svg) { flex: none; margin-top: .15rem; }
@@ -631,7 +644,7 @@
   /* A narrow window or a phone on its side: one row to swipe. */
   @media (min-width: 40.01rem) and (max-width: 47.9rem) {
     .section-rail { flex-direction: row; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--space-2)); }
-    .rail-section { flex-wrap: nowrap; flex: none; }
+    .rail-section { flex-wrap: nowrap; flex: none; padding-left: 0; }
     .rail-group { display: none; }
     .rail-item { white-space: nowrap; }
     .computer-note { flex: 0 0 18rem; margin: 0; }
@@ -640,8 +653,8 @@
   @media (max-width: 40rem) {
     .settings-layout { gap: var(--space-2); }
     .section-rail { gap: var(--space-4); }
-    .rail-section { display: grid; gap: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); overflow: hidden; }
-    .rail-group { width: auto; padding: var(--space-3) var(--space-3) var(--space-1); }
+    .rail-section { display: grid; gap: 0; padding-left: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); overflow: hidden; }
+    .rail-group { width: auto; margin: 0; padding: var(--space-3) var(--space-3) var(--space-1); }
     .rail-item { grid-template-columns: auto 1fr auto auto; min-height: 3rem; border-radius: 0; }
     .rail-item + .rail-item { border-top: 1px solid var(--border); }
   }

@@ -1,6 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Projects: creation, folders, selection, context, hierarchy and deletion
-(GCR-43).
+"""Projects: creation, folders, selection, context, hierarchy and deletion.
 
 One part of :class:`raiker.control.dashboard.DashboardService`, which inherits it. Every method
 is typed against the whole store (``self: DashboardService``), so a call into another
@@ -95,7 +94,7 @@ class ProjectService:
     def _project_attachments(
         self: DashboardService, attachment_ids: list[str], owner_principal_id: str | None
     ) -> tuple[ProjectAttachmentView, ...]:
-        """UX-PROJ-04 — resolve the context's attachment ids to what a person reads.
+        """Resolve the context's attachment ids to what a person reads.
 
         Scoped to the owner who is reading, so an id that names another
         account's file resolves exactly like one that names nothing.
@@ -180,7 +179,7 @@ class ProjectService:
             return ControlResult(ok=False, reason_code="duplicate_project_root")
         project_id = new_id("proj_")
         if create_folder and attach_path is None:
-            # RU-21 — a project for Build is a real folder the owner can open
+            # A project for Build is a real folder the owner can open
             # in their own editor, never Raiker's data folder. The server names
             # it from the project's name; an existing folder of that name is
             # never reused, so a project cannot adopt files it did not make.
@@ -401,7 +400,7 @@ class ProjectService:
             return ControlResult(ok=False, reason_code="not_authorized_human")
         if self.store.load_project(project_id, principal.delegated_by_user_id) is None:
             return ControlResult(ok=False, reason_code=f"unknown_project:{project_id}")
-        # §13.2 item 6 — a stale editor must not save old instructions over new ones.
+        # A stale editor must not save old instructions over new ones.
         if expected_revision is not None and (
             context_revision(self.store.load_project_context(project_id)) != expected_revision
         ):
@@ -414,7 +413,7 @@ class ProjectService:
             return ControlResult(ok=False, reason_code="too_many_project_attachments")
         cleaned_checks: list[str] | None = None
         if checks is not None:
-            # BR-D01 — each check is one command line the agent must run exactly.
+            # Each check is one command line the agent must run exactly.
             cleaned_checks = list(dict.fromkeys(" ".join(item.split()) for item in checks if item.strip()))
             if len(cleaned_checks) > 10:
                 return ControlResult(ok=False, reason_code="too_many_project_checks")
@@ -464,7 +463,7 @@ class ProjectService:
     def restore_project(
         self: DashboardService, project_id: str, acting_principal_id: str | None
     ) -> ControlResult:
-        """UX-PROJ-05 — bring an archived project back, with what was archived with it.
+        """Bring an archived project back, with what was archived with it.
 
         Human-only: archiving is reversible precisely because a person can undo
         it. A project whose parent is still archived would come back into a
@@ -496,7 +495,7 @@ class ProjectService:
     ) -> ControlResult:
         """Move a project to a new parent (human-only).
 
-        UX-PROJ-06 — every refusal has its own name, so the page can say which
+        Every refusal has its own name, so the page can say which
         destination was wrong: the project itself, one of its own descendants,
         an archived folder, or one that is not there.
         """
@@ -509,7 +508,7 @@ class ProjectService:
         current = self.store.load_project(project_id, user_id)
         if current is None:
             return ControlResult(ok=False, reason_code=f"unknown_project:{project_id}")
-        # §13.2 item 6 — moved, renamed or archived elsewhere since the tree was read.
+        # Moved, renamed or archived elsewhere since the tree was read.
         if expected_revision is not None and placement_revision(current) != expected_revision:
             return ControlResult(ok=False, reason_code=PROJECT_CONFLICT)
         if new_parent_id is not None:
@@ -534,7 +533,7 @@ class ProjectService:
     def project_deletion_preview(
         self: DashboardService, project_id: str, acting_principal_id: str | None
     ) -> ControlResult:
-        """UX-PROJ-07 — what deleting this project removes, before anything is removed."""
+        """What deleting this project removes, before anything is removed."""
         principal = self.control._resolve_or_none(acting_principal_id)  # noqa: SLF001
         if principal is None:
             return ControlResult(ok=False, reason_code="principal_not_resolved")

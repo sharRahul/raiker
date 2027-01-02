@@ -1,6 +1,6 @@
-"""TOOL-46 — the model reads Raiker's own help articles.
+"""The model reads Raiker's own help articles.
 
-The help panel (QUI-L05) shows the guide in ``docs/guide`` to the owner. This
+The help panel shows the user guide to the owner. This
 gives a turn the same text, so a question like *how do I connect Gmail?* is
 answered from what this install ships rather than from the model's memory of
 some other product. Static, local and read-only: it reaches no network, no

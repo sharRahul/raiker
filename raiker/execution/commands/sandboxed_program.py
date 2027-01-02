@@ -242,7 +242,7 @@ def run_bounded(
     Raiker's state. *env* is the program's own grant, overlaid on the sandbox's
     constructed environment except for the folders the sandbox sets.
 
-    Both pipes are drained concurrently in bounded chunks (DEC-25): stdout
+    Both pipes are drained concurrently in bounded chunks: stdout
     stops being kept, and the run is stopped, the moment it passes
     *max_stdout*; stderr is drained to the end and only its last *stderr_tail*
     bytes are kept, so a program that fills one pipe while Raiker waits on the

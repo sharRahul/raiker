@@ -1,7 +1,7 @@
 <script lang="ts">
   import { failure } from "../errorCopy";
   /**
-   * Design → Documents: the structured canvas (DW-01 to DW-12).
+   * Design → Documents: the structured canvas.
    *
    * The Images view is the Asset layer — one picture at a time. This is the
    * Composition and Agent layers: a document of frames and layers that stays
@@ -79,7 +79,7 @@
   import { modelName } from "../modelPresentation";
   import { providerName, relativeTime } from "../format";
   import { offerDesignHandoff } from "../designHandoff.svelte";
-  import { isPhone } from "../phone.svelte";
+  import { byTouch, isPhone } from "../phone.svelte";
 
   let { projects = null }: { projects?: ProjectsList | null } = $props();
 
@@ -106,7 +106,7 @@
   const rows = $derived(frame ? layerRows(frame.nodes) : []);
   const images = $derived((gallery?.generations ?? []).filter((item) => item.has_image));
 
-  /* ── Selection (DW-02) ──
+  /* ── Selection ──
    * `selectedId` is the layer the inspector shows; `multi` holds every
    * selected layer once there is more than one. Shift, Ctrl or Cmd adds or
    * removes a layer, on the canvas and in Layers alike. */
@@ -292,7 +292,7 @@
     void apply(distributeOperations(topLevelSelection(frame.nodes, selection), axis));
   }
 
-  /* ── Pointer editing (DW-02) ──
+  /* ── Pointer editing ──
    * A drag is previewed locally and sent as one operation list when the
    * pointer is released, so a whole gesture is one version with the same lock
    * rules as the keyboard. Snapping draws the guides it matched; Alt turns it off. */
@@ -450,7 +450,7 @@
 
   const handleNode = $derived(selectedNodes.length === 1 && !selectedNodes[0].locked ? selectedNodes[0] : null);
 
-  /* ── Components (DW-06) ── */
+  /* ── Components ── */
   let componentName = $state("");
   const componentList = $derived(Object.entries(body.components));
 
@@ -476,7 +476,7 @@
     );
   }
 
-  /* ── Notes (DW-08) ── */
+  /* ── Notes ── */
   let noteDraft = $state("");
   let showNotes = $state(true);
   const openNotes = $derived(body.notes.filter((note) => !note.resolved));
@@ -492,7 +492,7 @@
     void apply([{ op: "add_note", note: { id: freshId("note", allIds(body)), target, text } }]);
   }
 
-  /* ── The owner's own pictures (DW-04) ── */
+  /* ── The owner's own pictures ── */
   let importing = $state(false);
 
   function fileBase64(file: File): Promise<string> {
@@ -603,7 +603,7 @@
     });
   }
 
-  /* ── Entering a group (BUG-348, DW-02) ── */
+  /* ── Entering a group ── */
   // A group's hit area is drawn over its children, so a click inside a group
   // selected the group and its children were reachable from Layers only.
   // Double-clicking a group enters it: its own hit area steps aside and its
@@ -756,7 +756,7 @@
   });
   const pending = $derived(proposals.find((item) => item.status === "pending") ?? null);
 
-  // ADR-0005 — answer as one of the owner's personas. It adds instructions
+  // Answer as one of the owner's personas. It adds instructions
   // beneath the design rules and grants nothing; its default model, when it
   // is one listed here, becomes the picker's choice so the owner sees it.
   let agentPersonas = $state<PersonaView[]>([]);
@@ -834,7 +834,7 @@
   let tokenReport = $state<DesignTokenImport | null>(null);
   let paletteAsset = $state("");
 
-  /** DW-06 — a tokens file read on this machine fills the form; saving is still the owner's. */
+  /** A tokens file read on this machine fills the form; saving is still the owner's. */
   async function importTokens(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
@@ -842,7 +842,7 @@
     if (!file) return;
     notice = null;
     try {
-      // BUG-348 DW-06 — a brand guide PDF is read for the colours and fonts
+      // A brand guide PDF is read for the colours and fonts
       // its text states; a tokens file for its variables. Neither saves.
       const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
       const read = isPdf
@@ -861,7 +861,7 @@
     }
   }
 
-  /** DW-06 — the dominant colours of a picture the owner already has, read here. */
+  /** The dominant colours of a picture the owner already has, read here. */
   async function readPalette() {
     const asset = images.find((item) => item.generation_id === paletteAsset);
     if (!asset) return;
@@ -1066,7 +1066,7 @@
 
   onMount(async () => {
     await loadList();
-    // QUI-F15 — a Library link names the document (`record=`). Opened only if
+    // A Library link names the document (`record=`). Opened only if
     // it is in this owner's list; anything else leaves the list as it was.
     const named = routeStateFromHash(window.location.hash).recordId;
     if (named !== null && (list?.documents ?? []).some((row) => row.document_id === named)) {
@@ -1120,7 +1120,7 @@
     return Array.isArray(items) ? items.map(String) : [];
   }
 
-  /** DW-12 — a proposal's state in words. */
+  /** A proposal's state in words. */
   const PROPOSAL_STATE: Record<string, string> = {
     pending: "Proposed",
     requesting: "Asking the model",
@@ -1269,7 +1269,7 @@
       {:else if list === null}
         <p class="muted">Loading designs…</p>
       {:else if list.documents.length === 0}
-        <!-- FIXED-1410 — the shared carded empty state; the form above is its action. -->
+        <!-- The shared carded empty state; the form above is its action. -->
         <div class="card">
           <EmptyState
             icon="design"
@@ -1434,7 +1434,7 @@
         {#if frame}
           <p class="stage-head muted">
             {#if enteredName}<span class="entered-note" data-testid="entered-group">Inside {enteredName} — Escape leaves the group.</span>{/if}
-            {frame.name} · {frame.width}×{frame.height} — {#if isPhone()}drag a layer to move it, or a handle to resize or rotate.{:else}double-click a group to select inside it; drag a layer to move it (it snaps to edges and centres; hold Alt to place freely), drag a handle to resize or rotate, Shift-click to select more. Arrow keys nudge (Shift for 10px), Delete removes, Ctrl+Z undoes.{/if}
+            {frame.name} · {frame.width}×{frame.height} — {#if isPhone() || byTouch()}drag a layer to move it, or a handle to resize or rotate.{:else}double-click a group to select inside it; drag a layer to move it (it snaps to edges and centres; hold Alt to place freely), drag a handle to resize or rotate, Shift-click to select more. Arrow keys nudge (Shift for 10px), Delete removes, Ctrl+Z undoes.{/if}
           </p>
           <!-- The canvas is one keyboard stop: arrows move the selected layer,
                Delete removes it, Escape clears the selection, Ctrl+Z undoes.
@@ -2040,6 +2040,10 @@
     .workspace { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); }
     .right { grid-column: 1 / -1; }
   }
+  @media (max-width: 767px), (pointer: coarse) {
+    .back, .layer-row { min-height: 44px; }
+    .icon-btn { min-width: 44px; min-height: 44px; }
+  }
   /* A phone: one column, the canvas first and its frames and layers under it.
      Side by side left the canvas a strip and ran the page off the screen. */
   @media (max-width: 40rem) {
@@ -2052,7 +2056,7 @@
   @media (prefers-reduced-motion: reduce) {
     .canvas :global(*) { transition: none; }
   }
-  /* BUG-348 — the group being edited: a dashed outline that takes no clicks. */
+  /* The group being edited: a dashed outline that takes no clicks. */
   .canvas .entered { fill: none; stroke: var(--accent); stroke-dasharray: 6 4; stroke-width: 1.5; pointer-events: none; vector-effect: non-scaling-stroke; }
   .entered-note { display: block; color: var(--text-1); font-weight: 500; }
 </style>

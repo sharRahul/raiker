@@ -1,6 +1,6 @@
-"""A6 — models other agents on this computer are set to use.
+"""Models other agents on this computer are set to use.
 
-Reads Codex's and Claude Code's own settings files and says which provider and
+Reads other coding assistants' own settings files and says which provider and
 model each is set to, and whether a key for it is present. It reads no key's
 value and copies nothing: the owner still pastes a key into Raiker's encrypted
 store, so a key never moves between apps without them doing it.

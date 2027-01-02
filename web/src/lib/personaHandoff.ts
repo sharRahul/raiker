@@ -1,5 +1,5 @@
 /**
- * ADR-0005 §3 — **Save as persona** on a Chat turn.
+ * **Save as persona** on a Chat turn.
  *
  * The turn's request becomes a persona's instructions in Settings ›
  * Personalisation › Personas. Settings mounts only when its route is entered,

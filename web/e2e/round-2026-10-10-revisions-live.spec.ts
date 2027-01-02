@@ -1,19 +1,15 @@
 /**
- * The 2026-10-10 round, first phase: a stale page cannot overwrite newer
- * configuration (§13.2 item 6 for MCP, channels and projects), an MCP tool is
- * accepted as the owner read it, a channel can be paused without losing what
- * arrives (DEC-14 step 10), appearance previews before it is kept (DEC-21
- * Personalisation), a backup carries the files its rows point at (DEC-24
- * step 5), Updates says which recovery point can open this data (DEC-21
- * Updates), the Git credential says when it was last lent (DEC-21 Git
- * credential) and Diagnostics says how each kind of work recovers (DEC-24
- * step 3). The second phase, after a restart, is
- * `round-2026-10-10-restart-live.spec.ts`.
+ * The 2026-10-10 round, first phase: a stale page cannot overwrite newer configuration (MCP,
+ * channels and projects), an MCP tool is accepted as the owner read it, a channel can be paused
+ * without losing what arrives, appearance previews before it is kept, a backup carries the
+ * files its rows point at, Updates says which recovery point can open this data, the Git
+ * credential says when it was last lent, and Diagnostics says how each kind of
+ * work recovers. The second phase, after a restart, is `round-2026-10-10-restart-live.spec.ts`.
  *
  * Runs against a workspace reset with `scripts/reset_live_workspace.py`, served
  * with `RAIKER_CHANNEL_INBOUND_SECRET=round-inbound-secret-1010` and
  * `RAIKER_LIVE_WORKSPACE` pointing at it. Harness:
- * `scripts/live_revisions_harness.py`. Anthropic is entered through the Connect
+ * `scripts/live_revisions_harness.py`. The hosted provider is entered through the Connect
  * dialog from `RAIKER_LIVE_ANTHROPIC_KEY` and never written anywhere.
  */
 import { execFileSync } from "node:child_process";
@@ -83,8 +79,8 @@ async function open(page: Page, hash: string): Promise<void> {
 }
 
 /**
- * The round was given an identity-linked Anthropic key (`sk-ant-usr-`), which
- * acts only inside one Anthropic workspace and is refused without that
+ * The round was given an identity-linked hosted provider key (`sk-ant-usr-`), which
+ * acts only inside one hosted provider workspace and is refused without that
  * workspace's ID — which the key alone cannot look up. Entered through Connect
  * the way an owner does, the evidence is that Raiker says so, names the remedy
  * and does not call the key bad. A real turn waits on the workspace ID.

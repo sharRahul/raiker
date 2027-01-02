@@ -1,4 +1,4 @@
-"""CR-13 — every extracted attachment chunk that reaches a model carries all four.
+"""Every extracted attachment chunk that reaches a model carries all four.
 
 The security review credited attachment parsing (media allowlists, magic
 checks, bounded decompression, DTD rejection) and named what file safety does

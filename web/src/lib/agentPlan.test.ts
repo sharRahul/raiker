@@ -1,4 +1,4 @@
-// B6 — the plan arrives as an untrusted stream payload, so it is validated
+// The plan arrives as an untrusted stream payload, so it is validated
 // before it is rendered. These cover the two things that go wrong when it is
 // not: a plan that renders as blank steps, and a status the CSS has no rule for.
 import { describe, expect, it } from "vitest";

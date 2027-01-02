@@ -1,4 +1,4 @@
-"""06 §3 — message routing rules: exact sender bindings to a project and conversation."""
+"""Message routing rules: exact sender bindings to a project and conversation."""
 
 from __future__ import annotations
 

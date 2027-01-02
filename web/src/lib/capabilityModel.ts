@@ -13,7 +13,7 @@ export function isDisabled(gate: CapabilityGate): boolean {
 /**
  * Every readiness requirement the backend reports for this gate is met.
  *
- * NEW-PERM-03 — availability and readiness are two facts, and the page used to
+ * Availability and readiness are two facts, and the page used to
  * compute the second one in whichever module needed it. Two copies of one rule
  * is how the summaries came to disagree with each other, so there is one.
  */
@@ -69,8 +69,8 @@ export function canEnable(gate: CapabilityGate): boolean {
   return (
     gate.can_current_principal_change
     && isDisabled(gate)
-    // BUG-239 — a capability that is already on by default has nothing to turn
-    // on. Offering it is the FIXED-288 defect again: a control whose label
+    // A capability that is already on by default has nothing to turn
+    // on. Offering it is the earlier defect again: a control whose label
     // contradicts the state beside it.
     && !isOnByDefault(gate)
     && !isDeferred(gate)
@@ -114,7 +114,7 @@ export function gateBadge(gate: CapabilityGate): BadgeVariant {
   return "disabled";
 }
 
-// ── What the switch actually decides (GEP-04) ────────────────────────────────
+// ── What the switch actually decides ────────────────────────────────
 // Some gates decide nothing: either nothing in the product reaches the
 // executor, or the work happens under a different control the gate never
 // consults. An owner holding a switch that governs nothing is the one failure
@@ -152,12 +152,12 @@ export function realityNote(gate: CapabilityGate): string {
   return governsItsOwnCapability(gate) ? "" : (gate.governance_note ?? "").trim();
 }
 
-// ── What an untouched switch means (BUG-239) ─────────────────────────────────
+// ── What an untouched switch means ─────────────────────────────────
 // Three capabilities read an empty gate table as something other than "off":
 // `web_fetch` falls back to the shipped table for any caller, and the code map
 // and delegation do so for a caller with no account. So on a fresh account the
 // page said **Off** about `web_fetch` while the tool would have fetched. That is
-// the same defect FIXED-279 closed for the model's context bundle — and this is
+// the same defect an earlier fix closed for the model's context bundle — and this is
 // the surface the owner actually decides from, so it mattered more here.
 //
 // Nothing is loosened or tightened to fix it. The backend now reports what the
@@ -185,7 +185,7 @@ export function isOnByDefault(gate: CapabilityGate): boolean {
  */
 export function unsetResolutionNote(gate: CapabilityGate): string {
   if (!isUnset(gate)) return "";
-  // ADR-0004 — a saved model connection is the owner's consent to use that
+  // A saved model connection is the owner's consent to use that
   // provider, so this gate is on without a stored row. Turning it off is the
   // explicit revocation that outranks every connection.
   if (gate.enabled_by_connection) {
@@ -211,7 +211,7 @@ export function unsetResolutionNote(gate: CapabilityGate): string {
   return "";
 }
 
-// ── The Build setup preset (BUG-239) ─────────────────────────────────────────
+// ── The Build setup preset ─────────────────────────────────────────
 //
 // The other half of the capability-defaults decision. A fresh account is seeded
 // with the local, reversible baseline the runtime writes at account creation —
@@ -228,7 +228,7 @@ export function unsetResolutionNote(gate: CapabilityGate): string {
 /**
  * The capabilities a governed coding loop needs, and what each one is.
  *
- * BUG-346 — the relay is the switch that turns an accepted decision into the
+ * The relay is the switch that turns an accepted decision into the
  * change itself. Without it every other row here only lets a turn *propose*:
  * the owner accepted a write and nothing was written, because on an account the
  * relay is off until it is turned on. It is listed first because it is the one
@@ -295,7 +295,7 @@ export function buildPresetPending(gates: CapabilityGate[]): CapabilityGate[] {
   );
 }
 
-// ── How far the side effect reaches (BUG-293) ────────────────────────────────
+// ── How far the side effect reaches ────────────────────────────────
 //
 // The runtime classifies every capability that can actually run, and the page
 // renders the class rather than inventing one: a chip on the closed row, so a
@@ -316,6 +316,10 @@ const SIDE_EFFECT_COPY: Record<string, { label: string; tone: string }> = {
 export function sideEffectChip(
   gate: CapabilityGate,
 ): { label: string; tone: string } | null {
+  // An image model can run on this computer, so its prompt only may leave.
+  if (gate.capability === "image_generation" && gate.side_effect === "external") {
+    return { label: "May leave this machine", tone: "warn" };
+  }
   return SIDE_EFFECT_COPY[gate.side_effect ?? ""] ?? null;
 }
 
@@ -424,10 +428,10 @@ const DOMAIN_OF: Record<string, (typeof CAPABILITY_DOMAIN_ORDER)[number]> = {
   semantic_memory_writes: "Workspace",
   semantic_memory_review_queue: "Workspace",
   graph_codemap_indexing: "Workspace",
-  // B9 — the repository code map. Workspace, beside the file capabilities, because
+  // The repository code map. Workspace, beside the file capabilities, because
   // it reads workspace files and writes a derived index and reaches nothing else.
   code_map_indexing: "Workspace",
-  // B10 — beside the code map, and separate from it. The map writes a derived
+  // Beside the code map, and separate from it. The map writes a derived
   // index of this machine; these three only parse a file the agent may already
   // open, so an owner can have either without the other.
   language_intelligence: "Workspace",
@@ -436,7 +440,7 @@ const DOMAIN_OF: Record<string, (typeof CAPABILITY_DOMAIN_ORDER)[number]> = {
   semantic_memory_runtime: "Workspace",
   vector_embedding_runtime: "Workspace",
   audit_export: "Workspace",
-  // BUG-230 — the rewind. It belongs beside the file capabilities it puts
+  // The rewind. It belongs beside the file capabilities it puts
   // back, not in "Other tools", which is where an unmapped capability lands.
   checkpoint_restore_execution: "Workspace",
   // One subject, one group. A branch, a commit, a push and the account the push
@@ -513,7 +517,7 @@ export function groupByDomain(gates: CapabilityGate[]): { domain: string; gates:
 }
 
 /*
- * UX-PERM-01 / DEC-03 step 3 — the registry grouped by what an owner is trying
+ * The registry grouped by what an owner is trying
  * to let Raiker do, which is how the page now leads.
  *
  * The domain groups above are an engineer's filing: *Workspace*, *Execution*,
@@ -521,7 +525,7 @@ export function groupByDomain(gates: CapabilityGate[]): { domain: string; gates:
  * in Automation"; they arrive asking whether it may touch their files, read the
  * web, send a message, remember something, act on a schedule, or run things on
  * this machine. Six groups answer those six questions; the last is Permissions'
- * Advanced category (QUI-L06). The domain grouping is still one switch
+ * Advanced category. The domain grouping is still one switch
  * away, as the advanced view, because an audit sometimes wants it — nothing
  * about enforcement or the registry changes, only the headings over it.
  */
@@ -541,14 +545,14 @@ export const CAPABILITY_TASK_GROUP_ORDER = [
 type TaskGroup = (typeof CAPABILITY_TASK_GROUP_ORDER)[number];
 
 /**
- * RU-06 (2026-11-25) — ten families an owner recognises, each with one line on
- * what it allows. Schedules (QUI-L06) are filed under Commands: a routine is
+ * Ten families an owner recognises, each with one line on
+ * what it allows. Schedules are filed under Commands: a routine is
  * Raiker running something on its own, and reminders sit with the calendar.
  */
 export const CAPABILITY_FAMILY_SUMMARY: Record<TaskGroup, string> = {
   Files: "Read, change and restore files in your projects.",
   Commands: "Run programs, tests and scheduled routines in the command sandbox.",
-  Web: "Read web pages and send prompts to online image services.",
+  Web: "Read web pages and make images.",
   "Messages and calendar": "Read and send mail, chat messages and calendar events.",
   Memory: "Remember, recall and forget what you tell Raiker.",
   "Git and GitHub": "Commit, fetch and push, and use your GitHub account.",
@@ -683,7 +687,7 @@ export function explainCapability(gate: CapabilityGate): CapabilityExplanation {
   };
 }
 
-// ── Why a runtime-gated surface is blocked (BUG-11) ─────────────────────────
+// ── Why a runtime-gated surface is blocked ─────────────────────────
 //
 // A surface that needs `runtime_enabled` has three distinct ways of being shut,
 // and they need three different actions from the owner. Saying "disabled —
@@ -742,7 +746,7 @@ export function runtimeBlock(gate: CapabilityGate | undefined, label: string): R
       kind: "below_runtime",
       reason: `${label} is only partly turned on, so it cannot run here yet.`,
       action: "",
-      href: "#/capabilities",
+      href: `#/capabilities?item=${gate.capability}`,
       linkLabel: "Finish turning it on in Permissions",
     };
   }
@@ -750,7 +754,7 @@ export function runtimeBlock(gate: CapabilityGate | undefined, label: string): R
     kind: "gate_off",
     reason: `${label} is turned off.`,
     action: "",
-    href: "#/capabilities",
+    href: `#/capabilities?item=${gate.capability}`,
     linkLabel: "Turn it on in Permissions",
   };
 }
@@ -761,7 +765,7 @@ export type DecisionMode = "ask" | "allow" | "auto" | "deny";
 
 export const DECISION_MODES: readonly DecisionMode[] = ["ask", "allow", "auto", "deny"];
 
-// REM-PERM-02 — `DECISION_MODE_COPY` lived here: a fourth-and-unused set of
+// `DECISION_MODE_COPY` lived here: a fourth-and-unused set of
 // words for the same four stored values (`Ask`/`Allow`/`Auto`/`Deny`). Nothing
 // rendered it, which is precisely why it was worth deleting rather than
 // leaving: the next surface that needed a label for a decision mode would have
@@ -778,8 +782,7 @@ export function isDecisionMode(value: unknown): value is DecisionMode {
 }
 
 // ── Friendly copy for every registered capability ────────────────────────────
-// Descriptions are transcribed from docs/architecture/RUNTIME_EXECUTORS_SPEC.md and
-// docs/architecture/IMPLEMENTATION_STATUS.md. Unknown capabilities fall back to a humanised
+// Descriptions are the owner-facing wording for each executor. Unknown capabilities fall back to a humanised
 // name so a new backend capability is never hidden.
 
 interface CapabilityCopy {
@@ -788,7 +791,7 @@ interface CapabilityCopy {
 }
 
 const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
-  // Phase 3 — UI contracts and memory/graph foundations.
+  // UI contracts and memory/graph foundations.
   desktop_ui: { label: "Desktop app", description: "Native desktop client contract (deferred surface)." },
   web_ui: { label: "Web dashboard", description: "This local web app's read/contract capability." },
   dashboard: { label: "Dashboard views", description: "Read-only governed dashboard view contract." },
@@ -824,7 +827,7 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
     label: "Memory review queue",
     description: "Human review queue for proposed memories.",
   },
-  // Phase 4 — orchestration and execution surfaces.
+  // Orchestration and execution surfaces.
   external_channels: {
     label: "External channels (legacy gate)",
     description: "Phase-4 external channel contract gate.",
@@ -843,7 +846,7 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
     description: "Phase-4 container execution contract gate.",
   },
   // Runtime domains — Tier 1/2 execution.
-  // BUG-308 — "sandboxed" was a claim of containment the default environment
+  // "sandboxed" was a claim of containment the default environment
   // cannot keep: it runs on this machine. The code-running half now answers to
   // its own capability, below, and these say where a command runs instead.
   shell_execution: {
@@ -1054,14 +1057,14 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
   image_generation: {
     label: "Image generation",
     description:
-      "Generate images from a prompt with a hosted image model you have connected. The prompt leaves the machine; the image is stored in this workspace.",
+      "Make images from a prompt with the image model you chose. With a model on this computer nothing leaves it; with a hosted one the prompt is sent to that provider. The image is stored in this workspace.",
   },
   checkpoint_restore_execution: {
     label: "Checkpoint restore",
     description:
       "Rewind workspace files to a checkpoint. Approval-gated, and the restore is captured too, so it can be rewound.",
   },
-  // RR-AUTHORITY-01 — the four connector capabilities were registered
+  // The four connector capabilities were registered
   // dynamically, so `capabilityLabel` humanised their names and
   // `capabilityDescription` fell through to "Governed capability." The four
   // switches with the widest reach into an owner's own accounts were the four
@@ -1080,7 +1083,7 @@ const CAPABILITY_COPY: Record<string, CapabilityCopy> = {
 };
 
 export function capabilityLabel(capability: string | null | undefined): string {
-  // An action can legitimately answer to no capability gate: ADD-22's question
+  // An action can legitimately answer to no capability gate: the question
   // grants nothing, so there is nothing to gate and the field is null. This used
   // to throw on `.match`, which took the whole approval detail down rather than
   // rendering the one row it could not label.

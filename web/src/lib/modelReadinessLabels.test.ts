@@ -37,7 +37,7 @@ describe("readinessLabel", () => {
 });
 
 describe("setupChoiceLabel", () => {
-  // BUG-198 — the wizard rendered `configured` ("this profile names a concrete
+  // The wizard rendered `configured` ("this profile names a concrete
   // model string") as "Connected". Five shipped registry profiles carry
   // placeholder model names, so on a host with no llama.cpp binary and no Ollama
   // process the first screen an owner ever sees called them all connected.

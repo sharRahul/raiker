@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Start a live round on a genuinely empty workspace, or refuse to start one.
 
-BUG-266. A round was reset by stopping ``raiker-web`` and running ``rm -rf`` on
+A round was reset by stopping ``raiker-web`` and running ``rm -rf`` on
 its workspace. On Windows the SQLCipher file handle outlives the HTTP response
 that reported the shutdown, so the removal silently failed and the next run
 signed in against the *previous* round's account — reporting a first run that was
@@ -63,7 +63,7 @@ def remove_workspace(workspace: Path, *, timeout: float = REMOVAL_TIMEOUT) -> st
     """Remove the directory and read back that it is gone. Returns why not, or ``None``.
 
     ``shutil.rmtree`` raising is only one of the two ways this fails. The other —
-    the one BUG-266 was — is a removal that reports nothing and leaves the
+    the one this guards against — is a removal that reports nothing and leaves the
     directory in place, so the answer comes from the filesystem afterwards rather
     than from the absence of an exception.
     """

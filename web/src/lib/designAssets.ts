@@ -3,7 +3,7 @@
  *
  * The review asks for Assets, Canvas and Inspector around an object, with a
  * version strip and a variation grid. Every one of those needs a relationship
- * between pictures, and until BUG-277 there was none: the governed endpoint took
+ * between pictures, and until this was fixed there was none: the governed endpoint took
  * a prompt and returned one picture, so a "version history" would have been a
  * list sorted by time and called a history.
  *
@@ -154,7 +154,7 @@ export function refusalsFor(
 /**
  * What pressing the primary button will do, in the word for that act.
  *
- * COMPOSER-15 asks every surface's primary action to name what the press
+ * The design asks every surface's primary action to name what the press
  * performs, and Design's now has three answers because it has three requests.
  * The word follows the *state*, never the other way round: it says Edit only
  * when an asset is selected, because only then is there a subject for an edit

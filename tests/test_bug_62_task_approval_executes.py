@@ -1,7 +1,7 @@
-"""BUG-62 — approving a proposed task actually creates it.
+"""Approving a proposed task actually creates it.
 
 `create_task` and `assign_session_project` reached the approval path correctly
-(FIXED-98 put them in `approval_required_actions` so they stopped being answered
+(they are in `approval_required_actions` so they stopped being answered
 `unknown_or_denied_tool`), and then stopped there: neither capability was in
 `EXECUTABLE_ON_APPROVAL`, so the owner was shown a high-risk decision naming the
 task, approved it, and got *"Recorded: approved. The action was NOT executed
@@ -113,7 +113,7 @@ class TestApprovedTaskIsCreated:
         created = next(
             task for task in listed.json() if task["title"] == "Draft the weekly summary"
         )
-        # BUG-64: approving creation creates only the work object. It does not
+        # Approving creation creates only the work object. It does not
         # also schedule a turn the owner never asked to run.
         assert created["scheduled_at"] is None
 
@@ -201,7 +201,7 @@ class TestOwnerControl:
 
         detail = client.get("/api/approvals/appr_1", headers=headers).json()
         assert detail["executes_on_approval"] is False
-        # BUG-346 — the notice names the switch that keeps it from running.
+        # The notice names the switch that keeps it from running.
         assert "will not be carried out" in detail["metadata_only_notice"]
         assert "Task creation" in detail["metadata_only_notice"]
 
@@ -264,7 +264,7 @@ class TestWiringInvariants:
     def test_no_executable_capability_lacks_an_executor(self, workspace: Path) -> None:
         """A capability the relay will route into must have something to route into.
 
-        This is BUG-62's own failure mode generalised: two lists that have to
+        This is the own failure mode generalised: two lists that have to
         agree, with nothing holding them together. `EXECUTABLE_ON_APPROVAL`
         promises the owner that approving performs the action; a member with no
         registered executor would answer `execution_unavailable:no_executor`
@@ -279,7 +279,7 @@ class TestWiringInvariants:
     def test_every_real_capability_can_actually_be_turned_on(self) -> None:
         """A capability with an executor and no activation entry cannot be enabled.
 
-        Found while closing BUG-62: `ACTIVATION_REQUIREMENTS` had no entry for
+        Found live: `ACTIVATION_REQUIREMENTS` had no entry for
         the new capabilities *or* for `checkpoint_restore_execution`, so the
         Permissions page answered "Activation is blocked. Satisfy the activation
         requirement first." with no requirement to satisfy — a switch the owner

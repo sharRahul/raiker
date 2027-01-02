@@ -1,5 +1,5 @@
 /**
- * UX-CHAT-01 — C17's recall ledger, out of ChatView.
+ * The recall ledger, out of ChatView.
  *
  * What Raiker remembered for each turn of this conversation, and the two
  * corrections an owner can make from under an answer. Loaded with the
@@ -12,7 +12,7 @@ import type { RecalledMemory, TurnMemoryDisclosure } from "../../apiTypes";
 
 export class RecallLedger {
   memories = $state<RecalledMemory[]>([]);
-  // MEM-MODE-02 — which recall mode and backend each turn ran under.
+  // Which recall mode and backend each turn ran under.
   disclosures = $state<TurnMemoryDisclosure[]>([]);
   notice = $state<string | null>(null);
 

@@ -1,4 +1,4 @@
-"""A routine's results to a connected channel (Quiet UI 06, QUI-F06).
+"""A routine's results to a connected channel.
 
 Sending a routine's result to Telegram or Slack is an unattended outbound send,
 so it needs the owner's consent when the routine is set up and, on every send,

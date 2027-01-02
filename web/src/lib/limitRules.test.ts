@@ -1,6 +1,6 @@
 /*
- * QUI-P03 — Allow with limits, as the owner edits and reads it; and the
- * permission broadcast every surface listens to (QUI-P02 acceptance).
+ * Allow with limits, as the owner edits and reads it; and the
+ * permission broadcast every surface listens to.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { alwaysAllowSubject, formFromLimits, formProblem, grantSummary, limitRuleReason, limitsFromForm, splitTargets } from "./limitRules";

@@ -1,17 +1,17 @@
 /**
- * B18 and MEM-08, against a real conversation and a real model.
+ * Rewind and turn links, against a real conversation and a real model.
  *
  * Both are the same shape of defect and this spec is written to hold both
  * halves of it: a coordinate that existed and could not be reached.
  *
- * * **B18 — rewind where the work happens.** The governed restore has had an
- *   executor, a capability, a classification and a route since Workstream B,
+ * * **rewind where the work happens.** The governed restore has had an
+ *   executor, a capability, a classification and a route since an earlier fix,
  *   and it was reachable only from the Checkpoints page. Undoing the turn that
  *   broke something meant leaving the conversation, recognising a snapshot by
  *   id, and coming back. What must be true on screen: the rewind is asked for
  *   at the turn, it previews **this turn's** impact, and it restores nothing —
  *   it raises an approval a human resolves.
- * * **MEM-08 — a turn coordinate you can open.** Chat search has always known
+ * * **A turn coordinate you can open.** Chat search has always known
  *   which exchange matched, and opened the conversation at the top anyway. What
  *   must be true on screen: the result lands on the exchange, marks it, and
  *   leaves an address that opens the conversation rather than replaying a
@@ -29,7 +29,7 @@ import { signInAsOwner } from "./hosted-provider";
 import { roundName } from "./naming";
 import { LIVE_BASE as BASE, ANTHROPIC_KEY, useAnthropic } from "./live";
 
-// BUG-250 — named per run, so a round that has already worked in this
+// Named per run, so a round that has already worked in this
 // workspace cannot find its own leftovers and assert on them. The suite shares
 // one workspace by design; this is what keeps a shared workspace honest.
 const CHECKPOINT = roundName("Rewind round");
@@ -49,7 +49,7 @@ async function sendChat(prompt: string) {
   await expect(page.getByTestId("turn-control")).toBeHidden({ timeout: 240_000 });
 }
 
-/** B18 — the three rare actions now sit behind one handle under a message. */
+/** The three rare actions now sit behind one handle under a message. */
 async function openMessageMenu(index = 0) {
   await page.getByRole("button", { name: "More actions for this message" }).nth(index).click();
 }

@@ -42,7 +42,7 @@ def _is_valid_fernet(value: str) -> bool:
 
 
 def read_vault_key(workspace_root: str | Path) -> str | None:
-    """The vault key, from the OS key store when the file names one (DIST-08).
+    """The vault key, from the OS key store when the file names one.
 
     A plain key found while OS protection is enabled is moved into the store
     on this read, and the file keeps only the reference — after the store has

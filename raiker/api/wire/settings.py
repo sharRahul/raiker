@@ -18,7 +18,7 @@ class SettingsStatus(TypedDict):
     mfa_enrolled: bool
     #: The fixed sign-in handle.
     username: str
-    #: What to call this owner, resolved once server-side (RR-IDENTITY-01).
+    #: What to call this owner, resolved once server-side.
     display_name: str
 
 

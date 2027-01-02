@@ -1,6 +1,6 @@
 """One ledger of the memory local engines hold, shared by models and voice.
 
-Voice spec §7. The llama.cpp supervisor already subtracts what its own slots
+The llama.cpp supervisor already subtracts what its own slots
 have committed before it plans another (``committed_bytes``). Voice engines run
 next to those slots, so they register here too: every running engine records
 its *planned* footprint in system memory and on each GPU, and every planner

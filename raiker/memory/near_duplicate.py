@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""FIXED-1439 — say when a proposed memory repeats one already approved.
+"""Say when a proposed memory repeats one already approved.
 
 Memory proposals arrive from conversations, and the same fact said twice in
 two chats became two proposals that each looked new. Approving both stored

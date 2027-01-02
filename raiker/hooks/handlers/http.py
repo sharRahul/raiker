@@ -1,4 +1,4 @@
-"""BUG-226 — the `http` hook handler, behind a named, revocable egress grant.
+"""The `http` hook handler, behind a named, revocable egress grant.
 
 The reference hook model documents five handler types. Raiker refused three of them at parse time, and
 `http` was refused for a reason rather than an omission: **a hook has no

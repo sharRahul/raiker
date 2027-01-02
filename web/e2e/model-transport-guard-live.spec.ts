@@ -1,5 +1,5 @@
 /**
- * BUG-349, against a running host: the dial-time address guard, as the owner
+ * A live check, against a running host: the dial-time address guard, as the owner
  * meets it on the Models page.
  *
  * Prerequisites:
@@ -9,13 +9,10 @@
  *      private address, and that the host's proxy settings leave direct — for
  *      example `10.0.0.5 models.raiker-live.example` in `/etc/hosts` and the
  *      name appended to `NO_PROXY` for the server process. A proxied name is
- *      resolved by the proxy, so the guard does not see it (the plan's D2).
+ *      resolved by the proxy, so the guard does not see it.
  *   3. `RAIKER_LIVE_ANTHROPIC_KEY` (and, for an identity-linked key,
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Model transport
- * guard"): MT-01 … MT-06.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -37,7 +34,7 @@ const WORKSPACE_ID = process.env.RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID ?? "";
 const PRIVATE_NAME = process.env.RAIKER_LIVE_PRIVATE_NAME ?? "models.raiker-live.example";
 const SHOTS = "../../output/playwright/2026-10-20-model-transport-guard";
 
-/** Connect (or reconnect) the OpenAI-compatible card to *endpoint*. */
+/** Connect (or reconnect) the chat-completions card to *endpoint*. */
 async function pointCustomEndpoint(
   page: Page,
   endpoint: string,

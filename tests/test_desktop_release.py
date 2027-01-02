@@ -1,4 +1,4 @@
-"""DIST-01/DIST-11 — the desktop release as data, kept in step with what builds it."""
+"""The desktop release as data, kept in step with what builds it."""
 
 from __future__ import annotations
 
@@ -96,7 +96,7 @@ def test_a_release_carries_exactly_one_installer_per_platform() -> None:
 
 def test_the_release_workflow_publishes_only_the_release_assets() -> None:
     workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-    assert "release_asset_names" in workflow
+    assert "select_release_assets.py" in workflow
     assert "dist/*" not in workflow
     assert "-unsigned" not in workflow
 
@@ -131,7 +131,7 @@ def test_the_desktop_record_is_read_back_as_a_desktop_installation(tmp_path: Pat
 
 
 def test_a_self_signed_build_says_so_and_an_unsigned_one_cannot(tmp_path: Path) -> None:
-    # IN-3 — the Windows beta is signed with Raiker's own certificate.
+    # The Windows beta is signed with Raiker's own certificate.
     record = desktop_record(version="1.2.3", target_id="windows-x86_64", channel="beta",
                             signed=True, self_signed=True)
     (tmp_path / "installation.json").write_text(json.dumps(record), encoding="utf-8")
@@ -171,7 +171,7 @@ def test_manifests_and_the_signed_desktop_channel_are_what_the_updater_accepts(t
 
 
 def test_a_target_built_without_os_signing_is_not_offered_as_an_update(tmp_path: Path) -> None:
-    """`require-except-macos`: the manifest is release-signed, but the package is not OS-signed."""
+    """A mixed release: the manifest is release-signed, but the package is not OS-signed."""
     key = _key()
     for target in DESKTOP_TARGETS:
         for name in artifact_names("1.2.3", target.target_id).values():
@@ -230,7 +230,7 @@ def test_the_frozen_host_carries_the_keyring_backends_where_it_uses_them(tmp_pat
     windows = pyinstaller_command(source_root=tmp_path, web_assets=tmp_path, out_dir=tmp_path, platform_name="win32")
     assert "--copy-metadata" in posix and "keyring" in posix
     assert "keyring" not in windows
-    # The in-app Guide is read from docs/guide beside the frozen package.
+    # The in-app Guide is read from the guide folder beside the frozen package.
     assert any(part.endswith("docs/guide") for part in posix)
 
 
@@ -257,7 +257,7 @@ def test_a_signed_build_checks_its_publishers_channel_unless_the_owner_pinned_on
 
 
 def test_the_installers_check_this_computer_before_they_install() -> None:
-    """DIST-05 — the system check runs during installation, not after it."""
+    """The system check runs during installation, not after it."""
     config = yaml.safe_load((ROOT / "desktop/electron-builder.yml").read_text(encoding="utf-8"))
     include = (ROOT / "desktop" / config["nsis"]["include"]).read_text(encoding="utf-8")
     # Windows: a page after the folder is chosen, before any file is copied,
@@ -355,7 +355,7 @@ def test_selecting_release_assets_copies_five_files_and_refuses_a_missing_one(tm
 
 
 def test_the_installer_build_accepts_the_self_signed_flag(monkeypatch: pytest.MonkeyPatch) -> None:
-    """IN-3 — the release passes --self-signed to the installer build, not the freeze."""
+    """The release passes --self-signed to the installer build, not the freeze."""
     from raiker.app import desktop_build
 
     seen: dict[str, object] = {}

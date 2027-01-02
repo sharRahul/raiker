@@ -1,6 +1,6 @@
 """Where a remote MCP server may live, and what Raiker will say about it.
 
-**RR-MCP-02.** Adding a remote MCP server was one scheme check — ``http`` or
+Adding a remote MCP server was one scheme check — ``http`` or
 ``https``, and a non-empty host — and then the session went wherever the string
 pointed. That left five different destinations indistinguishable from each
 other: the owner's own machine, a box on their LAN, a public endpoint, a public

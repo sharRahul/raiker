@@ -3,7 +3,7 @@
    * Quiet UI — everything the owner has going, on one page.
    *
    * Chats, Tasks and Projects were three rail rows answering one question.
-   * The Library (QUI-F15) is the fifth tab: what all that work made.
+   * The Library is the fifth tab: what all that work made.
    * They are tabs of this page now; each tab is the page it used to be, and
    * the old addresses (`#/tasks`, `#/projects`, `#/search-chat`) open the
    * matching tab (`nav.ts`, ROUTE_ALIASES).
@@ -51,7 +51,7 @@
   {:else if tab === "library"}
     <LibraryView />
   {:else if sessionId}
-    <!-- QUI-L11 — a conversation's record (its turns, events and evidence),
+    <!-- A conversation's record (its turns, events and evidence),
          moved here from Diagnostics › Sessions; Chats is one link away. -->
     <p class="back"><a href="#/work?tab=threads">← Back to chats</a></p>
     <div class="record-only">

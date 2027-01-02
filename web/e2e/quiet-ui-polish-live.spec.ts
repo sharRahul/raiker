@@ -1,7 +1,6 @@
 /**
  * Quiet UI — the brand, Diagnostics and Recovery, the pages that already fit,
- * and the open items of earlier rounds (docs/plans/QUIET_UI_PLAN.md, round of
- * 2026-10-25), against a running host and a real hosted model.
+ * and the open items of earlier rounds, against a running host and a real hosted model.
  *
  * Prerequisites:
  *   1. A fresh workspace served by
@@ -9,13 +8,10 @@
  *   2. `RAIKER_LIVE_ANTHROPIC_KEY` (and, for an identity-linked key,
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
- *   3. For RT-QUI-66 only: `RAIKER_LIVE_WORKSPACE` (the served workspace) and
+ *   3. For the seeded-data case only: `RAIKER_LIVE_WORKSPACE` (the served workspace) and
  *      `RAIKER_LIVE_PYTHON` (a Python with Raiker installed). The case moves a
  *      waiting approval's expiry into the past, which is what thirty unanswered
  *      minutes would do, and then lets the host's own sweep settle it.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Quiet UI brand,
- * Diagnostics and open items"): RT-QUI-57 … RT-QUI-70.
  */
 import { execFileSync } from "node:child_process";
 
@@ -129,7 +125,7 @@ test("RT-QUI-59 — Home offers the model Chat already uses as the default (BUG-
 
   await open(page, "#/new-chat");
   await chooseModelForTurn(page, /Haiku|claude/i);
-  // QUI-16 follow-up — only one readiness line under the composer, and never
+  // Only one readiness line under the composer, and never
   // the "no readiness check exists" sentence beside a model that answers.
   await expect(page.getByText(/No readiness check exists for this exact model/)).toHaveCount(0);
   expect(await page.locator(".rechecking, .readiness-strip").count()).toBeLessThanOrEqual(1);
@@ -178,7 +174,8 @@ test("RT-QUI-60 — a Careful conversation is Careful on another device (QUI-P02
 test("RT-QUI-61 — Diagnostics leads with what needs attention; Recovery is named (QUI-L11)", async ({ page }) => {
   test.setTimeout(180_000);
   await start(page);
-  await open(page, "#/observe");
+  await page.getByRole("button", { name: "More pages and settings" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Diagnostics", exact: true }).click();
   await expect(page.getByRole("heading", { name: "What needs attention", level: 2 })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/^Checked /).first()).toBeVisible();
   await expect(page.getByText("What is working")).toBeVisible();
@@ -187,6 +184,11 @@ test("RT-QUI-61 — Diagnostics leads with what needs attention; Recovery is nam
   await page.getByText("What is working").click();
   await expect(page.locator(".healthy-rows dt", { hasText: "Permissions" })).toBeVisible();
   await capture(page, `${SHOTS}/61-diagnostics-overview.png`);
+  const check = page.getByRole("region", { name: "Check Raiker" });
+  await check.getByRole("button", { name: /^(Check Raiker|Check again)$/ }).click();
+  await expect(check.getByRole("list", { name: "Check results" })).toBeVisible({ timeout: 30_000 });
+  await expect(check.getByRole("button", { name: "Check again" })).toBeEnabled();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   // Item 7 — Recovery sits behind History.
   await page.getByRole("navigation", { name: "History" }).getByRole("link", { name: "History" }).click();
   await page.getByRole("navigation", { name: "History" }).getByRole("link", { name: "Recovery" }).click();

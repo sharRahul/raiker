@@ -1,5 +1,5 @@
 /**
- * The composer's attachment machinery, owned in one place (BUG-35).
+ * The composer's attachment machinery, owned in one place.
  *
  * Chat could carry files into a turn and Build could not, which was never a
  * design decision — Build is the surface where "look at this stack trace",
@@ -180,7 +180,7 @@ export interface AttachmentStore {
   uploadDocument(file: File): Promise<void>;
   attachPastedText(text: string): Promise<boolean>;
   /**
-   * Take files the owner dropped rather than picked (BUG-252). Each one goes to
+   * Take files the owner dropped rather than picked. Each one goes to
    * the same validator its button would have used; a drop is a shortcut past
    * the button, never past a check.
    */
@@ -226,7 +226,7 @@ export function createAttachmentStore(): AttachmentStore {
     } catch (e) {
       error =
         e instanceof ApiError && e.reasonCode === "request_body_concurrency_limited"
-          ? // DEC-25 — other uploads are still being read; nothing was stored.
+          ? // Other uploads are still being read; nothing was stored.
             "Other uploads are still in progress. Add this file again in a moment."
           : e instanceof ApiError
             ? failure("The file was not attached", "Your message is kept.", "Check its size and type, then add it again.", e)
@@ -313,7 +313,7 @@ export function createAttachmentStore(): AttachmentStore {
       return items.length > count;
     },
     async acceptPicked(files: Iterable<File>, kind: "image" | "document") {
-      // QUI-C04 — several files from one picker. The picker decides the kind,
+      // Several files from one picker. The picker decides the kind,
       // so its own rules apply; the first refusal stops the batch and is named.
       for (const file of files) {
         if (items.length >= MAX_ATTACHMENTS) {

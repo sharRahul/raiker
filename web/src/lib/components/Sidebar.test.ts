@@ -149,7 +149,7 @@ describe("Sidebar navigation", () => {
   });
 });
 
-// QUI-C06 — the owner's five most recent chats sit under the Chat row.
+// The owner's five most recent chats sit under the Chat row.
 describe("Sidebar recent chats", () => {
   const thread = (id: string, title: string, updated: string, kind = "chat") => ({
     session_id: id, title, kind, updated_at: updated, turn_count: 1, origin: "web", project_id: null,

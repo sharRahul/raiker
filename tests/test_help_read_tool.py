@@ -1,4 +1,4 @@
-"""TOOL-46 — a turn reads Raiker's own help articles."""
+"""A turn reads Raiker's own help articles."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Notes writes cannot overwrite each other (review 05 §2)."""
+"""Notes writes cannot overwrite each other."""
 
 from __future__ import annotations
 

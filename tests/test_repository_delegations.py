@@ -1,4 +1,4 @@
-"""ADD-27 GH-50…GH-53, GH-56 — repository delegations, risk classes, revalidation, the connector.
+"""Repository delegations, risk classes, revalidation, the connector.
 
 A delegation is the only thing that lets a push or a GitHub write run without a
 per-step approval. These tests hold it to the specification's rules: a read
@@ -108,7 +108,7 @@ def _delegate(ws: Path, **overrides: Any) -> dict[str, Any]:
     return DelegationService(store, OWNER).create(created_by=_human(store), **fields)
 
 
-# ── GH-51: the risk classes ─────────────────────────────────────────────
+# ── The risk classes ─────────────────────────────────────────────
 
 
 def test_the_twelve_operations_and_which_may_be_delegated() -> None:
@@ -132,7 +132,7 @@ def test_an_operation_the_matrix_never_delegates_is_refused(ws: Path, operation:
     assert caught.value.reason == f"delegation_operation_not_delegable:{operation}"
 
 
-# ── GH-50: what a delegation covers ─────────────────────────────────────
+# ── What a delegation covers ─────────────────────────────────────
 
 
 def test_only_a_human_may_delegate(ws: Path) -> None:
@@ -190,7 +190,7 @@ def test_a_budget_is_spent_once_per_action(ws: Path) -> None:
     assert used[0]["allowed_operations"] == ["pull_request", "push"]
 
 
-# ── GH-53: the child-agent ceiling ──────────────────────────────────────
+# ── The child-agent ceiling ──────────────────────────────────────
 
 
 def test_a_child_gets_at_most_its_parents_delegation(ws: Path) -> None:
@@ -244,7 +244,7 @@ def test_revocation_is_journaled_and_human_only(ws: Path) -> None:
     assert journaled == set(revoked)
 
 
-# ── GH-52: revalidation before the next consequential step ─────────────
+# ── Revalidation before the next consequential step ─────────────
 
 
 def _discovered(ws: Path, *, status: str = "available", repository_id: str = "900", installation_id: str | None = None) -> None:
@@ -308,7 +308,7 @@ def test_revalidation_asks_github_whose_repository_it_is_now(ws: Path) -> None:
     assert service.revalidate(row, http=GitHubHttp(github)) == ["repository_access_removed"]
 
 
-# ── GH-50: the router ───────────────────────────────────────────────────
+# ── The router ───────────────────────────────────────────────────
 
 
 class _StubPush:
@@ -385,7 +385,7 @@ def test_a_delegation_for_another_branch_asks(ws: Path) -> None:
 
 
 def test_a_delegation_revoked_mid_task_parks_the_next_step(ws: Path) -> None:
-    """RR-40's shape: the first step runs, the owner revokes, the next one waits for them."""
+    """The shape: the first step runs, the owner revokes, the next one waits for them."""
     stub = _StubPush()
     authority = _authority(ws, stub)
     row = _delegate(ws)
@@ -425,7 +425,7 @@ def test_a_delegation_lends_the_credential_for_its_own_branch_only(ws: Path) -> 
     assert TOKEN not in json.dumps(lent)
 
 
-# ── GH-56: the API connector borrows through the broker ────────────────
+# ── The API connector borrows through the broker ────────────────
 
 
 def _connector(ws: Path, seen: list[dict[str, str]]) -> Any:
@@ -475,7 +475,7 @@ def test_the_connector_refuses_with_nothing_selected(tmp_path: Path, monkeypatch
     assert outcome["status"] != "success" and seen == []
 
 
-# ── GH-55: the issue-to-PR routine template ─────────────────────────────
+# ── The issue-to-PR routine template ─────────────────────────────
 
 
 def _enable_routine(ws: Path) -> None:
@@ -497,7 +497,7 @@ def test_the_issue_to_pr_routine_is_read_only_without_a_delegation(ws: Path) -> 
     from raiker.github.routines import plan_issue_to_pr
 
     plan = plan_issue_to_pr(SQLiteStore(ws), OWNER, repository=REPO, work_branch="raiker/issue-7")
-    # FIXED-1707 — a step the owner has switched off will refuse, not ask.
+    # A step the owner has switched off will refuse, not ask.
     assert {s["decision"] for s in plan["steps"] if s["step"] != "report"} == {"off"}
     _enable_routine(ws)
     plan = plan_issue_to_pr(SQLiteStore(ws), OWNER, repository=REPO, work_branch="raiker/issue-7")
@@ -537,7 +537,7 @@ def test_a_scheduled_run_creates_no_authority_and_parks_when_its_delegation_ends
     assert len(DelegationService(store, OWNER).delegations(include_ended=True)) == before
 
 
-# ── BUG-337: a local branch and commit answer to the same rule ──────────
+# ── A local branch and commit answer to the same rule ──────────
 
 
 def _git_repo(ws: Path, remote: str | None) -> None:
@@ -603,7 +603,7 @@ def test_a_repository_with_no_github_remote_keeps_the_decision_mode(ws: Path) ->
     assert authority.route_action(_branch("anything"), _agent(SQLiteStore(ws))).decision == "allow"
 
 
-# ── BUG-338: the router asks GitHub before a delegated push ─────────────
+# ── The router asks GitHub before a delegated push ─────────────
 
 
 def test_a_delegated_push_asks_github_once_per_burst_and_stops_when_it_moved(
@@ -661,7 +661,7 @@ def test_github_out_of_reach_blocks_the_step_for_the_owner(ws: Path, monkeypatch
     assert _payloads(ws, "repository_delegation_refused")[0]["problems"] == ["github_unreachable"]
 
 
-# ── FIXED-1707: a delegation counts in the modes the owner works in ─────
+# ── A delegation counts in the modes the owner works in ─────
 
 
 def _proposed_branch(ws: Path, name: str, **kw: Any) -> Any:

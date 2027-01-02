@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-G03 — the state gallery. Development builds only (`#/state-gallery`;
+   * The state gallery. Development builds only (`#/state-gallery`;
    * `routeFromHash` refuses it in a production build).
    *
    * Every shared piece in each state it can be in — empty, loading, working,

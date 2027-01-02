@@ -1,7 +1,7 @@
 <script lang="ts">
   import { failure } from "../errorCopy";
   /**
-   * DEC-12 steps 6 and 8 — "will this routine run?", asked before 03:00 rather
+   * "will this routine run?", asked before 03:00 rather
    * than answered by the run that failed then, and how long one run may take.
    *
    * The checks come from the server's doctor, which reads records only — the
@@ -22,7 +22,7 @@
   let limit = $state<number | null>(null);
   let toolLimit = $state<string | null>(null);
   const shownToolLimit = $derived(toolLimit ?? (task.max_tool_calls === null || task.max_tool_calls === undefined ? "" : String(task.max_tool_calls)));
-  // DEC-12 step 6 — the routine's own cost limit per run, in US dollars.
+  // The routine's own cost limit per run, in US dollars.
   let costLimit = $state<string | null>(null);
   const shownCostLimit = $derived(
     costLimit ?? (task.max_run_cost_usd === null || task.max_run_cost_usd === undefined ? "" : String(task.max_run_cost_usd)),

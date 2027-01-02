@@ -12,7 +12,7 @@ let page: Page;
 
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, colorScheme: "light" });
-  // BUG-248 — the shared sign-in, which also finishes the setup wizard. This
+  // The shared sign-in, which also finishes the setup wizard. This
   // copy waited for a "Welcome" heading, which a workspace with a saved startup
   // route never shows.
   await signInAsOwner(page, BASE);

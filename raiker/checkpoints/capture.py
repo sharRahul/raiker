@@ -1,10 +1,10 @@
-"""Workstream B / Slice B1 — checkpoint pre-image capture.
+"""Checkpoint pre-image capture.
 
 Every workspace-file mutation executed through the broker/relay records the
 *pre-image* of the file it is about to overwrite (or the fact that the file did
 not yet exist) into a content-addressed blob store under
 ``.raiker/checkpoints/objects/``, plus a metadata-only manifest row. That
-manifest is the safety net the rest of the plan builds on: B2's restore executor
+manifest is the safety net the rest of the plan builds on: the restore executor
 puts a file back byte-for-byte from its pre-image blob, and because a restore is
 itself a governed mutation it captures its own pre-image, so restores are
 reversible too.

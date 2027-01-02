@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Set up the Telegram channel the 2026-10-13 live round sends messages to.
 
-BUG-315's round proves that the answer to the owner's own Telegram message goes
+The round proves that the answer to the owner's own Telegram message goes
 back over Telegram, and that one carrying sensitive information is held for the
 owner. Pairing a real bot needs a Telegram account this host does not have, and
-turning a channel on needs a delivered test first (DEC-14 step 3) — which a
+turning a channel on needs a delivered test first — which a
 round with no real bot cannot give. So this pairs and turns the channel on with
 the product's own control service and store, opens the channel capability the
 way an owner does, and leaves everything that decides an outcome to the running

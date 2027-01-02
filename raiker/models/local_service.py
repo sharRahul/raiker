@@ -19,8 +19,8 @@ This module is the check.
   a way around it.
 * **Nothing is adopted.** A running service is *offered*. Which model answers is
   the owner's selection, stored by the selection route; this module reads a
-  catalogue and never writes a choice. That is the line FIXED-357 drew for a
-  signed-in Codex account, applied here.
+  catalogue and never writes a choice. That is the line an earlier fix drew for a
+  signed-in subscription client account, applied here.
 * **Bounded and cached.** One GET with a short timeout, never through a proxy,
   and the answer stands for :data:`LIVENESS_TTL_SECONDS` so a page that reads
   the model view repeatedly costs one request per window, not one per read.
@@ -75,7 +75,7 @@ class ServiceLiveness:
     running: bool
     models: tuple[str, ...]
     checked_at: str
-    #: BUG-340 — where each served model is processed: :data:`ON_DEVICE`, or the
+    #: Where each served model is processed: :data:`ON_DEVICE`, or the
     #: remote host the service itself names (Ollama's ``remote_host``). A cloud
     #: model is listed by the local service but its prompts leave the machine,
     #: so a device-only claim may rest only on this answer, never on the
@@ -109,7 +109,7 @@ class ServiceLiveness:
 def service_root(endpoint: str) -> str | None:
     """The service root of a loopback endpoint, or ``None`` for anything else.
 
-    Profiles name the OpenAI-compatible path (``…:11434/v1``); the native
+    Profiles name the chat-completions path (``…:11434/v1``); the native
     catalogue lives at the root, so the ``/v1`` suffix is dropped. Any host that
     is not this machine — a private address, a hostname, ``0.0.0.0`` used as a
     destination — is refused: this module must never probe off-machine.

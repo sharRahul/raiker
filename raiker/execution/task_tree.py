@@ -124,7 +124,7 @@ class TaskTreeAuthority(PathAuthority):
         self.base = base
         self.tree = tree
         self.project_relative = project_relative
-        # BUG-361 — a managed project's folder sits under the protected
+        # A managed project's folder sits under the protected
         # `.raiker/`, so the session stays bound to the workspace root. A bare
         # path the model *reads* that is absent there but present in the
         # project is read from the project; writes keep their old target.
@@ -193,7 +193,7 @@ def authority_for_action(
     registry = task_workspace_registry(workspace_root)
     tree = TaskTree.for_session(registry, session_id)
     if authority is None and tree is not None:
-        # RU-J4 — with no turn alive (the approval relay), the session's own
+        # With no turn alive (the approval relay), the session's own
         # project still decides which folders the write may reach, read with
         # the folder grants of the owner the turn bound the session for.
         # Without it an accepted write in an attached project failed

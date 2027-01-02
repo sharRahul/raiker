@@ -125,7 +125,7 @@ def test_run_due_fails_closed_on_mutating_routine(tmp_path: Path) -> None:
         principal,
     )
     run = authority.route_action(_action(principal.principal_id, operation="run_due"), principal)
-    # C2: the tick never mutates; it parks the write for parent approval.
+    # The tick never mutates; it parks the write for parent approval.
     assert run.error == "subagent_mutation_proposed"
     assert not (ws / "x").exists()
 

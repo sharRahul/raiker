@@ -29,7 +29,7 @@ def test_windows_desktop_command_bundles_runtime_web_and_tray(tmp_path: Path) ->
     assert "pystray" in joined
     assert "PIL" in joined
     # The frozen host must carry Raiker's own data files and lazily-resolved
-    # modules, or it stops on its first read of `raiker/config` (DESK-12).
+    # modules, or it stops on its first read of `raiker/config`.
     assert command[command.index("--collect-data") + 1] == "raiker"
     assert command[command.index("--collect-submodules") + 1] == "raiker"
 
@@ -83,13 +83,13 @@ def test_a_packaged_command_runner_that_was_changed_refuses_the_build(tmp_path: 
     runner = native / "raiker-command-runner"
     runner.write_bytes(b"built")
     (native / "digest.json").write_text(
-        json.dumps({"binary": runner.name, "sha256": hashlib.sha256(b"built").hexdigest()}), encoding="utf-8"
+        json.dumps({"platform": "macos-arm64", "binary": runner.name, "sha256": hashlib.sha256(b"built").hexdigest()}), encoding="utf-8"
     )
-    assert runner_problems(tmp_path) == []
+    assert runner_problems(tmp_path, "macos-arm64") == []
     runner.write_bytes(b"built, then signed again")
-    assert "changed after its fingerprint" in runner_problems(tmp_path)[0]
+    assert "changed after its fingerprint" in runner_problems(tmp_path, "macos-arm64")[0]
     runner.unlink()
-    assert "missing" in runner_problems(tmp_path)[0]
+    assert "missing" in runner_problems(tmp_path, "macos-arm64")[0]
 
 
 def test_packaging_leaves_the_command_runner_as_it_was_built() -> None:
@@ -99,14 +99,44 @@ def test_packaging_leaves_the_command_runner_as_it_was_built() -> None:
 
 def test_the_frozen_host_carries_the_runner_exactly_as_built(tmp_path: Path) -> None:
     built = tmp_path / "source/raiker/native/macos-arm64"
-    frozen = tmp_path / "Raiker/_internal/raiker/native/macos-arm64"
+    frozen = tmp_path / "host/_internal/raiker/native/macos-arm64"
     for folder, contents in ((built, b"built"), (frozen, b"signed by the freezer")):
         folder.mkdir(parents=True)
         (folder / "raiker-command-runner").write_bytes(contents)
         (folder / "digest.json").write_text(
-            json.dumps({"binary": "raiker-command-runner", "sha256": hashlib.sha256(b"built").hexdigest()}),
+            json.dumps({"platform": "macos-arm64", "binary": "raiker-command-runner", "sha256": hashlib.sha256(b"built").hexdigest()}),
             encoding="utf-8",
         )
-    assert runner_problems(tmp_path / "Raiker")
-    restore_native_runner(source_root=tmp_path / "source", host_dir=tmp_path / "Raiker")
-    assert runner_problems(tmp_path / "Raiker") == []
+    assert runner_problems(tmp_path, "macos-arm64")
+    restore_native_runner(source_root=tmp_path / "source", host_dir=tmp_path / "host")
+    assert runner_problems(tmp_path, "macos-arm64") == []
+
+
+@pytest.mark.parametrize(("target", "tags"), [
+    ("windows-x86_64", ("windows-amd64", "wsl-x86_64")),
+    ("linux-x86_64", ("linux-x86_64",)),
+    ("linux-arm64", ("linux-aarch64",)),
+    ("macos-arm64", ("macos-arm64",)),
+])
+def test_each_host_requires_all_its_runner_manifests(
+    tmp_path: Path, target: str, tags: tuple[str, ...],
+) -> None:
+    assert runner_problems(tmp_path, target)
+    host = tmp_path / "resources/host/_internal"
+    host.mkdir(parents=True)
+    assert len(runner_problems(tmp_path, target)) == len(tags)
+    for tag in tags:
+        folder = host / "raiker/native" / tag
+        folder.mkdir(parents=True)
+        name = "raiker-command-runner.exe" if tag == "windows-amd64" else "raiker-command-runner"
+        (folder / name).write_bytes(b"runner")
+        manifest = folder / "digest.json"
+        assert any(str(manifest) in problem for problem in runner_problems(tmp_path, target))
+        manifest.write_text("{", encoding="utf-8")
+        assert any("invalid" in problem for problem in runner_problems(tmp_path, target))
+        manifest.write_text(json.dumps({
+            "binary": name, "platform": tag, "sha256": hashlib.sha256(b"runner").hexdigest(),
+        }), encoding="utf-8")
+    assert runner_problems(tmp_path, target) == []
+    (tmp_path / "second/host/_internal").mkdir(parents=True)
+    assert len(runner_problems(tmp_path, target)) == len(tags)

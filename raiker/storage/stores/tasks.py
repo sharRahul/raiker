@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Tasks, routines, delegated work and the local-only planning records (reminders,
-calendar events, email drafts) (GCR-11).
+calendar events, email drafts).
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -20,7 +20,7 @@ from raiker.contracts.models import HostedRoutine, SubagentContract, TaskRecord,
 if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
 
-#: The step a routine its failure streak paused shows (DEC-12 step 6).
+#: The step a routine its failure streak paused shows.
 ROUTINE_PAUSED_STEP = "Paused after repeated failed runs"
 
 
@@ -66,7 +66,7 @@ class TaskStore:
         )
 
     def set_task_run_limit(self: SQLiteStore, task_id: str, minutes: int | None) -> bool:
-        """DEC-12 step 6 — set one routine's run limit; ``None`` restores the default."""
+        """Set one routine's run limit; ``None`` restores the default."""
         return bool(
             self._execute(
                 "UPDATE tasks SET max_run_minutes = ?, updated_at = ? WHERE task_id = ?",
@@ -75,7 +75,7 @@ class TaskStore:
         )
 
     def set_task_tool_limit(self: SQLiteStore, task_id: str, calls: int | None) -> bool:
-        """DEC-12 step 6 — set one routine's tool-call limit; ``None`` removes it."""
+        """Set one routine's tool-call limit; ``None`` removes it."""
         return bool(
             self._execute(
                 "UPDATE tasks SET max_tool_calls = ?, updated_at = ? WHERE task_id = ?",
@@ -84,7 +84,7 @@ class TaskStore:
         )
 
     def set_task_cost_limit(self: SQLiteStore, task_id: str, usd: float | None) -> bool:
-        """DEC-12 step 6 — set one routine's cost limit per run; ``None`` removes it."""
+        """Set one routine's cost limit per run; ``None`` removes it."""
         return bool(
             self._execute(
                 "UPDATE tasks SET max_run_cost_usd = ?, updated_at = ? WHERE task_id = ?",
@@ -114,7 +114,7 @@ class TaskStore:
         """The task whose own conversation is *session_id*, if there is one.
 
         Backlog #23 — this is how a delegating turn's parent is *derived* rather
-        than supplied. A cycle runs in its task's thread (C11), so the running
+        than supplied. A cycle runs in its task's thread, so the running
         task is a fact about the session the broker already trusts; taking a
         `parent_task_id` from the model instead would let one turn attach work to
         somebody else's tree.
@@ -129,7 +129,7 @@ class TaskStore:
         return self._task_from_row(row)
 
     def load_task_for_user(self: SQLiteStore, task_id: str, user_id: str | None) -> TaskRecord | None:
-        """One task, only if this account may see it (BUG-299).
+        """One task, only if this account may see it.
 
         The same visibility rule :meth:`list_tasks` applies — the task's owning
         session belongs to this account, or to nobody — rather than a second
@@ -191,7 +191,7 @@ class TaskStore:
             ).fetchall()
             claimed: list[TaskRecord] = []
             for row in rows:
-                # DEC-12 step 4 — each claim takes the next generation, and the
+                # Each claim takes the next generation, and the
                 # record returned is the claimed row, so the worker holds the
                 # generation it must settle at.
                 if connection.execute(
@@ -223,7 +223,7 @@ class TaskStore:
         )
 
     def fence_task_claim(self: SQLiteStore, task_id: str, generation: int) -> bool:
-        """Take the right to settle a run claimed at ``generation`` (DEC-12 step 4).
+        """Take the right to settle a run claimed at ``generation``.
 
         One compare-and-swap: the generation moves on only if it is still the one
         the caller holds. ``True`` means the caller now settles the run and
@@ -266,7 +266,7 @@ class TaskStore:
         )
 
     def beat_task_run(self: SQLiteStore, task_id: str, generation: int, now: str) -> bool:
-        """Renew a running run's lease (DEC-12 step 4). ``False``: the claim is no longer held.
+        """Renew a running run's lease. ``False``: the claim is no longer held.
 
         Renewed only under the generation the worker claimed at and only while
         the run is still ``running``, so a worker whose run was settled, or
@@ -281,7 +281,7 @@ class TaskStore:
         )
 
     def lapsed_task_runs(self: SQLiteStore, before: str) -> list[TaskRecord]:
-        """Running runs whose lease was last renewed before ``before`` (DEC-12 step 4).
+        """Running runs whose lease was last renewed before ``before``.
 
         A run with no heartbeat at all was claimed by a build without one; the
         settlement at start covers it, and it is left alone here rather than
@@ -295,7 +295,7 @@ class TaskStore:
         return [self._task_from_row(row) for row in rows]
 
     def scheduler_queue(self: SQLiteStore, now: str) -> dict[str, Any]:
-        """DEC-24 step 1 — the scheduler's queue: how much is due and how long it has waited.
+        """The scheduler's queue: how much is due and how long it has waited.
 
         ``due`` is queued work whose time has come and that no pass has claimed;
         ``oldest_due_at`` is the longest-waiting of them. A host that is running
@@ -315,7 +315,7 @@ class TaskStore:
     def schedule_task_now(
         self: SQLiteStore, task_id: str, *, user_id: str | None
     ) -> tuple[TaskRecord | None, str | None]:
-        """Atomically make one owner-visible parked task due (BUG-64)."""
+        """Atomically make one owner-visible parked task due."""
         now = utc_now()
         with self.connect() as connection:
             params: list[Any] = [task_id]
@@ -361,7 +361,7 @@ class TaskStore:
     def count_routine_cycle(self: SQLiteStore, task_id: str, *, failed: bool) -> int:
         """Count one settled cycle into the routine's failure streak; return the streak.
 
-        DEC-12 step 6. A cycle that did not complete adds one; one that
+        A cycle that did not complete adds one; one that
         completed starts the count again.
         """
         with self.connect() as connection:
@@ -431,7 +431,7 @@ class TaskStore:
         self._update_task(task_id, status="cancelled", completed_at=now, summary=reason)
 
     def park_task_for_pause(self: SQLiteStore, task_id: str, current_step: str) -> None:
-        """A step's turn paused at a safe boundary: the task waits, unfinished (RU-14)."""
+        """A step's turn paused at a safe boundary: the task waits, unfinished."""
         self._execute(
             "UPDATE tasks SET status = 'paused', current_step = ?, updated_at = ? "
             "WHERE task_id = ? AND status IN ('running', 'continuing')",
@@ -450,7 +450,7 @@ class TaskStore:
         )
 
     def resume_task_after_approval(self: SQLiteStore, task_id: str, current_step: str) -> None:
-        """Move a parked task back to running as its continuation starts (BUG-25).
+        """Move a parked task back to running as its continuation starts.
 
         Guarded on ``waiting_for_approval`` so a task the owner cancelled, or one
         another continuation already picked up, is never dragged back to running.
@@ -465,7 +465,7 @@ class TaskStore:
         """A run reached an approval boundary: blocked, not finished.
 
         No ``completed_at`` is stamped — the work is unfinished and the owner's
-        decision is what moves it. Recording it as `failed` (BUG-09) told the
+        decision is what moves it. Recording it as `failed` told the
         owner the run had gone wrong when nothing had.
         """
         self._update_task(
@@ -477,7 +477,7 @@ class TaskStore:
 
     #: A task in one of these has stopped for good. Everything else is work the
     #: owner is still owed an outcome for, which is what makes a parent that
-    #: reports "done" over one of them a false completion (BUG-220).
+    #: reports "done" over one of them a false completion.
     TERMINAL_TASK_STATES = ("completed", "failed", "cancelled")
 
     def child_task_states(self: SQLiteStore, parent_task_id: str) -> list[str]:
@@ -499,7 +499,7 @@ class TaskStore:
     def descendant_tasks(
         self: SQLiteStore, task_id: str, user_id: str | None = None
     ) -> list[TaskRecord]:
-        """Every task delegated below *task_id*, nearest first (DEC-12 step 7).
+        """Every task delegated below *task_id*, nearest first.
 
         Breadth-first over ``parent_task_id``, each task once, bounded by
         :attr:`MAX_DELEGATION_DEPTH`. With *user_id*, only tasks whose session
@@ -538,7 +538,7 @@ class TaskStore:
     def record_task_delivery(
         self: SQLiteStore, task_id: str, state: str, detail: str | None = None
     ) -> None:
-        """DEC-12 step 5 — record whether the owner was told, beside the outcome."""
+        """Record whether the owner was told, beside the outcome."""
         self._execute(
             "UPDATE tasks SET delivery_state = ?, delivery_detail = ? WHERE task_id = ?",
             (state, detail, task_id),
@@ -574,7 +574,7 @@ class TaskStore:
     }
 
     def update_task_draft(self: SQLiteStore, task_id: str, fields: dict[str, Any]) -> bool:
-        """06 §1 — rewrite a draft's editable fields; a non-draft is left alone."""
+        """Rewrite a draft's editable fields; a non-draft is left alone."""
         columns = [(self._DRAFT_COLUMNS[key], value) for key, value in fields.items() if key in self._DRAFT_COLUMNS]
         if not columns:
             return True

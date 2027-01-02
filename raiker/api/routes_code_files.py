@@ -1,4 +1,4 @@
-"""Browsing and reading the repository Build is pointed at (B13).
+"""Browsing and reading the repository Build is pointed at.
 
 Build could run a coding turn against a connected repository and give the owner
 no way to *look* at it. Reading the result of a change meant leaving the app, so
@@ -12,10 +12,10 @@ These are the two reads that fix it, and they are deliberately only reads:
   care which kind of root it is over.
 * ``GET /api/code/repos/{repo_id}/file`` — one bounded text file.
 * ``GET /api/code/repos/{repo_id}/target`` — the execution target a Build turn
-  here would use, and its fingerprint (BR-D02).
+  here would use, and its fingerprint.
 * ``GET`` / ``POST /api/code/repos/{repo_id}/review`` — the exact-patch review
-  of the current working-tree change, stored by the patch's fingerprint
-  (BR-D04). The POST computes and stores a review; it changes no file.
+  of the current working-tree change, stored by the patch's fingerprint.
+  The POST computes and stores a review; it changes no file.
 * ``GET /api/code/repos/{repo_id}/changes`` — the working tree's own uncommitted
   changes (the Build artifact pane), read through the *same* helpers the commit proposal is
   built from, so what Build shows as "Changes" and what a commit would record
@@ -479,7 +479,7 @@ async def read_code_repo_diagnostics(
     path: str = "",
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Parse-level problems for one open file (GAP-BUILD B10).
+    """Parse-level problems for one open file.
 
     The workspace could show an owner a file and not tell them it no longer
     parses, which is the one thing they most want to know about a file the agent
@@ -556,7 +556,7 @@ async def read_code_repo_target(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BR-D02 — where a Build turn on this repository would actually run.
+    """Where a Build turn on this repository would actually run.
 
     The folder, repository identity, branch, commit and command environment,
     with the fingerprint the turn is bound to. Read-only; a GitHub coordinate
@@ -619,7 +619,7 @@ def _review_answer(
 def _signed_view(
     store: SQLiteStore, principal_id: str, repo_id: str, review: dict[str, Any] | None
 ) -> tuple[dict[str, Any] | None, Any]:
-    """BR-D05 — *review* without its signature bytes, and its verified signature state."""
+    """*review* without its signature bytes, and its verified signature state."""
     from raiker.review.review_attestation import public_attestation, verify_review  # noqa: PLC0415
 
     if review is None:
@@ -643,7 +643,7 @@ def _attester(request: Request, store: SQLiteStore, principal_id: str, repo_id: 
 
 
 def _record_review(request: Request, principal_id: str, repo_id: str, review: dict[str, Any], reused: bool) -> None:
-    """BR-D04 — audit that a review was taken or reused. Counts only, never content."""
+    """Audit that a review was taken or reused. Counts only, never content."""
     import contextlib  # noqa: PLC0415
 
     from raiker.events.types import make_event  # noqa: PLC0415
@@ -678,7 +678,7 @@ async def read_code_repo_review(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BR-D04 — the stored review of the current patch, if one was taken."""
+    """The stored review of the current patch, if one was taken."""
     from raiker.review.patch_review import (  # noqa: PLC0415
         latest_review,
         load_review,
@@ -721,7 +721,7 @@ async def review_code_repo_patch(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BR-D04 — review the exact current patch, once per patch.
+    """Review the exact current patch, once per patch.
 
     Reviewing a patch that already has a stored review returns that review with
     ``reused: true``: the same finding is never raised twice for the same
@@ -786,7 +786,7 @@ def _model_for_review(router: Any, default: tuple[str, str], body: ModelPatchRev
 def _record_model_review(
     request: Request, principal_id: str, repo_id: str, review: dict[str, Any], reused: bool
 ) -> None:
-    """BR-D04 — audit a model reading: which model, which patch, counts. Never content."""
+    """Audit a model reading: which model, which patch, counts. Never content."""
     import contextlib  # noqa: PLC0415
 
     from raiker.events.types import make_event  # noqa: PLC0415
@@ -822,7 +822,7 @@ async def model_review_code_repo_patch(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BR-D04 — ask a connected model to read the exact current patch, once per patch and model.
+    """Ask a connected model to read the exact current patch, once per patch and model.
 
     The patch is credential-redacted and framed as untrusted data, no tools are
     offered, and the reading is stored by the patch fingerprint and the model.
@@ -916,7 +916,7 @@ async def read_code_repo_pull_requests(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BR-12 — receipts for the pull requests Raiker opened on this repository.
+    """Receipts for the pull requests Raiker opened on this repository.
 
     Each receipt is what GitHub said when the pull request was read back after
     it was created. Evidence only: nothing reads a receipt to allow anything.
@@ -948,7 +948,7 @@ async def read_code_repo_provenance(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BR-D05 — recent commits and whether each says, provably, that Raiker made it.
+    """Recent commits and whether each says, provably, that Raiker made it.
 
     ``recorded`` means the commit's trailers name a session and turn this
     account's Raiker holds; ``unrecorded`` means they claim Raiker and nothing

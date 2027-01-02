@@ -1,4 +1,4 @@
-"""Which GitHub hosts each kind of traffic may reach (ADD-27 GH-25).
+"""Which GitHub hosts each kind of traffic may reach.
 
 Three kinds of traffic, kept apart so allowing one never allows another:
 
@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import fnmatch
 
-#: GitHub.com only (DEC-21b): enterprise and other forges are separate adapters.
+#: GitHub.com only: enterprise and other forges are separate adapters.
 GITHUB_WEB_HOST = "github.com"
 GITHUB_API_HOST = "api.github.com"
 GITHUB_API_BASE = f"https://{GITHUB_API_HOST}"

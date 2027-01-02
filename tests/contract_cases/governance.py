@@ -72,7 +72,7 @@ def _resumable(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
 
 
 def _paused(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
-    """RU-14 — a turn the owner paused, listed by its pause id."""
+    """A turn the owner paused, listed by its pause id."""
     store = SQLiteStore(ws)
     store.insert_suspended_turn({
         "approval_id": "pause_turn_contract", "session_id": "sess_contract",
@@ -112,7 +112,7 @@ def _limit_rule_draft(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call
 
 
 def _limit_rule(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
-    """QUI-P03 — Allow for this task: a rule for this conversation, three uses."""
+    """Allow for this task: a rule for this conversation, three uses."""
     approval_id = _pending(ws, "write_file", {"path": "notes.txt", "text": "hello\n"})
     return f"/api/approvals/{approval_id}/limit-rule", {
         "limits": {"scope": "conversation", "max_uses": 3, "expires_hours": 2}
@@ -262,7 +262,7 @@ def _notification_read(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _held_acknowledge(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """DEC-21a — a notice quiet hours held, acknowledged by the summary."""
+    """A notice quiet hours held, acknowledged by the summary."""
     settings = client.get("/api/settings", headers=h).json()["settings"]
     quiet = {
         "notification.quiet_hours.enabled": True,
@@ -279,14 +279,14 @@ def _held_acknowledge(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _backup(ws: Path, client: TestClient, h: dict[str, str]) -> str:
-    """DEC-24 step 5 — one owner backup to address."""
+    """One owner backup to address."""
     made = client.post("/api/backups", headers=h)
     assert made.status_code == 200, made.text
     return str(made.json()["backup_id"])
 
 
 def _locked_with_backup(ws: Path, client: TestClient, h: dict[str, str]) -> str:
-    """BUG-323 — a backup, then a database this key no longer opens."""
+    """A backup, then a database this key no longer opens."""
     import os
 
     from raiker.storage.sqlite import invalidate_workspace_connections
@@ -310,7 +310,7 @@ def _no_vault_key(monkeypatch: Any) -> None:
 
 
 def _attention(ws: Path, _client: TestClient, _h: dict[str, str]) -> Call:
-    """DEC-02 — a delivery waiting for review, so the feed has an item to describe."""
+    """A delivery waiting for review, so the feed has an item to describe."""
     from raiker.contracts.ids import utc_now
     from raiker.storage.sqlite import SQLiteStore
 

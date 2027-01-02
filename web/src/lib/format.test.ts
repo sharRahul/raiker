@@ -23,7 +23,7 @@ describe("format helpers", () => {
     expect(relativeTime("not-a-date", now)).toBe("not-a-date");
   });
 
-  // BUG-279 — `relativeTime` is a past formatter and says so honestly: a future
+  // `relativeTime` is a past formatter and says so honestly: a future
   // instant fell through to a full locale string, so three surfaces showing a
   // *next* run read "next cycle 9/4/2026, 7:17:29 PM" beside a "2m ago".
   it("renders compact times that have not happened yet", () => {

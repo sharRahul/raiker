@@ -18,7 +18,7 @@ export interface SettingsSection {
  * Models -> Local.
  *
  * It lives here rather than inside `SettingsView` because `HUB_TABS.settings`
- * has to agree with it, and BUG-215's guard for that held a hand-copied third
+ * has to agree with it, and the guard for that held a hand-copied third
  * list. The copy drifted: `updates` shipped with a deep link that silently
  * opened General, and the guard could not see it because it had the same
  * omission. Two lists can disagree; a list and a reference to it cannot.
@@ -36,20 +36,20 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { id: "general", label: "General", icon: "settings", group: "Experience" },
   { id: "personalisation", label: "Personalisation", icon: "spark", group: "Experience" },
   { id: "notification", label: "Notifications", icon: "bell", group: "Experience" },
-  // Voice spec §6.2 — listening and speaking on this computer.
+  // Listening and speaking on this computer.
   { id: "voice", label: "Voice", icon: "mic", group: "Experience" },
-  // Account and Backups left General (2026-11-07): General was over its QUI-G01
+  // Account and Backups left General (2026-11-07): General was over its
   // size budget, and the account you sign in to and the copies Raiker keeps of
   // it are decisions about your data, not about how the interface reads.
   { id: "account", label: "Account", icon: "user", group: "Security & data" },
   { id: "security", label: "Security", icon: "lock", group: "Security & data" },
   { id: "privacy", label: "Privacy", icon: "shield", group: "Security & data" },
   { id: "backups", label: "Backups", icon: "checkpoints", group: "Security & data" },
-  // PA-D02 — where a goal's work may run and what may leave with it. Settings
+  // Where a goal's work may run and what may leave with it. Settings
   // is the only place a profile is made, changed, activated or bound.
   { id: "execution-profiles", label: "Execution profiles", icon: "shield", group: "Security & data" },
   { id: "web-access", label: "Web access", icon: "connections", group: "Security & data" },
-  // QUI-L09 — Runtime configuration, the memory engine, what serves models and
+  // Runtime configuration, the memory engine, what serves models and
   // what they cost are one Advanced section with a segment each. GitHub is a
   // service you connect, so it is in Connections now.
   { id: "advanced", label: "Advanced", icon: "system", group: "Developer & runtime" },
@@ -99,7 +99,7 @@ export function movedSettingsAddress(hash: string): string | null {
   return tab === null ? null : (SECTIONS_MOVED[tab] ?? null);
 }
 
-/** QUI-L09 — the segments of Settings › Advanced, in order. */
+/** The segments of Settings › Advanced, in order. */
 export const ADVANCED_SETTINGS = [
   { id: "runtime", label: "Runtime" },
   { id: "models", label: "Model serving" },
@@ -126,7 +126,7 @@ const BY_ID = new Map(SETTINGS_SECTIONS.map((section) => [section.id, section]))
  * One settings section by id, for the surfaces that list sections outside the
  * rail — the command palette and All pages. They each kept a label table of
  * their own, which had no row for Memory engine and named two sections
- * differently from the rail (OPT-20).
+ * differently from the rail.
  */
 export function settingsSection(id: string): SettingsSection | undefined {
   return BY_ID.get(SECTION_ALIASES[id] ?? id);

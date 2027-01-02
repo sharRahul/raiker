@@ -1,5 +1,5 @@
 /**
- * QUI-F19 — undo windows.
+ * Undo windows.
  *
  * An approved connector write is held on the server for this long before it is
  * sent (`raiker/runtime/held_sends.py`, `HOLD_SECONDS`), and Undo or Stop inside

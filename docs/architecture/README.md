@@ -95,7 +95,7 @@ and planned memory work is
 |---|---|
 | Providers, readiness, acquisition, and local inference | [Models and local inference](MODEL_RUNTIME_AND_LOCAL_INFERENCE.md) |
 | Provider adapter interface | [Model provider contract](MODEL_PROVIDER_CONTRACT.md) |
-| Local, sandbox, container, SSH, and cloud execution | [Execution environments](EXECUTION_ENVIRONMENTS_SPEC.md) |
+| Native sandbox, SSH, and Daytona execution | [Execution environments](EXECUTION_ENVIRONMENTS_SPEC.md) |
 | Subagents and coordinated teams | [Multi-agent and subagent strategy](MULTI_AGENT_AND_SUBAGENT_STRATEGY.md) |
 
 ## Extensibility
@@ -107,7 +107,7 @@ and planned memory work is
 | Plugin contributions and lifecycle | [Plugin system](PLUGIN_SYSTEM_SPEC.md) |
 | Strict plugin metadata | [Plugin manifest schema](PLUGIN_MANIFEST_SCHEMA.md) |
 | External messaging boundaries | [Channels](CHANNELS_SPEC.md) |
-| GitHub sign-in, credential methods and repository authority (DEC-21b, planned) | [GitHub connection](GITHUB_CONNECTION_SPEC.md) |
+| GitHub sign-in, credential methods and repository authority (DEC-21b, partly delivered) | [GitHub connection](GITHUB_CONNECTION_SPEC.md) |
 | Governed self-observation and learning | [Self-improvement model](SELF_IMPROVEMENT_MODEL.md) |
 
 ## Security
@@ -141,12 +141,10 @@ Browser procedures and dated evidence are stored under [plans](../plans/).
 | Standing implementation brief | [Architecture](ARCHITECTURE.md) |
 | Architecture-decision template | [ADR template](ADR_TEMPLATE.md) |
 | Dependency-safe implementation sequence | [Build order](DESIGN_HISTORY.md#build-order-implementation-sequence) |
-| Original phase blueprint | [Full phase implementation blueprint](FULL_PHASE_IMPLEMENTATION_BLUEPRINT.md) |
-| Small-step local-model development guide | [Local LLM builder guide](LOCAL_LLM_BUILDER_GUIDE.md) |
 | Reference concept-to-requirement mapping | [Reference requirements matrix](DESIGN_HISTORY.md#reference-requirements-matrix-superseded-by-reference-platform-compatibility) |
 | Dated reference research | [Reference review log](REFERENCE_REVIEW_LOG.md) |
 | Product boundaries and non-goals | [Non-goals and boundaries](NON_GOALS_AND_BOUNDARIES.md) |
 
-Build order, the full phase blueprint, and dated review logs explain how Raiker
+Build order and dated review logs explain how Raiker
 reached its current design. They are historical records and do not override the
 canonical documents at the top of this page.

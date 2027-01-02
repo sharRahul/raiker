@@ -1,4 +1,4 @@
-"""The task receipt (Quiet UI 06, QUI-F16): read from a turn's own records.
+"""The task receipt: read from a turn's own records.
 
 Every field comes from the audit events the runtime wrote for the turn. A call
 that failed or was refused is not on the receipt, because it did not happen;
@@ -138,7 +138,7 @@ def test_a_task_receipt_sums_its_own_conversation(tmp_path: Any, monkeypatch: An
 
 
 def test_a_fallback_answer_names_the_candidate_it_replaced_and_why() -> None:
-    """MD-5 — "Answered by llama3 because Anthropic was rate-limited"."""
+    """"Answered by llama3 because the hosted provider was rate-limited"."""
     from raiker.control.turn_receipt import build_turn_receipt
 
     events = [

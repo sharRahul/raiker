@@ -43,7 +43,7 @@ describe("noticeDestination", () => {
   });
 });
 
-// BUG-309 — the dock repeated the approval the Approvals queue was listing.
+// The dock repeated the approval the Approvals queue was listing.
 describe("answeredByPage", () => {
   it("requires the exact subject rather than its parent list", () => {
     expect(answeredByPage({ ...notice("approval_pending"), subject_id: "a1" }, "#/approvals?item=a1")).toBe(true);

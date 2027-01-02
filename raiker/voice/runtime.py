@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The Python packages voice runs on, and installing them when they are missing.
 
-Voice spec §5.3. Speaking runs Kokoro through ``kokoro-onnx`` and
+Speaking runs Kokoro through ``kokoro-onnx`` and
 ``onnxruntime``; the built-in listener runs whisper.cpp through
 ``pywhispercpp``. A packaged build carries them (``--bundle-voice``). Raiker run
 from a source checkout did not, so **Test** and **▶ Preview** failed with

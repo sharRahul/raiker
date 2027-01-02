@@ -1,5 +1,5 @@
 /**
- * QUI-P03, QUI-P05, QUI-P09 — Allow with limits, as the owner sees and edits it.
+ * Allow with limits, as the owner sees and edits it.
  *
  * The runtime validates every limit (`grant_limits.py`) and derives a rule's
  * shape from the approval itself; this only turns the form into the request

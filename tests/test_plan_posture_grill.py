@@ -1,4 +1,4 @@
-"""TOOL-151 — a Build Plan turn questions its own plan before proposing it."""
+"""A Build Plan turn questions its own plan before proposing it."""
 
 from __future__ import annotations
 

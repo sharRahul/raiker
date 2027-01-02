@@ -1,10 +1,10 @@
 /**
- * Live evidence for GCR-01, GCR-02 and GCR-03, driven through the UI.
+ * Live evidence of these fixes, driven through the UI.
  *
  * Three of the five findings in this pass changed something an owner reaches
  * from a screen, so they are checked from one:
  *
- * * **GCR-01/GCR-02** — saving a connection and choosing a model both used to
+ * * **Saving a connection and choosing a model both used to
  *   answer "would this run?" by constructing a live provider and dropping it.
  *   Two of the five call sites built it without the owner's saved connection,
  *   so they answered about an endpoint and a credential the turn would not use;
@@ -12,14 +12,14 @@
  *   path opens nothing now, so repeating those presses must leave the host with
  *   the sockets it started with — measured against the real process by
  *   `scripts/live_socket_check.sh`, which brackets this run.
- * * **GCR-03** — a reasoning setting is judged against the model the turn will
+ * * **A reasoning setting is judged against the model the turn will
  *   run on rather than whichever profile is first in the shipped registry, so a
  *   hosted reasoning model must offer its effort control instead of refusing
  *   every value with `reasoning_not_supported`.
  *
  * The key this round supplies is identity-linked, and the workspace id it needs
  * cannot be obtained from it — `/v1/organizations/*` answers this key class with
- * 403. A completed provider turn is therefore still BUG-273, and still open, for
+ * 403. A completed provider turn is therefore still unproved, for
  * the fifth round running. Nothing below needs one: every assertion is about
  * what Raiker does with a connection, a pin, and its own gates.
  */
@@ -48,7 +48,7 @@ test("the key saves, and the card says so", async ({ page }) => {
     await page.locator(".signin-connect").click();
     await expect(page.locator(".signin-overlay")).toHaveCount(0, { timeout: 60_000 });
   }
-  // GCR-02 — saving a connection now validates the values without building a
+  // Saving a connection now validates the values without building a
   // provider. The outcome the owner sees is unchanged, which is the point: the
   // fix removes a transport, not a check.
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 60_000 });
@@ -63,7 +63,7 @@ test("pinning a model repeatedly leaves the host answering", async ({ page, requ
   await signInAsOwner(page, BASE);
   const card = await hostedProviderCard(page, BASE, "Anthropic");
 
-  // Pinning a model is the call site GCR-02 changed from "build a provider and
+  // Pinning a model is the call site that changed from "build a provider and
   // drop it" to "validate and open nothing", and it is reachable even when the
   // provider will not list its catalogue: the dialog offers a **Custom model
   // name** field for exactly that case. So this presses the changed path three
@@ -112,7 +112,7 @@ test("an identity-linked key is refused in words, not as a network fault", async
 
   // The first real provider call this round makes. It must arrive as the
   // provider's own refusal — the workspace this key acts inside — rather than
-  // as "check your network" (FIXED-388) or a bare status (FIXED-370).
+  // as "check your network" or a bare status.
   const dialog = await openModelDialog(page, card);
   // A connection saved *with* its workspace lists the catalogue instead; the
   // refusal this test reads cannot arise there (2026-11-19 re-run).
@@ -135,10 +135,10 @@ test("the hosted gate the validation consults is the one Permissions reports", a
 }) => {
   test.setTimeout(180_000);
   await signInAsOwner(page, BASE);
-  // GCR-01's other half. The provider validation and the turn now go through
+  // The other half. The provider validation and the turn now go through
   // one factory, so the gate that refuses a hosted provider is a single fact —
-  // and Permissions must state the same one (FIXED-322).
-  // QUI-L06 — the permission opens in the detail pane beside its category.
+  // and Permissions must state the same one.
+  // The permission opens in the detail pane beside its category.
   const hosted = await openPermission(page, BASE, /Hosted models/);
   await expect(hosted).toBeVisible({ timeout: 60_000 });
   await capture(
@@ -148,7 +148,7 @@ test("the hosted gate the validation consults is the one Permissions reports", a
 
   // Found running this spec, 2026-09-06: the Models page reported the same two
   // gates from their *rows* rather than from the enforcing path, so this panel
-  // printed "Off" for hosted models directly above the connected Anthropic card
+  // printed "Off" for hosted models directly above the connected hosted provider card
   // that had just accepted a pin. Connecting a provider is consent to use it, so
   // the enforcing path had said yes. The panel says what it answers now.
   await hostedProviderCard(page, BASE, "Anthropic");

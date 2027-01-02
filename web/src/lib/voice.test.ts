@@ -125,7 +125,7 @@ it("coordinates browser playback and exposes failure callbacks", async () => {
   expect(error).toHaveBeenCalledOnce();
 });
 
-// BUG-269 — dictation was made local by BUG-256 and playback was left behind.
+// Dictation was made local by an earlier fix and playback was left behind.
 // Chrome ships remote voices for several languages and picks one without
 // saying so, and the page cannot tell afterwards which kind it got. It can tell
 // beforehand, so it does.
@@ -237,7 +237,7 @@ it("speaks answer text without markdown syntax, raw URLs, citations or code bodi
     .toBe("See the guide. Code block.");
 });
 
-// ── BUG-300 — a declared block is said, not read out ─────────────────────────
+// ── A declared block is said, not read out ─────────────────────────
 //
 // The typed channel let a turn declare that a section of its answer *is* a
 // table. Read aloud matched the generic fence rule and said "Code block.", so a
@@ -284,7 +284,7 @@ it("leaves an ordinary code block as a code block", () => {
   expect(speechText("Look:\n```ts\nconst x = 1\n```")).toBe("Look: Code block.");
 });
 
-// ── BUG-256 — dictation that runs on this machine ────────────────────────────
+// ── Dictation that runs on this machine ────────────────────────────
 
 describe("on-device transcription", () => {
   it("ignores an older transcription after a new recording begins", async () => {

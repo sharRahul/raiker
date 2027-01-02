@@ -1,11 +1,9 @@
 /**
- * QUI-G05 — accessibility beyond axe, against a running host.
+ * Accessibility beyond axe, against a running host.
  *
  * Axe already runs in `composer.spec.ts`. This walks every destination with
  * the keyboard alone, and checks Chat at 200% zoom on a 1280×800 screen.
  *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Quiet UI round 2"):
- * RT-QUI-14 and RT-QUI-15.
  */
 import { expect, test, type Page } from "@playwright/test";
 

@@ -215,7 +215,7 @@ describe("markdown — sanitisation", () => {
   });
 });
 
-// C6 — citation markers become inert chips, and only for ids the turn's source
+// Citation markers become inert chips, and only for ids the turn's source
 // ledger actually recorded. The point of the allowlist is that a citation is a
 // thing the runtime knows about, never a thing model output can assert.
 describe("citation markers", () => {

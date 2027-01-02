@@ -1,4 +1,4 @@
-// BUG-347 / BUG-358 — remote access in words: every line reads what the
+// Remote access in words: every line reads what the
 // running host reported, and the form sends only the chosen mode's fields.
 import { describe, expect, it } from "vitest";
 import { remoteStatus } from "./test-helpers";

@@ -1,5 +1,5 @@
 /*
- * RR-MCP-02 — the card used to call three different destinations one name.
+ * The card used to call three different destinations one name.
  *
  * These assert the same distinctions the runtime makes
  * (`tests/test_mcp_endpoint_policy.py`), because a page that classifies an

@@ -26,7 +26,7 @@ describe("LoginView", () => {
     render(LoginView, { props: { onAuthenticated } });
     expect(screen.getByRole("heading", { name: "Unlock Raiker" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unlock Raiker" })).toBeInTheDocument();
-    // QUI-V04 — the large raven is the one labelled image; the small mark
+    // The large raven is the one labelled image; the small mark
     // beside the visible wordmark is decorative.
     expect(screen.getByRole("img", { name: "Raiker" })).toHaveAttribute("src", "/raiker-mark.png?v=raven3");
     await waitFor(() => expect(screen.getByText("I am ready when you are.")).toBeInTheDocument());
@@ -250,7 +250,7 @@ describe("LoginView", () => {
   });
 
   it("registers the first account directly from the first-run CTA and validates confirmation", async () => {
-    // FIX-01: on first run the primary CTA must create the account, not attempt a
+    // On first run the primary CTA must create the account, not attempt a
     // login there is no account for. The greeting, the confirm-password field, and
     // the register submit all follow the first-run intent — no mode switch needed.
     const fetchMock = stubFetch({ ...HEALTH_OK, "GET /api/auth/bootstrap-status": { can_register: true }, "POST /api/auth/register": LOGIN_RESULT });
@@ -276,7 +276,7 @@ describe("LoginView", () => {
   });
 
   it("creates an account in a separate same-server instance from the login screen", async () => {
-    // REM-LAUNCH-02 — this control used to be labelled "Create a User Account",
+    // This control used to be labelled "Create a User Account",
     // identical to the register button that makes an account on *this*
     // instance, and sat at the same weight as "Forgot password?". It opens a
     // separate Raiker with its own database in a new tab, and the only way to
@@ -414,7 +414,7 @@ describe("LoginView", () => {
 });
 
 it("says an instance already has its owner instead of blaming the password", async () => {
-  // BUG-265 — the server refuses a second account by policy and says so. The
+  // The server refuses a second account by policy and says so. The
   // screen used to replace that with "Authentication failed.", which sends an
   // owner looking for a wrong password that was in fact correct.
   stubFetch({
@@ -438,7 +438,7 @@ it("says an instance already has its owner instead of blaming the password", asy
   expect(await screen.findByRole("alert")).toHaveTextContent(/already has its owner/);
 });
 
-// BUG-323 — a workspace whose database will not open can be restored from the
+// A workspace whose database will not open can be restored from the
 // lock screen, because Account (where backups live) needs a sign-in it cannot give.
 describe("LoginView — restoring from the lock screen", () => {
   const BACKUP = {

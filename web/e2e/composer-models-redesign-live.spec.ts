@@ -15,7 +15,7 @@
  *             Chat's.
  *   · the page opens on what is running the work, not on a filing
  *             system for the rows.
- *   COMPOSER-02/03/04  two entry points at rest on all three Work modes, with
+ *   Two entry points at rest on all three Work modes, with
  *             everything the four permanent controls used to offer inside them.
  *
  * Prerequisites:
@@ -38,7 +38,7 @@ const SHOTS = join(import.meta.dirname, "..", "..", "docs", "plans", "screenshot
 /**
  * The model to name when a provider's catalogue cannot be listed.
  *
- * Anthropic's `models` endpoint needs an admin credential, so an ordinary key
+ * The hosted provider's `models` endpoint needs an admin credential, so an ordinary key
  * reaches the picker's manual-entry path. Naming one here is what an owner does
  * in the same situation, and it keeps this round's evidence about a working
  * instance rather than a half-configured one.
@@ -128,7 +128,7 @@ async function connect(provider: string, key: string): Promise<void> {
  *   * a provider whose catalogue Raiker can read offers switches, one per
  *     model, and keeping one makes it available everywhere;
  *   * a provider whose catalogue is refused offers a name field instead.
- *     Anthropic is that case on an ordinary key — listing models needs an
+ *     The hosted provider is that case on an ordinary key — listing models needs an
  *     admin credential, so `provider-models` answers
  *     `provider_workspace_required` and the owner types the model they intend
  *     to use.
@@ -299,7 +299,7 @@ test("every Work mode composes the same way against a live runtime", async () =>
     await capture(page, join(SHOTS, `live-composer-${route}.png`));
   }
 
-  // COMPOSER-04 — the menu is built from the gates this runtime actually
+  // The menu is built from the gates this runtime actually
   // reports, so a capability that is off here is listed with its reason.
   await page.goto(`${BASE}/#/build`);
   await openComposer(page);
@@ -314,7 +314,7 @@ test("a real turn still sends, and the composer says what it will see", async ()
   test.setTimeout(300_000);
   await page.goto(`${BASE}/#/new-chat`);
 
-  // COMPOSER-05 — choose the model for this turn from the composer's own
+  // Choose the model for this turn from the composer's own
   // control, which is the surface this document is about. Whichever model the
   // picker offers is one the readiness gate has judged usable: the picker lists
   // what can be chosen, so picking from it is the owner's path to a turn that
@@ -357,7 +357,7 @@ test("a real turn still sends, and the composer says what it will see", async ()
   await expect(answer).toContainText(/blue/i, { timeout: 180_000 });
   await capture(page, join(SHOTS, "live-chat-turn.png"));
 
-  // COMPOSER-06 — the line appears once there is something true to say, and
+  // The line appears once there is something true to say, and
   // opens on the token counts the ring used to carry.
   await openComposer(page);
   const context = page.getByRole("button", { name: /^Context for this turn/ });

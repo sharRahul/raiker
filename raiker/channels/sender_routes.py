@@ -1,4 +1,4 @@
-"""06 §3 — message routing rules: exact bindings from a verified sender.
+"""Message routing rules: exact bindings from a verified sender.
 
 A pairing's route (``routing_mode``, ``target_session_id``) says what a message
 does. A sender route says *where* it lands: messages from one verified sender

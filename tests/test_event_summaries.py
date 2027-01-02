@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""BUG-302 — an event's summary says what that event did.
+"""An event's summary says what that event did.
 
 The defect was not a rendering one. Four events that close a turn each carried
 the first two hundred characters of the answer, so the Sessions turn inspector

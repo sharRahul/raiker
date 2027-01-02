@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { haltAction, taskActions, taskPhase, TASK_PHASES } from "./taskPhase";
+import { haltAction, queuedRunDueAt, taskActions, taskPhase, TASK_PHASES } from "./taskPhase";
 
 /**
- * UX-TASK-05 — one lifecycle, and what each part of it lets an owner press.
+ * One lifecycle, and what each part of it lets an owner press.
  * These are asserted here rather than on any one surface, because no surface
  * owns this meaning: Tasks, Home and Build all draw from it.
  */
@@ -12,6 +12,11 @@ describe("the task lifecycle", () => {
     status,
     scheduled_at,
     recurrence,
+  });
+
+  it("calls a run late only once the scheduler has had time to start it", () => {
+    expect(queuedRunDueAt({ ...row("queued", "2026-10-03T11:59:50Z"), phase: "queued" }, now)).toBeNull();
+    expect(queuedRunDueAt({ ...row("queued", "2026-10-03T11:59:00Z"), phase: "queued" }, now)).not.toBeNull();
   });
 
   it("tells not-started, scheduled and queued work apart", () => {

@@ -53,7 +53,7 @@ const weekly = {
 
 describe("ProviderUsagePanel", () => {
   it("leads with the provider's name and keeps the profile id in Details", async () => {
-    // UX-MODEL-05 — stable ids stay available for correlating with logs and
+    // Stable ids stay available for correlating with logs and
     // exports, but are never a primary label.
     stubFetch({ "GET /api/models/weekly-usage": weekly });
     render(ProviderUsagePanel);
@@ -77,7 +77,7 @@ describe("ProviderUsagePanel", () => {
   });
 
   it("says when a total includes stopped requests Raiker estimated", async () => {
-    // BUG-333 — counted in the totals, and never passed off as the provider's.
+    // Counted in the totals, and never passed off as the provider's.
     const estimated = structuredClone(weekly);
     estimated.providers[0].observed.estimated_requests = 1;
     stubFetch({ "GET /api/models/weekly-usage": estimated });
@@ -156,7 +156,7 @@ describe("ProviderUsagePanel", () => {
   });
 });
 
-// DEC-24 step 2 — the one enforced limit: every model, the last 24 hours.
+// The one enforced limit: every model, the last 24 hours.
 describe("ProviderUsagePanel spending limit", () => {
   const spend = (overrides: Record<string, unknown> = {}) => ({
     window: "rolling_24_hours",

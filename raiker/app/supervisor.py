@@ -1,4 +1,4 @@
-"""Keep the host running on Windows, where the service manager cannot (RU-13).
+"""Keep the host running on Windows, where the service manager cannot.
 
 systemd and launchd restart a host that exits with status 75 (the owner pressed
 **Restart**) or crashes. Windows' per-user answer, a Task Scheduler logon task,

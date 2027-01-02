@@ -1,4 +1,4 @@
-"""GAP-CHAT C11 — background work becomes conversational.
+"""Background work becomes conversational.
 
 Scheduled and background tasks ran as isolated turns whose output landed in a
 task record. Worse, every task belonging to a principal ran in one

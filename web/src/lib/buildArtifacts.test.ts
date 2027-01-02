@@ -89,10 +89,10 @@ describe("changesSummary", () => {
 });
 
 /**
- * REM-BUILD-01 — the workbench comes back where it was left.
+ * The workbench comes back where it was left.
  *
  * The next action still decides which view comes forward; this is the other
- * half, and the one the explorer has had since B13: a pane that closes itself
+ * half, and the one the explorer has had since an earlier fix: a pane that closes itself
  * on every reload is one an owner stops opening.
  */
 describe("what the workbench remembers", () => {

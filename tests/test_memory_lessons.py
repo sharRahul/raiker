@@ -1,4 +1,4 @@
-"""RU-12 — Raiker remembers its own work.
+"""Raiker remembers its own work.
 
 A lesson comes from the task's own command records, is proposed for review
 like any memory, and once kept is recalled on the next task in the same

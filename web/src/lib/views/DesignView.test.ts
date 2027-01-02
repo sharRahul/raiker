@@ -1,5 +1,5 @@
 /*
- * NEW-PROJ-02 — arriving at Design from a project, at the picture you clicked.
+ * Arriving at Design from a project, at the picture you clicked.
  *
  * The project image strip had no per-asset action and one generic `#/design`
  * link, so an owner who had just been looking at a picture in a project had to
@@ -47,7 +47,7 @@ function routes(overrides: Record<string, unknown> = {}) {
   return {
     "GET /api/images": { sizes: ["1024x1024"], generations: GENERATIONS },
     // The route `api.capabilityGates()` actually reads. Spelled
-    // `/api/capabilities/gates` here until REM-DESIGN-02, which meant every
+    // `/api/capabilities/gates` here until this was fixed, which meant every
     // test in this file ran against an empty gate list and a composer that
     // could not send — invisible while nothing tried to send.
     "GET /api/capability-gates": [
@@ -91,10 +91,21 @@ afterEach(() => {
 });
 
 describe("beta scope (VD-3, VD-4)", () => {
+  it("follows a Documents link while Design is already open", async () => {
+    stubFetch(routes());
+    window.location.hash = "#/design";
+    render(DesignView);
+    expect(await screen.findByRole("tab", { name: "Images · Preview" })).toHaveAttribute("aria-selected", "true");
+    window.location.hash = "#/design?view=documents";
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Documents" })).toHaveAttribute("aria-selected", "true"));
+    window.location.hash = "#/design";
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Images · Preview" })).toHaveAttribute("aria-selected", "true"));
+  });
+
   it("labels image generation Preview", async () => {
     stubFetch(routes());
     render(DesignView);
-    expect(await screen.findByTestId("image-preview-note")).toHaveTextContent(/Preview.*not been verified/);
+    expect(await screen.findByTestId("image-preview-note")).toHaveTextContent(/Preview.*made on this computer are tested.*Hosted image providers are not yet/);
     expect(screen.getByRole("tab", { name: "Images · Preview" })).toBeInTheDocument();
   });
 
@@ -103,7 +114,7 @@ describe("beta scope (VD-3, VD-4)", () => {
     const source = readFileSync("src/lib/components/DesignDocuments.svelte", "utf8");
     const formats = [...source.matchAll(/<option value="(png|pdf|vector_pdf|svg|json|pptx|docx|key)">/g)].map((m) => m[1]);
     expect(new Set(formats)).toEqual(new Set(["png", "vector_pdf", "pdf", "svg", "json", "pptx", "docx"]));
-    // BUG-348's unfinished rows stay absent until they are built (the deck shipped as FIXED-1486).
+    // The unfinished rows stay absent until they are built.
     expect(source).not.toMatch(/Import brand guide|Share component|Presentation \(/i);
   });
 });
@@ -198,7 +209,7 @@ describe("arriving at Design from a project", () => {
 });
 
 /*
- * REM-DESIGN-01 — a control that decides nothing, and a record that says it did.
+ * A control that decides nothing, and a record that says it did.
  *
  * The size select was drawn for every provider and its value recorded on the
  * row. Raiker's Gemini request carries prompt parts and a candidate count and no
@@ -303,7 +314,7 @@ describe("the image model picker names only reachable providers", () => {
 });
 
 /**
- * BUG-281 — Design's research findings are text, *and* sources.
+ * Design's research findings are text, *and* sources.
  *
  * The Tools menu runs a real governed research turn: it searches, reads and
  * extracts through the global read catalogue, and every governed read enters
@@ -451,7 +462,7 @@ describe("Design research sources", () => {
 });
 
 /**
- * REM-DESIGN-02 — the picture just made is the current work.
+ * The picture just made is the current work.
  *
  * Every generation went to the top of the history and nothing was selected, so
  * the canvas emptied itself at the moment the request succeeded and the result
@@ -530,9 +541,53 @@ describe("what happens to a picture once it is made", () => {
     // A refusal has nothing to put on a canvas, so no canvas is opened.
     expect(screen.queryByRole("button", { name: "Back to everything" })).not.toBeInTheDocument();
   });
+
+  function answeringPost(answer: () => Promise<Response>) {
+    stubFetch({
+      ...routes({
+        "GET /api/models": MODELS,
+        "GET /api/projects": { projects: [], active_project_id: null },
+        "GET /api/read-capabilities": { web_read: { enabled: false } },
+        "GET /api/surface-models": { surfaces: {} },
+      }),
+      "GET /api/images": { sizes: ["1024x1024"], generations: GENERATIONS },
+    });
+    const stubbed = fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === "POST" && String(input).endsWith("/api/images") ? answer() : stubbed(input, init));
+  }
+
+  async function ask() {
+    render(DesignView);
+    const prompt = await screen.findByLabelText("Describe the image");
+    await fireEvent.input(prompt, { target: { value: "a birch leaf" } });
+    const button = screen.getByRole("button", { name: "Generate" });
+    await waitFor(() => expect(button).not.toBeDisabled());
+    return { prompt, button };
+  }
+
+  it("scrolls to the placeholder, so sending visibly starts something", async () => {
+    answeringPost(() => new Promise(() => {}));
+    const { button } = await ask();
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(1400);
+    await fireEvent.click(button);
+    expect(await screen.findByTestId("design-generating")).toBeInTheDocument();
+    await waitFor(() => expect(document.getElementById("panel-images")?.scrollTop).toBe(1400));
+  });
+
+  it("says an image the owner stopped was stopped, and keeps the prompt", async () => {
+    answeringPost(async () => ({
+      ok: false, status: 400, json: async () => ({ detail: { reason_code: "local_image_stopped" } }),
+    }) as Response);
+    const { prompt, button } = await ask();
+    await fireEvent.click(button);
+    expect(await screen.findByText(/You stopped this image before it finished\. Your prompt is kept here\./)).toBeInTheDocument();
+    expect(screen.queryByText(/may already exist/)).toBeNull();
+    expect(prompt).toHaveValue("a birch leaf");
+  });
 });
 
-// UX-DESIGN-01 — export, delete and restore, with removal for good only as the
+// Export, delete and restore, with removal for good only as the
 // second step.
 describe("a picture's lifecycle", () => {
   const PROJECTS = {
@@ -650,7 +705,7 @@ describe("a picture's lifecycle", () => {
   });
 });
 
-// UX-DESIGN-02 — the destination is said before Generate, Unfiled included.
+// The destination is said before Generate, Unfiled included.
 describe("where a generation will be filed", () => {
   it("says Unfiled when no project is chosen", async () => {
     stubFetch(routes({ "GET /api/images": { sizes: ["1024x1024"], generations: [], deleted: [] } }));
@@ -676,7 +731,7 @@ describe("where a generation will be filed", () => {
   });
 });
 
-// UX-DESIGN-03 — research as a named reference, sent only once ticked.
+// Research as a named reference, sent only once ticked.
 describe("research as a reference", () => {
   const MODELS = {
     profiles: [
@@ -796,7 +851,7 @@ describe("research as a reference", () => {
   });
 });
 
-// DEC-07 step 4 — compare a version with an earlier one in its own line, and go
+// Compare a version with an earlier one in its own line, and go
 // back to it as a new version rather than by rewriting the history.
 describe("Design compares versions and goes back without rewriting history", () => {
   const LINE = [

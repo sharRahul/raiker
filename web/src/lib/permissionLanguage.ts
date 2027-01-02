@@ -76,7 +76,7 @@ export const BEHAVIOUR_COPY: Record<DecisionMode, BehaviourCopy> = {
 /**
  * What to read when the stored mode is not one Raiker knows.
  *
- * NEW-PERM-03 — the page never invents an enforcement decision it has not been
+ * The page never invents an enforcement decision it has not been
  * told. Unknown is not evidence of permission, so it is said as itself.
  */
 export const UNKNOWN_BEHAVIOUR: BehaviourCopy = {
@@ -106,7 +106,7 @@ export function rowSummary(
 /**
  * The first question's answer, in a sentence rather than in a word.
  *
- * REM-PERM-03 — the card answers "Can Raiker use this?" in words, not only
+ * The card answers "Can Raiker use this?" in words, not only
  * with buttons. `On by default` is kept apart from `On` because they
  * are different facts about the same capability: one is a choice the owner
  * made, the other is what an empty table resolves to.
@@ -144,7 +144,7 @@ export interface PermissionPosture {
 /**
  * The effective posture, in one sentence.
  *
- * REM-PERM-01 asks for *one* short posture summary above the actionable
+ * The design asks for *one* short posture summary above the actionable
  * permissions. What was there instead was four tiles the width of the page
  * reading `51 / 1 / 50 / 0`, which spends the most valuable space on the page
  * restating the same list four ways — and reads "50 Unavailable" as though an
@@ -198,7 +198,7 @@ export interface PermissionAttention {
  * left on. When nothing is automatic this returns nothing, and the page says so
  * by showing no attention section at all.
  *
- * NEW-PERM-03 narrows it once more, and makes the remaining sentence honest.
+ * This narrows it once more, and makes the remaining sentence honest.
  * Configured *Automatic* is a fact about the account; it is not evidence that
  * anything is running. A capability whose executor this build does not ship, or
  * which is switched off, or whose readiness the backend reports as unmet, is not

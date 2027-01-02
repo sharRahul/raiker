@@ -1,4 +1,4 @@
-"""MEM-EVAL-06 — the recall corpus, scored through the real context assembly."""
+"""The recall corpus, scored through the real context assembly."""
 from __future__ import annotations
 
 from pathlib import Path

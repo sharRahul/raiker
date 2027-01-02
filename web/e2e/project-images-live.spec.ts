@@ -1,5 +1,5 @@
 /*
- * BUG-282 — a picture generated in a project belongs to that project.
+ * A picture generated in a project belongs to that project.
  *
  * Two halves, and this asserts both against a running server. The first is the
  * request: Design's composer has to *carry* the project it names, or nothing

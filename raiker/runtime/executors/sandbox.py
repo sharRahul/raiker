@@ -49,7 +49,7 @@ def _open_model_request(
 ) -> Any:
     """Send one model request without redirects, pinned when it is dialled directly.
 
-    BUG-349 (D2) — ``dial_kind`` is the destination's declared class. With one,
+    ``dial_kind`` is the destination's declared class. With one,
     the host is resolved once and every answer classified
     (:func:`~raiker.models.transport_guard.resolve_for_dial`); a direct HTTPS
     request then dials the address that passed while TLS keeps the name. A
@@ -97,7 +97,7 @@ def check_command_allowlist(
 ) -> None:
     """The full command policy, raised as a :class:`SandboxError`.
 
-    RAIKER-2023: a basename check says nothing about the *arguments* —
+    A basename check says nothing about the *arguments* —
     `git -c core.sshCommand=… push` and `find . -exec sh {} ;` both pass a
     basename allowlist and both run a program of the caller's choosing.
     :mod:`raiker.runtime.command_policy` parses the
@@ -106,7 +106,7 @@ def check_command_allowlist(
     interpreters, per-binary escape flags, and any path outside the workspace.
 
     *workspace_root* is the directory this command may touch, and it is the
-    caller's to state (GCR-06). Never shared state: two commands running at
+    caller's to state. Never shared state: two commands running at
     once — two mounted instances, or a background run in flight — would
     validate against whichever root was written last, accepting a path for
     being inside a workspace it will not run in. ``None`` means the process
@@ -177,7 +177,7 @@ def run_command(
     }
 
 
-# `fetch_url()` and `default_egress_allowlist()` were removed in BUG-232. They
+# `fetch_url()` and `default_egress_allowlist()` were removed in an earlier fix. They
 # were the second, weaker implementation of "reach the network": a hard-coded
 # four-host `fnmatch` on the netloc and nothing else — no HTTPS requirement, no
 # public-address check, no pinning, and free redirect following. The agent's web
@@ -196,7 +196,7 @@ def channel_egress_allowlist(store: SQLiteStore | None = None) -> frozenset[str]
     untrusted and can only resolve to allowlisted hosts.
 
     With ``store`` and no list set, a messaging provider whose bot token the
-    owner saved in Raiker is reachable at its one fixed host (ADR-0007). A list
+    owner saved in Raiker is reachable at its one fixed host. A list
     the operator set is the whole list: nothing is added to it.
     """
     raw = os.environ.get("RAIKER_CHANNEL_EGRESS_ALLOWLIST", "")
@@ -222,7 +222,7 @@ def connector_egress_allowlist() -> frozenset[str]:
     return frozenset(part.strip() for part in raw.split(",") if part.strip())
 
 
-# `web_egress_allowlist()` was removed in RAIKER-2021. The agent's own web reads
+# `web_egress_allowlist()` was removed in an earlier fix. The agent's own web reads
 # are governed by `raiker.runtime.web_policy` instead: an owner *blocklist*
 # (`RAIKER_WEB_EGRESS_BLACKLIST` plus the rules stored in the app) over public
 # destinations, and a non-editable address guard that refuses every private,
@@ -266,7 +266,7 @@ def get_url(
         url, method="GET", headers=headers or {},
     )
     try:
-        # BUG-350 — a redirect is never followed. urllib's default handler
+        # A redirect is never followed. urllib's default handler
         # would take this request, its Authorization header among the rest, to
         # whatever host the response names, the owner's own network included.
         with _open_without_redirects(request, timeout) as resp:
@@ -306,7 +306,7 @@ def post_url(
     response-size metadata only — never the response body — unless the caller
     asks for it with ``keep_body``, in which case the bounded bytes come back
     under ``body`` for the caller to read one field from and drop (a channel
-    reads the provider's message id; DEC-14 step 7). ``headers`` are sent
+    reads the provider's message id). ``headers`` are sent
     verbatim and never returned or logged, so a signature or an owner token can
     be attached without either leaking into the result.
     """
@@ -330,7 +330,7 @@ def post_url(
     )
     import urllib.error
     try:
-        # BUG-350 — never follow a redirect: a channel's signed delivery goes to
+        # Never follow a redirect: a channel's signed delivery goes to
         # the allowlisted host or nowhere.
         with _open_without_redirects(request, timeout) as resp:
             data = resp.read(max_bytes + 1)
@@ -434,10 +434,10 @@ def post_multipart(
     """POST ``multipart/form-data`` to an allowlisted host, JSON response bounded.
 
     The multipart analogue of :func:`post_json`, and it exists for one reason:
-    an image *edit* names an image, and OpenAI's ``/v1/images/edits`` takes that
+    an image *edit* names an image, and the chat-completions provider's ``/v1/images/edits`` takes that
     image as a file part rather than as base64 in a JSON body. Gemini's
     ``generateContent`` accepts inline data and needs none of this; without it
-    OpenAI could only ever generate, never edit.
+    the chat-completions provider could only ever generate, never edit.
 
     **This widens no boundary.** Every check :func:`post_json` makes is made here
     in the same order and with the same reason codes: the scheme must be http or
@@ -551,7 +551,7 @@ def _mcp_opener(trust: Any) -> Any:
 
     from raiker.runtime.web_policy import pinned_https_opener, web_proxy_for
 
-    # BUG-353 — pinning and proxying are two routes that cannot both apply. For
+    # Pinning and proxying are two routes that cannot both apply. For
     # a public destination (the only kind with a pin) a proxy the owner
     # configured carries the request, unpinned, since the address guard already
     # judged the name; otherwise the pinned address is dialled directly.
@@ -589,7 +589,7 @@ def post_json_rpc(
     still returns its body, since an MCP server may deliver a JSON-RPC error
     with a non-2xx status.
 
-    **RR-MCP-02.** The owner adding the URL is still the authorization — this is
+    The owner adding the URL is still the authorization — this is
     monitored, not allowlist-blocked. What changed is that the destination is
     now *classified* rather than merely parsed
     (:mod:`raiker.runtime.mcp_endpoint_policy`), the connection is pinned to an
@@ -606,7 +606,7 @@ def post_json_rpc(
     from raiker.runtime.mcp_endpoint_policy import MAX_REDIRECTS, evaluate_endpoint
 
     body = _json.dumps(payload).encode("utf-8")
-    # BUG-234 — the streamable HTTP transport requires a client to accept both
+    # The streamable HTTP transport requires a client to accept both
     # framings on every POST. Raiker sent `application/json` alone for five
     # revisions, which a conformant server is entitled to answer with 406 before
     # reading the request at all: an owner adding a current server watched it
@@ -708,7 +708,7 @@ def _read_event_stream(
 def delete_mcp_session(
     url: str, *, headers: dict[str, str] | None = None, timeout: float = 15.0
 ) -> int:
-    """End a streamable-HTTP MCP session (BUG-234).
+    """End a streamable-HTTP MCP session.
 
     The specification says a client SHOULD send `DELETE` with its
     `Mcp-Session-Id` when it is finished, so the server can release what it held
@@ -725,7 +725,7 @@ def delete_mcp_session(
 
     from raiker.runtime.mcp_endpoint_policy import evaluate_endpoint
 
-    # The same classification as the session it is ending (RR-MCP-02). A
+    # The same classification as the session it is ending. A
     # courtesy DELETE is still a request carrying the owner's token, and the
     # destination it goes to is decided in one place.
     trust = evaluate_endpoint(url)
@@ -786,7 +786,7 @@ def post_json_url(
         url, data=body_bytes, method=method, headers=merged,
     )
     try:
-        # BUG-350 — a connector write never follows a redirect with its token.
+        # A connector write never follows a redirect with its token.
         with _open_without_redirects(request, timeout) as resp:
             data = resp.read(max_bytes + 1)
             status_code = resp.status if hasattr(resp, "status") else 200

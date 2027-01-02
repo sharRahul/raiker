@@ -30,9 +30,9 @@ describe("subtle semantic palette", () => {
   it("pins the supplied roles and the accessible dark muted-text alias", () => {
     const light = themeTokens(":root[data-theme=\"light\"]");
     const dark = themeTokens(":root[data-theme=\"dark\"]");
-        // QUI-V01 — the Quiet UI palette (08_BRAND_AND_VISUAL_SYSTEM.md).
+        // The Quiet UI palette.
     expect(light).toMatchObject({ "--bg": "#F7F6F2", "--surface": "#FFFFFF", "--text-1": "#1C1C1A", "--text-2": "#686761", "--accent": "#2F6F8F", "--warn": "#8A6411", "--brand": "#B8871B", "--ok": "#2F7D5C", "--danger": "#B5453C" });
-    // 2026-11-07 owner-chosen dark ladder (08, QUI-V01 dark revision).
+    // 2026-11-07 owner-chosen dark ladder (dark revision).
     expect(dark).toMatchObject({ "--bg": "#101216", "--surface": "#1C2027", "--raised": "#272D36", "--border": "#343B46", "--text-1": "#F2F4F7", "--text-2": "#C1C7D0", "--text-3": "#A0A7B2", "--accent": "#78B7D5", "--action": "#E0B64A", "--warn": "#EE9A4D", "--ok": "#62B68D", "--danger": "#E47B70" });
   });
 
@@ -225,7 +225,7 @@ describe("shared design primitives", () => {
   });
 });
 
-// BUG-37 — the visual language, held to what it claims. Each block below pins
+// The visual language, held to what it claims. Each block below pins
 // one of the six things the entry said still needed a decision, so a later edit
 // that quietly removes a scale step or a density hook fails here rather than in
 // a screenshot nobody re-takes.

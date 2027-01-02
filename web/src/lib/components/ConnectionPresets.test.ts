@@ -1,5 +1,5 @@
 /*
- * QUI-P04 — Read only, Ask first, Custom; and recent activity.
+ * Read only, Ask first, Custom; and recent activity.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";

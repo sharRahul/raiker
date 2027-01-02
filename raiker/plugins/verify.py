@@ -9,7 +9,7 @@ from typing import Any
 PLUGIN_SIGNING_KEY_ENV = "RAIKER_PLUGIN_SIGNING_KEY"
 PLUGIN_ED25519_PUBLIC_KEY_ENV = "RAIKER_PLUGIN_ED25519_PUBLIC_KEY"
 
-# The three states a manifest signature can actually be in (BUG-79). They are
+# The three states a manifest signature can actually be in. They are
 # named because the default install is `present_only`, and an owner who is never
 # told that cannot tell a genuinely signed plugin from one carrying the literal
 # string "signature".
@@ -87,7 +87,7 @@ def signature_verification(manifest: dict[str, Any]) -> SignatureVerification:
     """Classify what this manifest's signature proved — never silently harden.
 
     A `present_only` plugin still installs exactly as it did before: the posture
-    at the top of `docs/plans/TO_BE_FIXED.md` is to tell the owner what they have
+    for this is to tell the owner what they have
     and give them the one-step path to a stronger state, not to block an install
     that works today.
     """

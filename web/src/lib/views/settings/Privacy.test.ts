@@ -1,5 +1,5 @@
 /**
- * Settings → Privacy (BUG-215).
+ * Settings → Privacy.
  *
  * The retention decision is the one control that changes what Raiker writes to
  * disk about a turn, so the two things that must hold are: it is **off** until
@@ -64,7 +64,7 @@ describe("Settings → Privacy", () => {
 });
 
 /*
- * REM-SET-PRIVACY — the page owes an inventory, not a slogan.
+ * The page owes an inventory, not a slogan.
  *
  * It was one toggle under a heading that names the whole subject: an owner who
  * came to find out what Raiker holds, or what has left the machine, met a

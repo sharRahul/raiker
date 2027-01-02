@@ -1,6 +1,6 @@
 /**
  * The one way Raiker reaches the owner when its window is not the one they are
- * looking at (BUG-255).
+ * looking at.
  *
  * The approval prompt puts a pending decision in front of the owner wherever
  * they are *in Raiker*. The case it could not cover is the one it exists for: a
@@ -94,7 +94,7 @@ export function testDesktopNotice(notice: DesktopNotice): Promise<"shown" | "fai
 }
 
 /**
- * QUI-F05 — *Response ready*: a turn this page ran has an answer while Raiker
+ * *Response ready*: a turn this page ran has an answer while Raiker
  * is in the background. No notice is written for it; the page that ran it
  * says so on the desktop, when the owner's switch and quiet hours allow.
  */

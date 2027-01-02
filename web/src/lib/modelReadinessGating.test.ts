@@ -1,4 +1,4 @@
-// BUG-238 — what actually stops a send.
+// What actually stops a send.
 //
 // A readiness observation expires so no turn runs on a claim older than the
 // owner's window. It was also deciding whether the model was *configured*: once
@@ -160,7 +160,7 @@ describe("background revalidation", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  // BUG-238 — the server re-checks a stale model when it admits a turn, so the
+  // The server re-checks a stale model when it admits a turn, so the
   // stored observation can become `ready` without the browser asking. The tick
   // used to return early when no check was due, leaving the composer saying
   // "Re-checking this model" long after the turn had finished.
@@ -299,7 +299,7 @@ describe("a pair the dialog just checked", () => {
 
 
 /**
- * REM-MODEL-01 — onboarding, the overview and the composers answer
+ * Onboarding, the overview and the composers answer
  * "could Raiker reach this profile right now" from one place.
  *
  * The first-run screen and the recommendation each used to answer it out of

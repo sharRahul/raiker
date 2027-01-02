@@ -54,7 +54,7 @@ def _service(request: Request) -> AccountService:
 
 
 def _origin(request: Request) -> Origin:
-    """BUG-358 — ``remote`` for anything that is not provably this computer."""
+    """``remote`` for anything that is not provably this computer."""
     return "remote" if is_remote_request(request.scope) else "local"
 
 
@@ -83,13 +83,13 @@ def _require_remote_ready(request: Request) -> None:
 def _result_body(result: LoginResult, request: Request, response: Response) -> LoginResultView:
     """The login result, and — on a full session — the cookie that survives a reload.
 
-    BUG-253. The bearer token still travels in the body on this computer,
+    The bearer token still travels in the body on this computer,
     because the CLI, the tray and the tests use it. The cookie is set alongside
     it so refreshing the page keeps the session, and the CSRF token it must be
     paired with is returned here rather than parsed back out of a cookie by the
     page.
 
-    BUG-358 — to another device the token is **not** returned: a browser there
+    To another device the token is **not** returned: a browser there
     holds the session only as an ``HttpOnly``, ``Secure``, ``SameSite=Strict``
     cookie, which page script cannot read or send anywhere else.
     """
@@ -189,7 +189,7 @@ async def mfa_verify(body: MfaVerifyRequest, request: Request, response: Respons
 
 @router.post("/api/auth/mfa/enroll")
 async def mfa_enroll(request: Request) -> dict[str, Any]:
-    """Start enrolment, or (BUG-358) a reset of an active one, which needs fresh MFA.
+    """Start enrolment, or a reset of an active one, which needs fresh MFA.
 
     A reset is staged: the current authenticator keeps working, and remote
     access with it, until the new one's first code is confirmed.
@@ -222,7 +222,7 @@ async def mfa_activate(body: MfaCodeRequest, request: Request) -> dict[str, Any]
 
 @router.post("/api/auth/mfa/disable")
 async def mfa_disable(request: Request) -> dict[str, Any]:
-    """Turn MFA off, with fresh MFA; remote access is suspended at once (BUG-358)."""
+    """Turn MFA off, with fresh MFA; remote access is suspended at once."""
     session, principal = AuthMiddleware(_ws(request)).require_fresh_mfa(request)
     # The page's own signed-in session (its cookie) is kept beside the
     # five-minute elevated one, so turning MFA off does not sign the owner out
@@ -305,7 +305,7 @@ async def logout(request: Request, response: Response) -> dict[str, Any]:
 
 @router.get("/api/auth/whoami")
 async def whoami(request: Request) -> dict[str, Any]:
-    """Who this browser is — the governed read, which refuses when nobody is (BUG-253).
+    """Who this browser is — the governed read, which refuses when nobody is.
 
     A safe read, so no CSRF proof is required. It answers 401 exactly as every
     other governed route does when there is no live session. That is right for a
@@ -324,7 +324,7 @@ async def whoami(request: Request) -> dict[str, Any]:
 
 @router.get("/api/auth/session-state")
 async def session_state(request: Request, response: Response) -> dict[str, Any]:
-    """Whether this browser is signed in — an answer, never a failure (BUG-267).
+    """Whether this browser is signed in — an answer, never a failure.
 
     The page asks this once on boot to decide between the workspace and the lock
     screen, and "nobody" is one of the two expected answers. Asking it of
@@ -413,7 +413,7 @@ async def revoke_device_session(session_id: str, request: Request) -> dict[str, 
     return serialize_dto(Ok())
 
 
-#: DEC-10 step 8 — what deleting an account does not reach. Said on the
+#: What deleting an account does not reach. Said on the
 #: confirmation, because "permanently removes this account" read as "and
 #: everything it ever touched".
 ACCOUNT_DELETION_KEEPS: tuple[str, ...] = (
@@ -437,7 +437,7 @@ def _account_username(workspace: Any, principal_id: str) -> str:
 
 @router.get("/api/account/deletion-preview")
 async def account_deletion_preview(request: Request) -> dict[str, Any]:
-    """DEC-10 step 8 — the server's own count of what Delete account removes."""
+    """The server's own count of what Delete account removes."""
     _session, principal = AuthMiddleware(_ws(request)).authenticate(request)
     from raiker.storage.sqlite import SQLiteStore
 
@@ -453,7 +453,7 @@ async def account_deletion_preview(request: Request) -> dict[str, Any]:
 
 @router.delete("/api/account")
 async def delete_account(request: Request, confirm: str = "") -> dict[str, Any]:
-    """Irreversibly delete this account (DEC-10 step 8).
+    """Irreversibly delete this account.
 
     Requires an elevated (re-authenticated) session *and* the account's
     username typed as ``confirm``: the step-up proves who is asking, the typed

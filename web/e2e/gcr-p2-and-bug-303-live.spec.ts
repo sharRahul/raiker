@@ -5,19 +5,19 @@ import { chooseModelForTurn, signInAsOwner, useHostedModel } from "./hosted-prov
 import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL } from "./live";
 
 /**
- * The 2026-09-20 round, live: BUG-303's conversation library, and the two
+ * The 2026-09-20 round, live: the conversation library, and the two
  * static-review fixes that only a real turn can show.
  *
  * Three things here cannot be proved anywhere else.
  *
- * **BUG-303.** The library controls — pin, rename, archive, move, tags — moved
+ * The library controls — pin, rename, archive, move, tags — moved
  * off Sessions, the evidence inspector, and onto Threads, the board work is
  * resumed from. Unit tests hold each control against a stubbed index; only a
  * real workspace shows the *order* changing when a thread is pinned, the thread
  * leaving the board when it is archived, and the same page being where it comes
  * back from.
  *
- * **GCR-35** (FIXED-567). A follow-up whose previous exchange is larger than the
+ * A follow-up whose previous exchange is larger than the
  * history budget used to reach the model with no conversation at all. The
  * *boundary* is asserted in `tests/test_owner_consent_and_history.py`, where a
  * budget can be set — live, the budget is derived from whatever capacity the
@@ -26,7 +26,7 @@ import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL } from "./li
  * about and the one only a real provider can show: a long exchange followed by
  * a question that *only the earlier turn can answer*, answered from it.
  *
- * **GCR-47** (FIXED-573). The attached-root watcher records its cycles as a
+ * The attached-root watcher records its cycles as a
  * background pass, so Diagnostics can say whether it is running. The row only
  * exists once a host has actually run one.
  *
@@ -162,7 +162,7 @@ test("the conversation library organises a thread from the board it is resumed f
     return library;
   };
 
-  // BUG-303 — Organise is on the row, on Threads, and a routine thread is
+  // Organise is on the row, on Threads, and a routine thread is
   // offered none of it.
   await capture(page, join(SHOTS, "threads-organise-a-thread.png"), await organise());
 
@@ -244,7 +244,7 @@ test("the evidence inspector keeps Delete and says where the library went", asyn
   });
   expect(reachable, "Delete must be reachable in the row menu").toBe("reachable");
 
-  // BUG-303 — none of the four library controls, and one line saying where they
+  // None of the four library controls, and one line saying where they
   // are. Delete stays: it removes the audit record this page is about.
   for (const gone of [/^Rename$/, /^Move to project$/, /^Pin$/, /^Archive$/, /^Unarchive$/]) {
     await expect(menu.getByRole("menuitem", { name: gone })).toHaveCount(0);
@@ -273,7 +273,7 @@ test("Diagnostics names the attached-root watcher among its background passes", 
   await expect(details).toBeVisible({ timeout: 60_000 });
   await details.locator("summary").click();
 
-  // GCR-47 — the watcher records every cycle, success included, under the same
+  // The watcher records every cycle, success included, under the same
   // background-pass health the host tick uses. It is not a surface of its own.
   const passes = page.getByRole("heading", { name: "Background passes" });
   await expect(passes).toBeVisible({ timeout: 60_000 });

@@ -1,4 +1,4 @@
-"""CR-10 — an MCP monitor that cannot look stops the connection, not the session.
+"""An MCP monitor that cannot look stops the connection, not the session.
 
 ``McpConnectorExecutor._observe`` used to swallow every exception from the
 monitor and carry on. The monitor is not only telemetry: its findings trip the

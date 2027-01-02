@@ -1,4 +1,4 @@
-"""OPT-07 — the migration order is data, and CI holds it still.
+"""The migration order is data, and CI holds it still.
 
 Bootstrap used to wire every migration by hand: an import for its id, an import
 for its SQL and a call, in an order only reading the whole method revealed. The

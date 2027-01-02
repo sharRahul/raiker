@@ -14,7 +14,7 @@
   import Icon from "../components/Icon.svelte";
   import ClarifyCard from "../components/ClarifyCard.svelte";
   import DecisionChoices from "../components/DecisionChoices.svelte";
-  import { failedBecause, type DecideOptions } from "../approvalDecision";
+  import { BACKGROUND_NOTE, failedBecause, type DecideOptions } from "../approvalDecision";
   import LimitRuleSuggestions from "../components/LimitRuleSuggestions.svelte";
   import IdentityChip from "../components/IdentityChip.svelte";
   import ListDetail from "../components/ListDetail.svelte";
@@ -37,7 +37,7 @@
   import { explainReasonCode } from "../reasonCodes";
 
   /**
-   * QUI-G06 — a 4xx answer is a refusal: the server read the request and said
+   * A 4xx answer is a refusal: the server read the request and said
    * no, so nothing was recorded and its reason is the explanation. A 5xx or no
    * answer at all is not a refusal, whatever code rides along, and a decision
    * sent then may have been recorded.
@@ -49,7 +49,7 @@
 
   let { sessionId = null }: { sessionId?: string | null } = $props();
 
-  // QUI-P07 — two places: what waits on you, and what you decided. History
+  // Two places: what waits on you, and what you decided. History
   // keeps `executed` reachable (an approval the relay carried out) beside the
   // ones only recorded, declined or left to expire.
   const VIEWS = [
@@ -66,8 +66,8 @@
     { id: "expired", label: "No decision in time" },
   ] as const;
   const RISK_RANK: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1 };
-  // BUG-271 — a governed refusal of an edited patch, in the owner's language.
-  // A bare reason code as the whole answer is the defect FIXED-01 removed from
+  // A governed refusal of an edited patch, in the owner's language.
+  // A bare reason code as the whole answer is the defect an earlier fix removed from
   // Models; a review surface must not put one back.
   const EDIT_REFUSALS: Record<string, string> = {
     replacement_patch_empty: "An empty diff is not a change. Write the version you want, or Decline.",
@@ -94,7 +94,7 @@
   let detailError = $state<string | null>(null);
   let decisionReason = $state("");
   /**
-   * B14 — the hunks this reviewer has accepted, or null while they have not
+   * the hunks this reviewer has accepted, or null while they have not
    * narrowed anything.
    *
    * `undefined` and "every hunk" are deliberately different states. `undefined`
@@ -104,7 +104,7 @@
    */
   let hunkSelection = $state<string[] | undefined>(undefined);
   /**
-   * BUG-271 — the reviewer's own version of the proposed patch, while they are
+   * The reviewer's own version of the proposed patch, while they are
    * writing it. `null` means the editor is closed, which is its resting state:
    * correcting a change is the rarer thing to want, and a textarea holding a
    * diff would otherwise sit under every patch approval.
@@ -112,7 +112,7 @@
   let editedPatch = $state<string | null>(null);
   let editError = $state<string | null>(null);
   let busy = $state(false);
-  // BUG-62 — an executed action whose result is a row rather than a file carries
+  // An executed action whose result is a row rather than a file carries
   // a receipt, so the notice can point at the thing that now exists.
   let notice = $state<{
     kind: "ok" | "error";
@@ -128,13 +128,13 @@
   let criticalMfaCode = $state("");
   let criticalError = $state<string | null>(null);
   let criticalBusy = $state(false);
-  // B2 — a decision closes the tool call the model was waiting on, so the turn
+  // a decision closes the tool call the model was waiting on, so the turn
   // it parked can pick up from here. Offered rather than automatic: the inbox is
   // not the transcript, and continuing is the owner's call.
   let resumable = $state<{
     approval_id: string;
     session_id: string;
-    // ADD-02 — how many calls of the same batch are still queued behind this
+    // How many calls of the same batch are still queued behind this
     // decision, so the banner can say what continuing will actually do.
     queued_calls: number;
   } | null>(null);
@@ -177,7 +177,7 @@
     return STATUS_WORDS[statusOf(approval)] ?? humanize(statusOf(approval));
   }
 
-  /** QUI-P08 — the task a decision belongs to, by name. */
+  /** The task a decision belongs to, by name. */
   function requestedFrom(approval: ApprovalView): string {
     if (approval.source_title) return `From “${approval.source_title}”`;
     if (approval.session_id && approval.session_id !== "connector_store") return "From a conversation";
@@ -210,7 +210,7 @@
     void openDetail(id);
   });
 
-  // QUI-P07 — evidence sits beside the decision from 1,600 px and is a closed
+  // Evidence sits beside the decision from 1,600 px and is a closed
   // section below the decision under that.
   let wide = $state(false);
   $effect(() => {
@@ -226,8 +226,8 @@
     loadError = null;
     try {
       if (view === "pending") {
-        // QUI-P06 — one past its time limit can no longer be decided, so it is
-        // History's ("No decision"), not the queue's (found live, RT-QUI-29).
+        // One past its time limit can no longer be decided, so it is
+        // History's ("No decision"), not the queue's.
         approvals = (await api.approvals("pending")).filter((approval) => !approval.is_expired);
         pendingCount = approvals.length;
       } else {
@@ -240,7 +240,7 @@
         approvals = [...byId.values()];
       }
     } catch (e) {
-      // QUI-G06 — keep the rows already read: a failed refresh does not mean
+      // Keep the rows already read: a failed refresh does not mean
       // the decisions on screen went away, only that they are unconfirmed.
       loadError = failure(
         view === "pending" ? "Approvals could not be read" : "Approval history could not be read",
@@ -257,7 +257,7 @@
     selected = null;
     detailError = null;
     decisionReason = "";
-    // B14 — a narrowing belongs to the change it was made on. Carrying one
+    // a narrowing belongs to the change it was made on. Carrying one
     // across to the next approval would apply hunk positions from one diff to a
     // completely different one.
     hunkSelection = undefined;
@@ -280,7 +280,7 @@
     }
   }
 
-  // ADD-22 — a question, not an approval.
+  // A question, not an approval.
   //
   // Rendered from its own branch and answered through its own route, because
   // the one thing this surface must never do is let the two blur: an owner who
@@ -291,12 +291,12 @@
   const OWNER_QUESTION_TOOL = "ask_owner_question";
   const isQuestion = $derived(selected?.approval.tool_name === OWNER_QUESTION_TOOL);
   // Read through the same parser as Chat's card, so a recommendation and a
-  // preview mean the same thing on both surfaces (TOOL-08).
+  // preview mean the same thing on both surfaces.
   const questions = $derived<OwnerQuestion[]>(
     isQuestion && selected ? (ownerQuestions({ tool_name: selected.approval.tool_name, arguments: selected.arguments }) ?? []) : [],
   );
   /*
-   * REM-APPROVAL — what the proposal says it would do, above the payload that
+   * What the proposal says it would do, above the payload that
    * says it in JSON. Derived, never invented: a key the arguments do not carry
    * produces no row, and everything lifted is still in the payload below.
    */
@@ -318,7 +318,7 @@
   }
 
   /**
-   * BUG-271 — propose the reviewer's own version instead of this one.
+   * Propose the reviewer's own version instead of this one.
    *
    * Deliberately not an amendment. The server denies the proposal in front of
    * the owner and raises theirs as a **new** approval with its own preview and
@@ -326,7 +326,7 @@
    * copy says so, because a control that looked like an edit to the decision in
    * front of them would be a promise the boundary cannot keep.
    */
-  /** QUI-F20 — the conversation whose draft the owner just rewrote, while the offer stands. */
+  /** The conversation whose draft the owner just rewrote, while the offer stands. */
   let editedFrom = $state<string | null>(null);
 
   async function proposeEdit() {
@@ -340,7 +340,7 @@
         reason: decisionReason.trim() || "Replaced by the reviewer's own edit.",
       });
       editedPatch = null;
-      // QUI-F20 — the edit says what, not why; ask once, in the owner's words.
+      // The edit says what, not why; ask once, in the owner's words.
       editedFrom = selected.approval.session_id && !selected.approval.session_id.startsWith("connector_")
         ? selected.approval.session_id
         : null;
@@ -374,11 +374,11 @@
     }
   }
 
-  // QUI-F19 — seconds left in an approved send's undo window, while it is held.
+  // Seconds left in an approved send's undo window, while it is held.
   let holdLeft = $state<number | null>(null);
   let holdApproval = $state<string | null>(null);
 
-  /** QUI-G06 — an undo that failed for another reason than a closed window. */
+  /** An undo that failed for another reason than a closed window. */
   let undoError = $state<string | null>(null);
 
   async function undoSend() {
@@ -418,7 +418,7 @@
       const result = await api.resolveApproval(selected.approval.approval_id, {
         approve,
         reason: decisionReason.trim() || (approve ? "approved via web UI" : "denied via web UI"),
-        // B14 — sent only when the reviewer actually narrowed the change.
+        // Sent only when the reviewer actually narrowed the change.
         // Accepting all of it is the same decision it has always been, and
         // saying so with an explicit list would record a scope on every
         // approval for no reason.
@@ -458,7 +458,7 @@
               queued_calls: result.resume.queued_calls ?? 0,
             }
           : null;
-      // BUG-24 — the inbox is where most decisions are actually made, so this is
+      // The inbox is where most decisions are actually made, so this is
       // the broadcast that matters most: a Chat or Build tab showing the turn
       // this approval parked picks it up immediately, without a reload. A hint
       // only — the receiving tab re-checks with the server before continuing.
@@ -510,7 +510,7 @@
     resumeBusy = true;
     try {
       const response = await api.resumeAfterApproval(resumable.approval_id);
-      // ADD-02 — a continuation can stop on the *next* call of the same batch.
+      // A continuation can stop on the *next* call of the same batch.
       // Saying so, and reloading the inbox so that decision is actually here,
       // is what makes walking a batch a single flow rather than a hunt for a
       // row that appeared while the owner was reading a success message.
@@ -525,7 +525,7 @@
       selected = null;
       await load();
     } catch (e) {
-      // BUG-24 / ADD-02 — losing the race to continue is a *success*: the turn
+      // Losing the race to continue is a *success*: the turn
       // ran, just not from this button. Walking a batch makes that race routine
       // rather than rare, so reporting it as an error would mean the owner sees
       // a red failure for every decision that the conversation itself picked up.
@@ -567,7 +567,7 @@
     criticalBusy = true;
     criticalError = null;
     const controlToken = getToken();
-    // QUI-G06 — a refused step-up decided nothing; a lost answer after it may have.
+    // A refused step-up decided nothing; a lost answer after it may have.
     let elevated = false;
     try {
       const { token: elevatedToken } = await auth.elevate(
@@ -745,7 +745,7 @@
       {/if}
     </div>
   {/if}
-  <!-- QUI-P07 — layout B: the queue, the selected decision with its actions,
+  <!-- Layout B: the queue, the selected decision with its actions,
        and its evidence beside it on a wide screen (closed below 1,600 px). -->
   <ListDetail
     items={orderedApprovals}
@@ -853,10 +853,10 @@
 
     {#if selected.preview_kind === "file_diff" || selected.preview_kind === "patch"}
       <h3>{selected.preview_kind === "file_diff" ? "Proposed file change" : "Proposed patch"}</h3>
-      <!-- B14 — the same reader Build uses, so a change looks the same wherever
+      <!-- The same reader Build uses, so a change looks the same wherever
            it is decided: added and removed lines told apart, the hunk's own
            line numbers, and long lines scrolling inside the diff. -->
-      <!-- B14 — and the reviewer can accept part of it. An approval used to
+      <!-- And the reviewer can accept part of it. An approval used to
            govern the whole change set, so wanting two of five hunks meant
            rejecting everything and asking again. -->
       <DiffView
@@ -866,13 +866,13 @@
         bind:selection={hunkSelection}
       />
     {:else if selected.preview_kind === "git_change"}
-      <!-- B11 — a repository change is reviewed where the decision is made:
+      <!-- a repository change is reviewed where the decision is made:
            the exact file list and diff a commit would record, or the refs a
            branch moves between. -->
       <h3>Proposed repository change</h3>
       <DiffView diff={selected.diff} path={selected.diff_path} emptyLabel="(nothing to record)" />
     {:else if selected.preview_kind === "checkpoint_restore"}
-      <!-- BUG-230 — the rewind is decided on its own preflight: which files go
+      <!-- The rewind is decided on its own preflight: which files go
            back, which are deleted, and which cannot be restored at all. -->
       <h3>Files this restore would rewind</h3>
       {#if selected.diff_path}
@@ -880,7 +880,7 @@
       {/if}
       <pre class="diff">{selected.diff ?? "(nothing to rewind)"}</pre>
     {:else if selected.preview_kind === "connector_request"}
-      <!-- REM-APPROVAL — the destination first. It decides whether this request
+      <!-- The destination first. It decides whether this request
            leaves the machine, and it was a line inside a JSON body. -->
       <h3>Proposed outbound request</h3>
       {#if consequence.length > 0}
@@ -899,7 +899,7 @@
         <pre class="diff">{selected.diff ?? "{}"}</pre>
       </details>
     {:else if !isQuestion}
-      <!-- REM-APPROVAL — what approving would cause, before the payload: a
+      <!-- What approving would cause, before the payload: a
            payload is evidence, and evidence reads after the decision it
            supports. Nothing here is inferred — every row is a value the
            proposal itself names, and all of them are still in the payload. -->
@@ -967,7 +967,7 @@
         placeholder="Why are you allowing or declining this?"
         disabled={busy}
       ></textarea>
-      <!-- BUG-271 — a reviewer could narrow a change and could not correct one.
+      <!-- A reviewer could narrow a change and could not correct one.
            An edit is a different action, not a smaller one, so it is not a
            third state of this decision: it denies what is here and proposes the
            reviewer's own, which they then approve like any other change. The
@@ -1005,6 +1005,7 @@
             {#if undoError}<p class="error" role="alert">{undoError}</p>{/if}
           </div>
         {:else}
+          {#if selected.approval.background}<p class="hint">{BACKGROUND_NOTE}</p>{/if}
           {#key selected.approval.approval_id}
             <DecisionChoices
               approvalId={selected.approval.approval_id}
@@ -1115,7 +1116,7 @@
   /* A fact that did not earn a badge still reads on the row, at one
      quiet weight, so the badges beside it keep meaning something. */
   .row-fact { color: var(--text-3); font-size: var(--text-xs); white-space: nowrap; }
-  /* ADD-22 — a question reads as a question, not as a softer approval. */
+  /* A question reads as a question, not as a softer approval. */
   /* The owner reads this to answer the question under it, which
      makes it functional text rather than a status marker. */
   /* The two facts that stay above the change, on one line. */
@@ -1187,7 +1188,7 @@
     color: var(--accent);
     box-shadow: var(--shadow-1);
   }
-  /* QUI-P07 — queue rows of one height: action and risk, target and time,
+  /* Queue rows of one height: action and risk, target and time,
      the task it came from and where it stands. */
   .queue-row {
     display: grid;
@@ -1294,7 +1295,7 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  /* REM-APPROVAL — the consequence rows, drawn like the provenance list so the
+  /* The consequence rows, drawn like the provenance list so the
      page has one shape for "label, value" rather than a new one per section. */
   .consequence {
     display: grid;
@@ -1356,7 +1357,7 @@
   }
   .step-up h2, .step-up p { margin: 0; }
   .hint { color: var(--text-3); font-size: var(--text-sm); }
-  /* BUG-271 — the reviewer's own diff. Monospaced because it is one, and given
+  /* The reviewer's own diff. Monospaced because it is one, and given
      the same vertical rhythm as the decision note above it so the panel does
      not change shape when the editor opens. */
   .edit-block { display: grid; gap: var(--space-2); }

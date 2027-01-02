@@ -1,10 +1,10 @@
-"""Provider breadth: the OpenAI-compatible hosted APIs.
+"""Provider breadth: the chat-completions hosted APIs.
 
 Each is an ordinary profile, so the connect dialog, the vault, the catalogue,
 readiness, the hosted-model gate and the egress rule apply to it unchanged.
 What has to be true of every one: it is off until the owner opens the gate,
 it needs a key, the key travels as a bearer token to that provider's own host
-and nowhere else, and its catalogue is read like any OpenAI-compatible one,
+and nowhere else, and its catalogue is read like any chat-completions one,
 unless it documents no route for that.
 """
 

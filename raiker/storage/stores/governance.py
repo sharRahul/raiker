@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Principals, users and roles, runtime modes, capability gates and decision modes,
-managed policy, machine identities and the web blocklist (GCR-11).
+managed policy, machine identities and the web blocklist.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another

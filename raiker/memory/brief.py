@@ -1,4 +1,4 @@
-"""MEM-BRIEF-01 — the bounded Memory Brief.
+"""The bounded Memory Brief.
 
 A small, deterministic projection of the owner's approved memories that is
 always present in a turn's context, so a durable preference does not depend on
@@ -212,9 +212,9 @@ def build_memory_brief(
     every account's records, which is the cross-profile merge the decision
     forbids. ``project_id`` names the one project whose scoped memories may
     join account-level ones. ``lesson_project_id`` admits only that project's
-    *lessons* (RU-12): what Raiker's own work taught about the project's
+    *lessons*: what Raiker's own work taught about the project's
     tooling is recalled there unless its memory is explicitly disabled, the
-    way Claude Code and other agents keep project memory on, while the project's
+    way it is useful to keep project memory on, while the project's
     other memories keep their opt-in.
     """
     if not owner_principal_id:

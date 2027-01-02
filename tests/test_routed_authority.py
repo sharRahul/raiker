@@ -1,4 +1,4 @@
-"""CR-03 — a governed service skips its own gate only for the router's live token.
+"""A governed service skips its own gate only for the router's live token.
 
 The skip used to be ``enforce_modes=False``: a boolean any caller could pass.
 These tests hold the replacement to the finding's acceptance line — the skip

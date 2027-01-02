@@ -1,4 +1,4 @@
-"""GAP-BUILD B17 / GAP-CHAT C13 — stop or steer a turn that is already running.
+"""Stop or steer a turn that is already running.
 
 `POST /api/interrupts` could cancel a *task*; a live Chat or Build turn is not a
 task the owner scheduled, so the one control an autonomous agent most needs —
@@ -34,7 +34,7 @@ from raiker.cli.principal_resolver import bootstrap_owner
 from raiker.contracts.models import EVENT_TYPES, RESPONSE_STATUSES
 from raiker.models.contracts import ModelResponse, ToolCallProposal
 from raiker.storage.sqlite import SQLiteStore
-from tests.test_turn_resume_after_approval import (  # reuse the B2 harness verbatim
+from tests.test_turn_resume_after_approval import (  # Reuse the resume tests' harness verbatim
     ScriptedRouter,
     _envelope,
     _event_types,
@@ -140,7 +140,7 @@ class TestStopAtASafeBoundary:
         assert "stopped" in RESPONSE_STATUSES
 
     def test_both_control_events_are_declared(self) -> None:
-        # FIXED-97's rule: an event the runtime emits but never declares kills the
+        # The rule: an event the runtime emits but never declares kills the
         # turn that tries to emit it.
         assert {"turn_stopped", "turn_steered"} <= EVENT_TYPES
 
@@ -376,7 +376,7 @@ class TestInterruptEndpoint:
 
 
 class TestSteerQueueBound:
-    """DEC-22 step 2 — the instructions waiting for a turn are a bounded queue."""
+    """The instructions waiting for a turn are a bounded queue."""
 
     def test_the_queue_stops_at_its_bound_and_adds_nothing(self, workspace: Path) -> None:
         from raiker.storage.stores.conversations import MAX_QUEUED_STEERS, SteerQueueFull

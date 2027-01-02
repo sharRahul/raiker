@@ -3,7 +3,7 @@
    * Unread notices, wherever the owner is — and the one place the notification
    * preferences actually reach.
    *
-   * **REM-SET-NOTIFY.** Settings offered two switches, *In-app popups* and
+   * Settings offered two switches, *In-app popups* and
    * *Desktop alerts*, described as though they governed how Raiker reaches you.
    * The second did. The first governed this strip, and this strip was mounted
    * on the MCP page and nowhere else — so a setting presented as an account-wide
@@ -64,7 +64,7 @@
   });
 
   /**
-   * BUG-309 — what the dock may show on this page. A notice whose subject is
+   * What the dock may show on this page. A notice whose subject is
    * the page on screen (an approval notice on Approvals, a finished run on
    * Tasks) repeats a row of it, and on the record every notice is a row.
    */
@@ -73,7 +73,7 @@
       ? []
       : unread.filter(
           (item) =>
-            // DEC-21a — the server decided, when the notice was written,
+            // The server decided, when the notice was written,
             // whether it may interrupt (quiet hours, a muted category). A
             // held notice is in the bell and the record, never the dock.
             interrupts(item.in_app_presentation) &&
@@ -83,7 +83,7 @@
   );
 
   /**
-   * DEC-21a — what quiet hours held, offered once as one summary when the
+   * What quiet hours held, offered once as one summary when the
    * interval is over, rather than replayed toast by toast. The server keeps
    * the list, and acknowledging it there is what stops another tab — or this
    * one after a reload — offering it again.
@@ -106,7 +106,7 @@
   }
 
   /**
-   * BUG-320 — on a work surface the dock covered the conversation: in Chat it
+   * On a work surface the dock covered the conversation: in Chat it
    * sat over the owner's newest prompt for the whole of a turn. There a notice
    * is shown for a few seconds and then folds into the bell, which keeps
    * counting it; pointing at it or focusing it holds it open. Elsewhere it
@@ -181,7 +181,7 @@
   /**
    * The unread set the last poll saw. The bell reads notices on mount and
    * whenever a change is announced; this poll is what announces a notice that
-   * arrived since, so a notice folded into the bell (BUG-320) is one the bell
+   * arrived since, so a notice folded into the bell is one the bell
    * counts.
    */
   let unreadKey = "";
@@ -269,7 +269,7 @@
    * Invariant: a docked notice never takes a click meant for a page control.
    * A page's top action row (New chat, Refresh) is measured and the dock sits
    * just below any row it would cover — the top-edge counterpart of the
-   * approval card rising above a composer (FIXED-621).
+   * approval card rising above a composer.
    */
   const KEEP_CLEAR_TOP = ".head-row, .header-actions, [data-dock-clear-top]";
   const DOCK_RIGHT = 20;
@@ -302,7 +302,7 @@
   });
 
   // Mirror new unread notifications to the desktop through the one path every
-  // surface uses (BUG-255). Best-effort only — the in-app record is the source
+  // surface uses. Best-effort only — the in-app record is the source
   // of truth.
   let mirrored = new Set<string>();
   $effect(() => {
@@ -310,17 +310,17 @@
     for (const item of unread) {
       if (mirrored.has(item.notification_id)) continue;
       mirrored.add(item.notification_id);
-      // QUI-F05 — only while Raiker is in the background: a notice about
+      // Only while Raiker is in the background: a notice about
       // something on screen is the corner card's job, not the desktop's.
       if (!raikerIsHidden()) continue;
-      // DEC-21a — the desktop channel has its own stored decision: a critical
+      // The desktop channel has its own stored decision: a critical
       // exception can be on for one channel and off for the other.
       if (!interrupts(item.desktop_presentation)) continue;
       raiseDesktopNotice({
         title: item.title,
         body: item.body,
         tag: item.notification_id,
-        // C10 — clicking a notice about background work should land on the
+        // Clicking a notice about background work should land on the
         // work. Only for the kinds that have somewhere to land.
         route: noticeJourney(item),
       });
@@ -405,7 +405,7 @@
     {/if}
     {#if visible.length > 1}
       <!-- Inside the card, on its surface: drawn beside it, the link read as
-           part of whatever page was underneath (BUG-309 found it across a
+           part of whatever page was underneath (it once sat across a
            table's Status header). -->
       <a class="all" href={NOTICE_RECORD}>{visible.length} unread notices</a>
     {/if}

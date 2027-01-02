@@ -143,13 +143,10 @@ RTX 4060 (8 GB) can run speech recognition on the GPU next to a 7B model."*
   resolution, SHA-256 verification, safe unpacking, self-check, supervisor,
   logs and process containment (`raiker/models/llama_cpp/*` is generalised
   into a shared `raiker/models/engines/` package rather than copied).
-- **Builds:** CUDA, Vulkan, Metal and CPU, chosen like llama.cpp. Where
-  ggml-org publishes no prebuilt `whisper-server` for a platform and backend,
-  Raiker's own CI builds it from the pinned upstream tag (the way
-  `build_native_runner.py` builds the sandbox runner). It is published as a
-  Raiker release asset with a digest and verified the same way. The asset list
-  is confirmed against upstream's release workflow when this is implemented,
-  as it was for llama.cpp.
+- **Builds.** Use the verified server where available. On Linux and macOS
+  the built-in worker provides the same transcription interface when its
+  dependencies are installed. The current release workflow publishes desktop
+  installers. It has no separate Whisper server download.
 - **Models:** ggml files from the official `ggerganov/whisper.cpp` model
   repository, pinned to a revision with SHA-256 per file in the catalogue:
   `tiny`, `base`, `small`, `medium`, `large-v3-turbo`, with `.en` variants for
@@ -444,7 +441,7 @@ catalogue.
 
 ## 12a. Implementation status (2026-11-03)
 
-**V1 — partial; packaged execution still needs qualification.** Code: `raiker/voice/`, `raiker/models/engines/`,
+**V1 implemented. Packaged execution still needs qualification on each offered platform.** Code: `raiker/voice/`, `raiker/models/engines/`,
 `raiker/api/routes_voice.py`, `web/src/lib/views/settings/Voice.svelte`, the
 *Voice* setup stage. Kokoro speaking was installed from the catalogue,
 verified and run for real (`tests/test_voice_live.py`). What remains before the
@@ -454,8 +451,10 @@ verified and run for real (`tests/test_voice_live.py`). What remains before the
 - Piper engines and voices were removed at the owner's request on 2026-11-09;
   Lite now uses quantized Kokoro-82M. Piper voice/dataset and sidecar review
   are no longer release work.
-- Upstream publishes `whisper-server` for Windows only. The Linux and macOS
-  builds are pending in Raiker's release workflow (§5.2).
+- The built-in whisper.cpp listener is implemented for systems without a
+  verified server build. See `raiker/voice/profiles.py`, `raiker/voice/stt_worker.py`
+  and `tests/test_voice_v1.py`. Verify the packaged listener and microphone
+  on each offered platform. V2 remains Preview pending the §14 checks.
 - `kokoro-onnx` pulls in phonemizer/espeak-ng (GPL-3.0, §11). The explicit
   personal `--bundle-voice` build includes the hash-locked runtime and retained
   notices. Public redistribution review remains separate. An ordinary build

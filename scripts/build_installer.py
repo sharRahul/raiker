@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Turn a verified payload into the installer that platform actually accepts.
 
-BUG-44. ``raiker.app.release`` produces the payload — the service, the built web
+``raiker.app.release`` produces the payload — the service, the built web
 assets, the platform's own dependency wheels, and the ``installation.json`` that
 lets the running product state its own provenance. This script wraps that payload
 in the container each OS installs from, using that OS's own tooling and nothing

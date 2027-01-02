@@ -64,7 +64,7 @@ def test_conversion_rejects_unsupported_architecture_and_moving_revision(tmp_pat
 
 
 class TestTheSourceFingerprintFingerprintsTheSource:
-    """GCR-26 — the provenance record is a content-integrity claim, or it is not one.
+    """The provenance record is a content-integrity claim, or it is not one.
 
     It used to hash the declared revision, each relative filename and each
     file's byte *size*. A path and a length are not an identity: edit a weights

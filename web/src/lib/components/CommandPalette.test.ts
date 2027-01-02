@@ -50,7 +50,7 @@ describe("command palette", () => {
 
   it("names every settings section as the rail does", async () => {
     // It kept a label table of its own, with no row for Memory engine — which
-    // was therefore offered as "memory-engine". QUI-L09 — the section list
+    // was therefore offered as "memory-engine". The section list
     // changed; the rule did not.
     render(CommandPalette, { open: true });
 

@@ -102,7 +102,7 @@ test("a running Ollama is offered on first run, its chosen model is Ready, remem
   await expect(title).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(title).toHaveText(/Where should I think\?/, { timeout: 30_000 });
-  // QUI-W03 — the providers open from the answer to "Where should I think?".
+  // The providers open from the answer to "Where should I think?".
   await page.getByRole("button", { name: /^On this computer/ }).click();
 
   // Running, offered — and nothing chosen on the owner's behalf. The profile
@@ -123,7 +123,7 @@ test("a running Ollama is offered on first run, its chosen model is Ready, remem
   await expect(page.getByText("Ollama is running here")).toBeVisible();
   await capture(page, join(SHOTS, "03-setup-model-chosen.png"));
   await page.getByRole("button", { name: "Continue" }).click();
-  // B3 — no installation screen; how Raiker asks, then the start.
+  // No installation screen; how Raiker asks, then the start.
   await expect(title).toHaveText("Here is how I'll work for you.", { timeout: 30_000 });
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByRole("heading", { name: "You're set. What should we do first?" })).toBeVisible({ timeout: 30_000 });
@@ -148,7 +148,7 @@ test("a running Ollama is offered on first run, its chosen model is Ready, remem
   if (PIDFILE) {
     await expect(page.getByText(`Hello from ${MODEL}`).first()).toBeVisible({ timeout: 60_000 });
   } else {
-    // BUG-318 — a real Ollama answers in its own words; the evidence is that the
+    // A real Ollama answers in its own words; the evidence is that the
     // chosen model produced an answer at all, through the composer it is pinned in.
     const answer = page.locator(".message-bubble-raiker").last();
     await expect(answer).toHaveText(/\S/, { timeout: 180_000 });
@@ -223,7 +223,7 @@ async function ensureProject(page: Page): Promise<string> {
   return projectId;
 }
 
-// ── Build: the boundary is the server's answer (DEC-06 step 1) ─────────────
+// ── Build: the boundary is the server's answer ─────────────
 
 test("Build's boundary line is the server's, and names a hosted model as leaving this machine", async ({ page }) => {
   test.setTimeout(420_000);
@@ -237,7 +237,7 @@ test("Build's boundary line is the server's, and names a hosted model as leaving
   await page.getByRole("link", { name: "Build", exact: true }).first().click();
   await settled(page);
   const boundaryRead = page.waitForResponse((response) => response.url().includes("/api/build/boundary?project_id="));
-  // COMPOSER-03 — the project is chosen behind `+`, the way an owner does it.
+  // The project is chosen behind `+`, the way an owner does it.
   await page.getByRole("button", { name: "Add to this turn" }).first().click();
   await page.getByRole("menuitem", { name: "Work in a project" }).click();
   await page.getByLabel("Project for this build").selectOption({ label: PROJECT_NAME });
@@ -293,7 +293,7 @@ test("Chat answers on Anthropic and still offers branch, rewind and summarise fr
   await chooseModelForTurn(page, /Haiku 4\.5/);
   await sendTurn(page, "In one sentence, name the capital of France.");
   await expect(page.getByText(/Paris/).last()).toBeVisible({ timeout: 120_000 });
-  // UX-CHAT-01 moved these into their own controller; they are still offered
+  // An earlier change moved these into their own controller; they are still offered
   // from the message, under Continuity.
   await page.getByRole("button", { name: "More actions for this message" }).last().click();
   const continuity = page.getByRole("menu", { name: "Continuity" });
@@ -305,7 +305,7 @@ test("Chat answers on Anthropic and still offers branch, rewind and summarise fr
   expect(consoleErrors, consoleErrors.join("\n")).toEqual([]);
 });
 
-// ── Design: compare, and go back as a new version (DEC-07 step 4) ──────────
+// ── Design: compare, and go back as a new version ──────────
 
 test("Design compares two versions side by side and goes back without rewriting history", async ({ page }) => {
   test.setTimeout(240_000);
@@ -349,7 +349,7 @@ test("Design compares two versions side by side and goes back without rewriting 
   expect(consoleErrors, consoleErrors.join("\n")).toEqual([]);
 });
 
-// ── Models: the split page still does what it did (UX-MODEL-01) ────────────
+// ── Models: the split page still does what it did ────────────
 
 test("Models' Runtime tab saves a fallback, and Details and the picker still open", async ({ page }) => {
   test.setTimeout(240_000);

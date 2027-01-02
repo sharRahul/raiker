@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Build the desktop application an owner installs (DESK-12, DIST-01).
+"""Build the desktop application an owner installs.
 
 Two layers, run in order by :func:`build_app` (``scripts/build_desktop_app.py``):
 
@@ -87,7 +87,7 @@ def pyinstaller_command(
         # Executors, providers and routes are resolved by name at run time.
         "--collect-submodules",
         "raiker",
-        # DIST-08 — keyring finds its Keychain and Secret Service backends
+        # Keyring finds its Keychain and Secret Service backends
         # through package entry points, which live in its distribution metadata.
         *(
             []
@@ -101,7 +101,7 @@ def pyinstaller_command(
         "pkg_resources",
         "--add-data",
         f"{web_assets}{separator}web",
-        # The in-app Guide reads `docs/guide` beside the package
+        # The in-app Guide reads the guide folder beside the package
         # (`raiker.guide.guide_root`); a frozen host carries it there too.
         "--add-data",
         f"{source_root / 'docs' / 'guide'}{separator}docs/guide",
@@ -240,20 +240,43 @@ def seal_problem(app: Path) -> str:
     return checked.stderr.strip() or f"codesign exited {checked.returncode}"
 
 
-def runner_problems(release: Path) -> list[str]:
-    """Packaged command runners that no longer match their recorded fingerprint.
+# Native directories use platform.machine(), whereas installer names use
+# release target IDs. Windows also ships a Linux runner for WSL2.
+_RUNNER_TAGS = {
+    "macos-arm64": ("macos-arm64",),
+    "linux-x86_64": ("linux-x86_64",),
+    "linux-arm64": ("linux-aarch64",),
+    "windows-x86_64": ("windows-amd64", "wsl-x86_64"),
+}
 
-    Raiker refuses to run a command with one, so a packaging step that rewrites
-    the runner (signing it again does) must stop the build, not the owner.
-    """
+
+def runner_problems(release: Path, target_id: str) -> list[str]:
+    """Verify each packaged host, even when the whole native directory is absent."""
+    hosts = sorted(release.glob("**/host/_internal"))
+    if not hosts:
+        return [f"packaged host missing: {release}"]
     problems = []
-    for manifest in sorted(release.glob("**/raiker/native/*/digest.json")):
-        recorded = json.loads(manifest.read_text(encoding="utf-8"))
-        binary = manifest.parent / str(recorded.get("binary"))
-        if not binary.is_file():
-            problems.append(f"command runner missing: {binary}")
-        elif hashlib.sha256(binary.read_bytes()).hexdigest() != recorded.get("sha256"):
-            problems.append(f"command runner changed after its fingerprint was recorded: {binary}")
+    for host in hosts:
+        native = host / "raiker" / "native"
+        expected = {native / tag / "digest.json" for tag in _RUNNER_TAGS[target_id]}
+        for manifest in sorted(expected.union(native.glob("*/digest.json"))):
+            tag = manifest.parent.name
+            name = "raiker-command-runner.exe" if tag.startswith("windows-") else "raiker-command-runner"
+            binary = manifest.parent / name
+            if not manifest.is_file():
+                problems.append(f"command runner manifest missing: {manifest}")
+                continue
+            try:
+                recorded = json.loads(manifest.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                recorded = None
+            if (not isinstance(recorded, dict) or recorded.get("platform") != tag
+                    or recorded.get("binary") != name):
+                problems.append(f"invalid command runner manifest: {manifest}")
+            elif not binary.is_file():
+                problems.append(f"command runner missing: {binary}")
+            elif hashlib.sha256(binary.read_bytes()).hexdigest() != recorded.get("sha256"):
+                problems.append(f"command runner changed after its fingerprint was recorded: {binary}")
     return problems
 
 
@@ -358,7 +381,7 @@ def build_app(argv: list[str] | None = None) -> int:
     )
     if completed.returncode != 0:
         return completed.returncode
-    changed = runner_problems(desktop / "release")
+    changed = runner_problems(desktop / "release", target_id)
     for line in changed:
         print(f"refused: {line}", file=sys.stderr)
     if changed:

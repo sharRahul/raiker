@@ -103,7 +103,7 @@ describe("App shell", () => {
     ]) {
       expect(within(pages).getByRole("link", { name: new RegExp(`^${label}$`, "i") })).toBeInTheDocument();
     }
-    // REM-POPUP-01 — the control is `More`, and Settings is reachable from it
+    // The control is `More`, and Settings is reachable from it
     // directly. The trigger used to be a gear, which promises the settings
     // screen, opening a window that listed every page *except* Settings: its
     // sections were there, the destination itself was deliberately omitted. A

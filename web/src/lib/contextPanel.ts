@@ -1,5 +1,5 @@
 /**
- * QUI-C07 — Chat's context panel.
+ * Chat's context panel.
  *
  * Closed by default. Its tabs are Context (files in use), Memories (what the
  * turns were given from Memory), Plan, Sources and Activity, and a tab is drawn
@@ -55,7 +55,7 @@ export function filesInUse(perTurn: readonly (readonly ComposerAttachment[])[]):
 }
 
 /**
- * QUI-C07 — the memories this conversation's turns were given, each once.
+ * The memories this conversation's turns were given, each once.
  *
  * Read from the recall ledger, which is read live from Memory: a memory
  * forgotten since its turn ran is already absent, so this never lists one.

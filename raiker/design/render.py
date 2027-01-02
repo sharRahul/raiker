@@ -1,4 +1,4 @@
-"""DW-11 — drawing a design document: SVG, a raster page, and the text layout both share.
+"""Drawing a design document: SVG, a raster page, and the text layout both share.
 
 Two renderers read the same stored document and never write it:
 

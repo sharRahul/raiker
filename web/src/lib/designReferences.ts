@@ -1,10 +1,10 @@
 /*
- * UX-DESIGN-03 — research the owner chose to send with an image prompt.
+ * Research the owner chose to send with an image prompt.
  *
  * Design's Research runs a governed turn and shows what it found beside the
- * pages it read (BUG-281). Using that as a reference was copying prose into the
+ * pages it read. Using that as a reference was copying prose into the
  * prompt by hand, which kept no record of where it came from and gave no moment
- * at which the owner said "yes, send this to the image provider". DEC-07 step 5
+ * at which the owner said "yes, send this to the image provider". The design
  * asks for both: references with research provenance, and a disclosure of
  * which content leaves the device — never research fed silently into a
  * provider.

@@ -1,4 +1,4 @@
-"""BUG-347 / BUG-358 — which requests come from this computer, and which do not.
+"""Which requests come from this computer, and which do not.
 
 ``raiker-web`` decides what is *local* from the connection, never from what a
 request says about itself. A reverse proxy on the same machine (Caddy, nginx)
@@ -26,7 +26,7 @@ can change:
     terminates HTTPS itself with the owner's certificate.
 
   **Every** request on it is remote, whatever its headers say: no recovery, no
-  instance list, no host restart, no loopback rate exemption, and (BUG-358)
+  instance list, no host restart, no loopback rate exemption, and
   no session that was not established with the password *and* an MFA code
   from a remote device. A request that did not reach the outside entry point
   over HTTPS is refused (``remote_https_required``), except the health probe a
@@ -138,7 +138,7 @@ class RemoteListener:
         return True
 
 
-#: Kept for callers written against the first BUG-347 fix.
+#: Kept for callers written against the first version of this guard.
 ProxyListener = RemoteListener
 
 
@@ -182,7 +182,7 @@ def is_local_request(scope: Scope) -> bool:
 
 
 def is_remote_request(scope: Scope) -> bool:
-    """Anything that is not provably this computer is another device (BUG-358)."""
+    """Anything that is not provably this computer is another device."""
     return not is_local_request(scope)
 
 

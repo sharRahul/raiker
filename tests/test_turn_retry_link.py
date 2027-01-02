@@ -1,4 +1,4 @@
-"""DEC-22 step 3 — "Retry creates a new attempt linked to its source."
+""""Retry creates a new attempt linked to its source."
 
 Retry re-sent the same words as a new turn and nothing recorded that the two
 were one request asked twice: a reopened conversation showed two unrelated

@@ -1,10 +1,10 @@
 /**
  * What an MCP server can reach, and why an owner might trust it — release-
- * readiness review §3.11.
+ * stated from the server's own facts.
  *
- * UX-MCP-02: an owner could not see the blast radius of a server before
+ * An owner could not see the blast radius of a server before
  * connecting it — tools, roots and resources, network, secrets, writable paths
- * and the Permissions it needs. UX-MCP-03: tool names and JSON arguments are no
+ * and the Permissions it needs. Tool names and JSON arguments are no
  * explanation of trust; a card needs a purpose, a risk category, a source, and
  * what happened the last times it ran.
  *
@@ -60,7 +60,7 @@ export function scopeLines(scope: Scope, ownSecrets: string[] = []): ScopeLine[]
         ? "Anything the account Raiker runs as may write — Raiker does not confine it."
         : "None on this machine.",
   });
-  // DEC-15 step 2 — this server's own secrets, from the vault, said by name.
+  // This server's own secrets, from the vault, said by name.
   const own =
     ownSecrets.length > 0
       ? ` It is also given ${ownSecrets.join(", ")} from the vault — this server only.`
@@ -100,7 +100,7 @@ export function scopeLines(scope: Scope, ownSecrets: string[] = []): ScopeLine[]
   return lines;
 }
 
-/** UX-MCP-03 — one word for the class of risk. */
+/** One word for the class of risk. */
 export function riskLabel(scope: Scope): string {
   if (scope.risk === "local_process") return "Runs code on this machine";
   if (scope.risk === "own_network") return "Reaches your own network";

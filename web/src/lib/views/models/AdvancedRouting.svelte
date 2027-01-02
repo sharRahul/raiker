@@ -1,7 +1,7 @@
 <script lang="ts">
   import { failure } from "../../errorCopy";
   /**
-   * UX-MODEL-01 — Advanced routing, out of the Models page into the one
+   * Advanced routing, out of the Models page into the one
    * component that owns its two state machines: the fallback sequence being
    * edited, and the advisor being chosen and checked.
    *
@@ -59,12 +59,12 @@
   const advisorCandidates = $derived(models.profiles.filter((p) => p.model !== "<model>"));
   const advisorDirty = $derived(advisorChoice !== confirmedAdvisor);
 
-  // FIXED-160 — the runtime's own request limiter is not a broken page.
+  // The runtime's own request limiter is not a broken page.
   const THROTTLED =
     "Too many requests in the last minute. Raiker throttled this check; wait a moment and try again.";
   const throttled = (e: unknown) => e instanceof ApiError && e.status === 429;
 
-  // BUG-82 — the advisor gets the same readiness chip and repair sentence a
+  // The advisor gets the same readiness chip and repair sentence a
   // provider card gets, because it is a second model this runtime really calls.
   let advisorChecking = $state(false);
   let advisorCheckNote = $state<string | null>(null);
@@ -282,7 +282,7 @@
         <span class="ok-note">Saved.</span>
       {/if}
     </div>
-    <!-- BUG-82 — what the last check of the *exact* advisor model found, and
+    <!-- What the last check of the *exact* advisor model found, and
          the one control that repairs it. Without this an owner could pin an
          advisor with no credential, no credit or no running runtime and see
          nothing wrong until a consult failed mid-turn. -->
@@ -319,7 +319,7 @@
 </details>
 
 <style>
-  /* REM-MODEL-02 — the advanced-routing disclosure, in the same shape Memory's
+  /* The advanced-routing disclosure, in the same shape Memory's
      "Advanced memory management" already uses, so a second idiom for "this is
      the tuning" does not appear on a second page. */
   .advanced-routing { border:1px solid var(--border); border-radius:var(--r-lg); background:var(--raised); }
@@ -402,7 +402,7 @@
     gap: 0.6rem;
     flex-wrap: wrap;
   }
-  /* BUG-82 — the advisor's readiness sits directly under its selector, in the
+  /* The advisor's readiness sits directly under its selector, in the
      same chip vocabulary a provider card uses, so the two models this runtime
      runs are reported the same way. */
   .advisor-readiness {

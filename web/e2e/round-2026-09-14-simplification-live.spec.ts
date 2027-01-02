@@ -1,21 +1,21 @@
 /**
  * The 2026-09-14 simplification round, against a running host with a real key.
  *
- * Twelve items from `docs/plans/` were implemented in this pass. Nine of them
+ * Twelve items were implemented in this pass. Nine of them
  * change something an owner sees, and this is the live evidence for those nine:
  * each one is driven through the product's own controls on a workspace that
  * started empty, with the captures filed beside the round record.
  *
  * The three that are not here are not owner-facing — the entry-path
- * classification (BUG-297) is asserted by `tests/test_governance_entry_paths.py`
+ * classification is asserted by `tests/test_governance_entry_paths.py`
  * against the router and the executor registry, and the two harness repairs
- * (BUG-291/292/295) are asserted by the specs that stopped mis-reporting.
+ * are asserted by the specs that stopped mis-reporting.
  */
 import { expect, test } from "@playwright/test";
 import { capture } from "./capture";
 import { roundName } from "./naming";
 
-// BUG-250 — named per run, so a round that has already worked in this
+// Named per run, so a round that has already worked in this
 // workspace cannot find its own leftovers and assert on them. The suite shares
 // one workspace by design; this is what keeps a shared workspace honest.
 const PROJECT = roundName("Round evidence");
@@ -200,7 +200,7 @@ test("BUG-286 — a fresh composer names nothing, then answers with a real key",
   }
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 60_000 });
 
-  // BUG-295 — this waits for the catalogue rather than for the dialog to mount,
+  // This waits for the catalogue rather than for the dialog to mount,
   // so `offeredModelIds` reads the provider's real answer instead of an empty
   // fieldset. Before the fix it returned `[]` here and the line below asked for
   // `input[value="undefined"]`.
@@ -212,7 +212,7 @@ test("BUG-286 — a fresh composer names nothing, then answers with a real key",
   // Keeping a model offered is what makes it *available* everywhere.
   await keepOffered(dialog, chosen);
 
-  // BUG-292 — and choosing it in the composer is what makes it the model for
+  // Choosing it in the composer is what makes it the model for
   // the turn. Two different decisions, by design, and the spec that conflated
   // them waited out its timeout on a correctly-disabled Send.
   await page.goto(`${BASE}/#/new-chat`);
@@ -272,7 +272,7 @@ test("REM-LAUNCH-02 — the unlock screen keeps Unlock primary and explains the 
 });
 
 test("the round ends with no uncaught console error", async () => {
-  // The rule the live manual test plan sets, and the one BUG-296 was filed to
+  // The rule the live manual test plan sets, and the one this spec exists to
   // protect: a round that learns to ignore one console error has learned to
   // ignore the next.
   expect(consoleErrors).toEqual([]);

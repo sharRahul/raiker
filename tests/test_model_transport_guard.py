@@ -1,7 +1,6 @@
-"""BUG-349 — the dial-time address guard on both model transports.
+"""The dial-time address guard on both model transports.
 
-The transport hardening plan (now FIXED-1021 to FIXED-1030 in
-``docs/plans/FIXED_ITEMS.md``) named twelve scenarios, NET-01 to NET-12. Each test below names the one it proves. Resolution is
+Twelve scenarios are covered, and each test below names the one it proves. Resolution is
 stubbed where the scenario is about an answer no real resolver would give on
 demand (a hosted name that becomes ``10.0.0.5``); everything that can be real
 is real — sockets, a loopback HTTP server, a TLS handshake, a CONNECT proxy.
@@ -95,7 +94,7 @@ def _detail(exc: pytest.ExceptionInfo[BaseException]) -> str:
     return str(exc.value)
 
 
-# ── D1: every answer classified against the declared class ────────────────────
+# ── Every answer classified against the declared class ────────────────────
 
 
 def test_net01_hosted_name_resolving_to_a_private_address_is_refused() -> None:
@@ -191,7 +190,7 @@ def test_a_local_profile_only_dials_loopback() -> None:
         resolve_for_dial("x.localhost", 11434, "local_machine", resolver=_answers("192.168.0.4"))
 
 
-# ── D2: the backend dials the address that passed, once per connection ───────
+# ── The backend dials the address that passed, once per connection ───────
 
 
 class _RecordingBackend(httpcore.AsyncNetworkBackend):
@@ -404,7 +403,7 @@ def test_net10_a_keyed_plain_http_request_through_a_proxy_is_refused(
     assert ModelTransport("http://192.168.1.20:8000", declared_kind="private_network").proxy is None
 
 
-# ── D5: TLS and credential origin ─────────────────────────────────────────────
+# ── TLS and credential origin ─────────────────────────────────────────────
 
 
 def _issue_certificate(directory: Path, name: str) -> tuple[Path, Path, Path]:
@@ -514,7 +513,7 @@ def test_a_credential_is_only_attached_to_the_clients_own_origin() -> None:
 
 
 def test_the_pool_replacement_is_pinned_to_the_locked_httpx() -> None:
-    """D2 risk — httpx exposes no backend hook; an upgrade that renames `_pool` fails here."""
+    """Httpx exposes no backend hook; an upgrade that renames `_pool` fails here."""
     transport = ModelTransport("https://api.example.com", declared_kind="remote_hosted")
     pool = transport._inner._pool  # noqa: SLF001
     assert isinstance(pool, httpcore.AsyncConnectionPool)
@@ -584,7 +583,7 @@ def test_router_turn_refusal_happens_before_any_socket(monkeypatch: pytest.Monke
     assert dialled == []
 
 
-# ── D2, urllib half: the image helpers ───────────────────────────────────────
+# ── The urllib half: the image helpers ───────────────────────────────────────
 
 
 def test_image_helper_refuses_a_hosted_name_that_resolves_privately(

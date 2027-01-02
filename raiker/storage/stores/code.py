@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Code workspace repositories, the repository code map and the symbol/dependency
-graph records (GCR-11).
+graph records.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -310,7 +310,7 @@ class CodeStore:
     def find_code_map_symbols(
         self: SQLiteStore, owner_principal_id: str, repo_path: str, name: str, *, limit: int = 40
     ) -> list[dict[str, Any]]:
-        """Declarations of **exactly** *name* — the definition question (B10).
+        """Declarations of **exactly** *name* — the definition question.
 
         `match_code_map_symbols` is a substring search whose job is to rank a
         fuzzy query; asking it "where is `Config` defined" returns every

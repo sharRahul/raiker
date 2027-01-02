@@ -1,4 +1,4 @@
-"""Rows for durable goals (PA-D01).
+"""Rows for durable goals.
 
 Every read and write names the owner; another owner's goal id reads exactly as
 one that was never issued. Every owner change names the revision it was made

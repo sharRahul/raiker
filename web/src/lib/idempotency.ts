@@ -1,5 +1,5 @@
 /**
- * §13.2 item 6 — one key per draft, so sending the same draft twice files it once.
+ * One key per draft, so sending the same draft twice files it once.
  *
  * A composer holds a key from the moment a draft starts until the server has
  * accepted it; a double click, or pressing again after a lost response, sends

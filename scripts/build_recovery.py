@@ -119,7 +119,10 @@ def main(argv: list[str]) -> int:
 
     service = None if args.real else Service()
     control = _control(service) if service is not None else None
-    with tempfile.TemporaryDirectory(prefix="raiker-recovery-") as directory:
+    with (
+        tempfile.TemporaryDirectory(prefix="raiker-recovery-") as directory,
+        tempfile.TemporaryDirectory(prefix="raiker-recovery-projects-") as projects,
+    ):
         workspace = Path(directory).resolve()
         # The conversation's folder and the repository each hold a README.
         (workspace / "README.md").write_text(f"workspace-{secrets.token_hex(4)}\n", encoding="utf-8")
@@ -128,6 +131,8 @@ def main(argv: list[str]) -> int:
         env = {
             **os.environ,
             "RAIKER_RECOVERY_REPO": str(repository),
+            # Projects get folders here, not in the owner's own projects folder.
+            "RAIKER_PROJECTS_HOME": projects,
             "RAIKER_RECOVERY_MODELS": ",".join(models),
             "RAIKER_RECOVERY_PASSWORD": "Recovery-" + secrets.token_urlsafe(24),
         }

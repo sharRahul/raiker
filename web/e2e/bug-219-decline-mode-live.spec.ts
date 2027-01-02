@@ -1,5 +1,5 @@
 /**
- * BUG-219 — the unattended approval posture, against a real instance.
+ * The unattended approval posture, against a real instance.
  *
  * The property worth proving live is the one a unit test cannot: that the mode
  * **persists** through the settings endpoint and comes back on the next visit,
@@ -17,7 +17,7 @@ import { LIVE_BASE as BASE } from "./live";
 const SHOTS = "../../docs/plans/screenshots/working";
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —

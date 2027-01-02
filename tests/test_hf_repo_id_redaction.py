@@ -1,4 +1,4 @@
-"""BUG-328 — a public Hugging Face repository name is not a secret.
+"""A public Hugging Face repository name is not a secret.
 
 The trending list carries each repository as ``repo_id`` (``owner/name``). The
 generic ``_id`` rule spares only Raiker's own record ids, so a long hyphenated
@@ -29,6 +29,6 @@ def test_a_credential_under_repo_id_still_redacts() -> None:
     token = "hf_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7"
     redacted = redact_response_body({"repo_id": token, "note": f"use {token} here"})
     assert redacted["repo_id"] == "[REDACTED_TOKEN]"
-    # Found with BUG-328: a Hugging Face token is 37 characters, under the
+    # Found live: a Hugging Face token is 37 characters, under the
     # generic fallback's 40, and no pattern knew its shape — anywhere.
     assert token not in redacted["note"]

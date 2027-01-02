@@ -1,6 +1,6 @@
 """A connected MCP server's prompts and resources, for the owner's composer.
 
-As in Claude Code, a server's prompt templates are slash commands
+A server's prompt templates are slash commands
 (``/mcp__server__prompt``) and its resources are ``@server:uri`` mentions. Each
 is the owner putting text into their own message, so none of these asks for
 approval. Owner-scoped and human-only.

@@ -1,6 +1,6 @@
-"""RU-22 — once the model has finished, Build runs the declared checks itself.
+"""Once the model has finished, Build runs the declared checks itself.
 
-In RU-J4 the model ran `python3 -m unittest test_pricing -v` where the project
+In a live run the model ran `python3 -m unittest test_pricing -v` where the project
 declared `python3 -m unittest -q`, so the turn read *Not verified* although the
 tests passed. The runtime now proposes each declared check that did not run
 after the last change, exactly as written, through the same governed command

@@ -106,7 +106,7 @@ describe("ActivityView", () => {
     await waitFor(() => {
       expect(fetchMock.mock.calls.some((call) => String(call[0]).includes("session_id=sess_alpha"))).toBe(true);
     });
-    // REM-ACTIVITY — the raw session-id box is in the Filters and export
+    // The raw session-id box is in the Filters and export
     // toolbar now, so the scope is read from the strip that is never folded.
     expect(screen.getByTestId("activity-scope")).toHaveTextContent(/showing part of the record/i);
     await fireEvent.click(screen.getByRole("button", { name: /filters and export/i }));
@@ -130,7 +130,7 @@ describe("ActivityView", () => {
     expect(screen.queryByTestId("activity-scope")).toBeNull();
   });
 
-  // BUG-231 — evidence that cannot leave the product is evidence that cannot be
+  // Evidence that cannot leave the product is evidence that cannot be
   // used in a review, an incident write-up, or a second tool.
   it("offers an export, and says what it is before producing one", async () => {
     stubFetch({

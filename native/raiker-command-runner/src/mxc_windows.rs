@@ -1,4 +1,4 @@
-//! RU-05 — Microsoft's MXC ProcessContainer, measured by Raiker's own probe.
+//! Microsoft's MXC ProcessContainer, measured by Raiker's own probe.
 //!
 //! `--probe --boundary mxc --workspace <dir>` runs this runner's `--selftest`
 //! once outside containment and once inside a ProcessContainer, and reports

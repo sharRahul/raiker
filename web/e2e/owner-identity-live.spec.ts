@@ -1,5 +1,5 @@
 /*
- * RR-IDENTITY-01, closed against a real model.
+ * The owner's identity in a turn, against a real model.
  *
  * The symptom was owner-observed and is not a literal in the source, so no
  * amount of unit coverage can close it: the sentence *"The workspace's real
@@ -69,7 +69,7 @@ test("a real turn answers with the owner's name and not with their key", async (
 
   // Choose the model for this turn from the composer's own menu. A workspace
   // that has never sent a turn opens with none chosen, and Send stays disabled
-  // until the exact model has a readiness check (FIXED-133).
+  // until the exact model has a readiness check.
   await page.getByRole("button", { name: /Choose a model|Haiku|Model/ }).first().click();
   await page.getByRole("menuitemradio", { name: /Haiku/ }).first().click();
 
@@ -110,7 +110,7 @@ test("a real turn answers with the owner's name and not with their key", async (
  * be proven is Raiker's half, which is the half these entries changed: the key
  * is entered through the product's own dialog, the connection is stored, and
  * the readiness check reports the refusal **as itself** rather than as a
- * network problem — FIXED-388's rule, and the one that made two earlier fixes
+ * network problem — the rule, and the one that made two earlier fixes
  * unreachable when it was broken.
  */
 for (const provider of [
@@ -138,10 +138,10 @@ for (const provider of [
 }
 
 /*
- * FIXED-944 — the fourth provider: a model served by the local Ollama.
+ * The fourth provider: a model served by the local Ollama.
  *
  * Needs no key. The workspace must already have the Ollama model chosen (the
- * BUG-340 first-run round chooses `gpt-oss:20b-cloud`); the turn runs on
+ * earlier first-run round chooses `gpt-oss:20b-cloud`); the turn runs on
  * whatever the composer shows, and the spec checks that it is that model.
  */
 test("a real turn through Ollama answers with the owner's name", async ({ page }) => {

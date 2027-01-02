@@ -324,7 +324,7 @@ class RunningProcess:
         self._started = time.monotonic()
         self._paused_at: float | None = None
         self._frozen_timer: threading.Timer | None = None
-        #: Why a command stopped when its state alone does not say (RU-14).
+        #: Why a command stopped when its state alone does not say.
         self.stopped_reason: str | None = None
 
     def _pump(self) -> None:
@@ -396,7 +396,7 @@ class RunningProcess:
         self._thaw_before_stop()
         self.process.terminate_tree()
 
-    # ── RU-14: pause freezes the process tree; resume lets it continue ──
+    # ── Pause freezes the process tree; resume lets it continue ──
 
     @property
     def paused(self) -> bool:

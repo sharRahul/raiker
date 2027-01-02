@@ -1,5 +1,5 @@
 /**
- * `Stop` fires the same way whichever provider answered (BUG-223).
+ * `Stop` fires the same way whichever provider answered.
  *
  * `bug-223-turn-end-hooks-live.spec.ts` proves the event reaches the durable
  * record on one hosted provider. This one asks the question that matters for a
@@ -76,7 +76,7 @@ function writeStopHook() {
 }
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —

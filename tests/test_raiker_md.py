@@ -1,6 +1,6 @@
 """RAIKER.md — reviewed global and project-root instruction files.
 
-The design is docs/architecture/RAIKER_MD_INSTRUCTIONS.md. These regressions
+These regressions
 cover the safe read (links, hard links, devices, size, encoding), discovery
 (only the two files; subdirectories ignored; exact name), review binding
 (digest, projection, root identity, account), disable without reactivation,
@@ -379,7 +379,7 @@ def test_forgetting_a_project_keeps_the_global_review(tmp_path: Path) -> None:
 
 
 def test_the_loaded_event_is_a_catalogued_event_type() -> None:
-    """Found live (RT-1116-01): an uncatalogued event type ended the Build turn's stream."""
+    """Found live: an uncatalogued event type ended the Build turn's stream."""
     from raiker.contracts.models import EVENT_TYPES
 
     assert "instruction_files_loaded" in EVENT_TYPES

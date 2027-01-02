@@ -6,19 +6,19 @@ import { chooseModelForTurn, signInAsOwner, useHostedModel } from "./hosted-prov
 import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL } from "./live";
 
 /**
- * The 2026-09-28 round, live: the items from `docs/plans/` this run closed that
+ * The 2026-09-28 round, live: the open items this run closed that
  * only a browser and a real host can prove.
  *
- * * **GEP-02** — the owner's decision is that Stop halts everything being
+ * * **The owner's decision is that Stop halts everything being
  *   performed, and the thing an owner most often wants to stop is the answer
  *   they are watching stream. That is only provable against a provider that is
  *   really streaming one.
- * * **BUG-307** — `style-src` lost `'unsafe-inline'`. A unit test proves the
+ * * **`style-src` lost `'unsafe-inline'`. A unit test proves the
  *   header; only a browser can prove the product still draws under it, and the
  *   browser's `securitypolicyviolation` event is where a refusal shows.
  *
- * The security findings closed with them (CR-03, CR-04, CR-10, CR-11, CR-13) and
- * GCR-12 change no surface on their own and are proved by their unit tests.
+ * The security findings closed with them and
+ * the store split change no surface on their own and are proved by their unit tests.
  *
  * Preconditions:
  *   1. `raiker-web` on 127.0.0.1:8765, on a workspace reset for the round
@@ -71,7 +71,7 @@ test("the owner's provider is connected, and a model is ready to answer", async 
 });
 
 /**
- * GEP-02 — Stop reaches the answer being written, with no task running.
+ * Stop reaches the answer being written, with no task running.
  *
  * Before this round the switch read the task list alone, so with only a chat
  * turn streaming it said "Nothing is running" and could not stop it.
@@ -123,7 +123,7 @@ test("GEP-02: the stop switch stops the answer being written", async ({ page }) 
 });
 
 /**
- * GEP-02 — the next turn in the same conversation is not stopped by the last
+ * The next turn in the same conversation is not stopped by the last
  * press: the stop reached a live turn and was consumed by it.
  */
 test("GEP-02: a stopped conversation answers its next turn", async ({ page }) => {
@@ -139,7 +139,7 @@ test("GEP-02: a stopped conversation answers its next turn", async ({ page }) =>
 });
 
 /**
- * BUG-307 — every destination, at every width, under `style-src 'self'`.
+ * Every destination, at every width, under `style-src 'self'`.
  */
 test("BUG-307: nothing is refused without an inline-style allowance", async ({ page }) => {
   const refusals = await watchForPolicyViolations(page);
@@ -165,7 +165,7 @@ test("BUG-307: nothing is refused without an inline-style allowance", async ({ p
   // Home, once its readiness read has answered: the rail says what was read.
   await page.goto(`${BASE}/#/workbench`);
   const rail = page.getByRole("complementary", { name: "Needs your attention" });
-  // QUI-H05 — a workspace with no backup is recommended one instead.
+  // A workspace with no backup is recommended one instead.
   await expect(rail).toContainText(/Nothing needs you right now|not an all-clear|no backup of this workspace|last backup was/, { timeout: 90_000 });
   await expect(rail).not.toContainText(/still reading/, { timeout: 90_000 });
   await capture(page, join(SHOTS, "06-home-under-strict-style-src.png"));

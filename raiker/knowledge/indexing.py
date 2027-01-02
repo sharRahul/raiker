@@ -147,7 +147,7 @@ class ManagedFileIndexer:
 
         self.store.retire_managed_file_chunks(file_id, owner_principal_id)
         record = self.files.delete_file(file_id, owner_principal_id)
-        # BUG-324 — outside the database, so a restore honours it.
+        # Outside the database, so a restore honours it.
         record_deletion(self.store, MANAGED_FILE_RETIRE, file_id, owner_principal_id)
         return record
 

@@ -1,6 +1,6 @@
 """Why a sandboxed check could not import a module the owner has installed.
 
-BD-5, 2026-11-08: the sandbox ran the system Python, which could not see the
+The sandbox ran the system Python, which could not see the
 owner's per-user site-packages (``%APPDATA%\\Python`` on Windows,
 ``~/.local/lib/pythonX.Y`` elsewhere), so ``python -m pytest`` failed with
 *No module named pytest* although pytest was installed for the owner. That is

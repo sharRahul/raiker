@@ -27,7 +27,7 @@ def _pending_shell(workspace: Path, approval_id: str = "appr_terminal") -> None:
         ToolCallProposal(
             call_id="call_terminal",
             tool_name="shell",
-            # RAIKER-2023: `python -c` is an interpreter escape and is refused,
+            # `python -c` is an interpreter escape and is refused,
             # so the terminal relay is exercised with a command that is not one.
             arguments={"command": "echo 'terminal relay'"},
         )

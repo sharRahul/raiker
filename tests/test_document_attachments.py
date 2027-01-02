@@ -105,7 +105,7 @@ class TestDocumentValidation:
         validate_document("text/markdown", MD_BYTES)
 
     def test_valid_json_passes_and_binary_json_is_refused(self) -> None:
-        """QUI-C04 — JSON is read like plain text: clean UTF-8, or refused."""
+        """JSON is read like plain text: clean UTF-8, or refused."""
         validate_document("application/json", b'{"rows": [1, 2, 3]}')
         with pytest.raises(AttachmentValidationError):
             validate_document("application/json", b'{"a": "\x00"}')

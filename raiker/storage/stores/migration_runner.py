@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """The schema migration runner: bootstrap, the migration catalogue it applies, and
-the one-off data backfills that ride on it (GCR-11).
+the one-off data backfills that ride on it.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -100,12 +100,12 @@ class MigrationRunner:
         try:
             self._bootstrap()
         except (sqlite3.DatabaseError, MemoryError) as exc:
-            # BUG-323 — a database whose first page still reads but whose later
+            # A database whose first page still reads but whose later
             # pages do not fails here, not at the key check: as "database disk
             # image is malformed", or, with memory security on, as the
             # MemoryError SQLCipher reports for a page it cannot decrypt. Both
             # read as a generic failure or as the machine's memory, and neither
-            # offered the backup that fixes it (found by the 2026-10-05 fifth
+            # offered the backup that fixes it (seen in the 2026-10-05 fifth
             # live round). Named as unreadable when it is the file; nothing
             # past the failing statement was written.
             from raiker.storage.sqlite import damaged_store_error
@@ -234,7 +234,7 @@ CREATE TABLE IF NOT EXISTS model_session_state (
             # applied and then recorded, and `INSERT OR IGNORE` keeps that safe
             # either way.
             # The pre-upgrade check has usually read the table already; nothing
-            # since has written to it but the Phase 1 row just above.
+            # since has written to it but the first row just above.
             self._applied = (
                 read_before | {PHASE_1_MIGRATION_ID}
                 if read_before is not None
@@ -252,7 +252,7 @@ CREATE TABLE IF NOT EXISTS model_session_state (
                     )
                 else:
                     getattr(self, step.method)(connection)
-            # DEC-17 step 8 — the header now says this build shaped it.
+            # The header now says this build shaped it.
             # Never lowered: `_refuse_newer_schema` has already stopped any
             # build that would.
             if schema_generation_of(connection) < SCHEMA_GENERATION:
@@ -261,7 +261,7 @@ CREATE TABLE IF NOT EXISTS model_session_state (
         self._applied = None
 
     def _refuse_newer_schema(self: SQLiteStore) -> None:
-        """DEC-17 step 8 — do not open a database a newer Raiker has shaped.
+        """Do not open a database a newer Raiker has shaped.
 
         Running an older build over newer data is a downgrade the migrations
         cannot undo: a column it does not know is ignored, a value it does not
@@ -290,7 +290,7 @@ CREATE TABLE IF NOT EXISTS model_session_state (
             )
 
     def _backup_before_upgrade(self: SQLiteStore) -> set[str] | None:
-        """DEC-17 step 8 — snapshot a database that is about to be migrated.
+        """Snapshot a database that is about to be migrated.
 
         Only an existing database with recorded migrations and at least one it
         has not had: a fresh workspace has nothing to lose, and a workspace that
@@ -301,7 +301,7 @@ CREATE TABLE IF NOT EXISTS model_session_state (
         change it exists to guard.
 
         Returns the applied ids it read, so the pass that follows does not read
-        the table a second time (GCR-10), or ``None`` when it read nothing.
+        the table a second time, or ``None`` when it read nothing.
         """
         try:
             if self.db_path.stat().st_size == 0:

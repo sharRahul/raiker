@@ -1,27 +1,27 @@
 /**
  * The 2026-08-10 round's five defects, against a running `raiker-web` holding a
- * real Anthropic credential entered through the product's own Models page.
+ * real hosted provider credential entered through the product's own Models page.
  *
- * Each test is the reproduction from `docs/plans/TO_BE_FIXED.md`, run forward
+ * Each test is the original reproduction, run forward
  * over the fix:
  *
- *  * **BUG-68** — the Chat context popover rendered `NaN input · NaN output`
+ *  * **The Chat context popover rendered `NaN input · NaN output`
  *    beneath four correct figures, because the API's secret-shaped-field
  *    redactor discarded `session_input_tokens` / `session_output_tokens` and the
  *    browser formatted `"***REDACTED***"`. The line must read real counts.
- *  * **BUG-70** — Build's Plan / Edit / Auto chips issued four
+ *  * **Build's Plan / Edit / Auto chips issued four
  *    `POST /api/capability-modes/<cap>/<mode>` calls with no step-up, rewriting
  *    the owner's standing permissions globally and permanently. Pressing a chip
  *    must now change nothing standing, and must say so.
- *  * **BUG-71** — Permissions listed **Memory store** with all four decision
+ *  * **Permissions listed **Memory store** with all four decision
  *    modes while no turn could ever propose a memory write, because
  *    `memory_write` / `memory_forget` were absent from the model's catalogue.
  *    A turn must be able to propose one, and the Memory page must stop
  *    promising proposals it cannot produce.
- *  * **BUG-73** — a conversation ended, durably, saying "No command was
+ *  * **A conversation ended, durably, saying "No command was
  *    executed" beneath the chip for the file the approval had just written. A
  *    parked turn must report its *state*, never a claim about execution.
- *  * **BUG-82** — the advisor is a second model this runtime calls, chosen in
+ *  * **The advisor is a second model this runtime calls, chosen in
  *    the same UI as the chat model and never readiness-checked. Its selector
  *    must carry the same chip and repair sentence a provider card does.
  *
@@ -33,11 +33,11 @@
  *
  * The suite is **re-runnable over the same workspace**: the scenarios that are
  * about a capability's off state turn it off themselves rather than assuming a
- * pristine install, which is what made the BUG-69 spec a once-per-workspace run
- * (BUG-84). Leave about a minute between consecutive runs, though — a scripted
+ * pristine install, which is what made the earlier spec a once-per-workspace run.
+ * Leave about a minute between consecutive runs, though — a scripted
  * pass makes more governed reads per minute than a person does and will meet the
  * runtime's own 120-request limiter, which is the limiter working rather than a
- * defect (the UI names it; see FIXED-160).
+ * defect (the UI names it).
  */
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { join } from "node:path";
@@ -52,7 +52,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -111,8 +111,8 @@ async function enableCapability(label: string, reason: string) {
  * re-run over a workspace an earlier run already changed.
  *
  * The alternative — requiring a fresh workspace — is what makes a live suite
- * runnable exactly once, which is the ergonomics defect BUG-84 records for the
- * BUG-69 spec. Driving both directions is also better evidence: it shows the
+ * runnable exactly once, which is the ergonomics defect this guards against for the
+ * earlier spec. Driving both directions is also better evidence: it shows the
  * page tracking the gate rather than happening to agree with it.
  */
 async function disableCapability(label: string, reason: string) {
@@ -133,7 +133,7 @@ async function standingWriteModes(): Promise<Record<string, string>> {
   const modes: Record<string, string> = {};
   await page.goto(`${BASE}/#/capabilities`);
   await expect(page.getByRole("navigation", { name: "Permission categories" })).toBeVisible({ timeout: 30_000 });
-  // `Processes` is not read here. GEP-04 classified `process_execution` as
+  // `Processes` is not read here. An earlier change classified `process_execution` as
   // **no route**: no tool names it and no approval relays it, so Permissions
   // lists it read-only rather than as a decision with a standing mode. Build
   // still carries it in its per-turn tightening set, which is a different
@@ -345,8 +345,8 @@ test("BUG-82 — the advisor model carries a readiness chip and a repair sentenc
   //
   // A scripted suite makes more governed reads per minute than a person does and
   // routinely meets the runtime's own 120-request limiter by this point. That is
-  // the limiter working, not a defect: the page names it and offers Refresh
-  // (FIXED-160), so this waits it out and retries rather than reporting a
+  // the limiter working, not a defect: the page names it and offers Refresh,
+  // so this waits it out and retries rather than reporting a
   // problem the product does not have.
   const advisor = page.locator("section.advisor");
   for (let attempt = 0; attempt < 5; attempt += 1) {

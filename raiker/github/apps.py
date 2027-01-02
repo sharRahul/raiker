@@ -1,4 +1,4 @@
-"""Which GitHub App Raiker signs in with, and where its secrets are (ADD-27 GH-30, GH-41).
+"""Which GitHub App Raiker signs in with, and where its secrets are.
 
 Two Apps can exist:
 
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
 
 #: The official App's Client ID, published here once the operator registers the
-#: App (GH-30). ``RAIKER_GITHUB_APP_CLIENT_ID`` lets an operator's own build or
+#: App. ``RAIKER_GITHUB_APP_CLIENT_ID`` lets an operator's own build or
 #: a managed deployment provide it without a code change.
 OFFICIAL_CLIENT_ID: str | None = None
 OFFICIAL_APP_SLUG: str | None = None

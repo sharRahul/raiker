@@ -1,6 +1,6 @@
-"""Parameter docs for model-facing tool schemas, in the shape Claude's tools use.
+"""Parameter docs for model-facing tool schemas.
 
-A Claude tool is ``name``, ``description`` and an ``input_schema`` in which
+A tool is ``name``, ``description`` and an ``input_schema`` in which
 every property carries a ``type`` and a ``description``, with ``enum`` where
 the values are fixed. A registered tool whose argument has no schema of its own
 used to reach the model as a bare ``{"type": "string"}``: the model had to

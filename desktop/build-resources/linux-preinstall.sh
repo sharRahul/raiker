@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# DIST-05 — the Linux packages' system check, run by dpkg/rpm before a file of
+# The Linux packages' system check, run by dpkg/rpm before a file of
 # Raiker is unpacked. The package manager already enforces the architecture,
 # the libraries Raiker depends on, and the space the files take; this adds the
 # floor `raiker/app/system_check.py` applies when Raiker starts, so a computer

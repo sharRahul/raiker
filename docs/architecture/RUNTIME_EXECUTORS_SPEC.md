@@ -70,15 +70,16 @@ prohibited and guarded by tests (`tests/test_executor_default_registry.py`).
 
 ### Real executors — governed-flippable (`REAL_EXECUTOR_CAPABILITIES`)
 
-This table covers all 50 members of `REAL_EXECUTOR_CAPABILITIES`
+This table covers every member of `REAL_EXECUTOR_CAPABILITIES`
 (`raiker/runtime/executors/__init__.py`). A capability that is in that set and
 not in this table is a documentation defect, not a hidden feature.
 
 
 | Capability | Tier | What it does |
 |---|---|---|
-| `approval_execution_relay` | 1 | Turns a recorded human approval into a real execution, re-governing the target at execution time. Reached from the Approvals API for the fourteen capabilities in `EXECUTABLE_ON_APPROVAL` (`raiker/approvals/execution.py`) — file mutations and patches, bounded local `shell`, the git write, fetch and push path, a GitHub write, durable memory writes and forgets, a checkpoint restore, the two local planning rows, and owner-selected SSH and Daytona commands; disabling this gate returns those approvals to metadata-only. |
+| `approval_execution_relay` | 1 | Turns a recorded human approval into a real execution, re-governing the target at execution time. Reached from the Approvals API for the capabilities in `EXECUTABLE_ON_APPROVAL` (`raiker/approvals/execution.py`) — file mutations and patches, bounded local `shell`, the git write, fetch and push path, a GitHub write, durable memory writes and forgets, a checkpoint restore, the two local planning rows, and owner-selected SSH and Daytona commands; disabling this gate returns those approvals to metadata-only. |
 | `file_write_execution` | 1 | Writes a file in the workspace. Path-safe **and** refuses the `.raiker/` and `.git/` trees; the pre-image is checkpointed first. |
+| `note_write_execution` | 1 | Creates, appends to or replaces a note in the owner's notebook (`note_write`). A create never overwrites, a replace needs the digest of the text the agent read and moves the old text to `.trash`, and `Raiker Memory/` is refused. Relayed on approval. See [`threat-models/note-write.md`](../threat-models/note-write.md). |
 | `patch_apply_execution` | 1 | Writes new file content for an approved change, under the same path rules. |
 | `git_write_execution` | 1 | Creates a branch or records a commit in the workspace repository (B11). Re-derives its own proposal before mutating, so a repository that moved since the approval fails closed with a named reason. Stages exactly the paths the owner reviewed — never `--all` — so `.raiker/` and `.git/` can never be swept into a commit, and disables the repository's own hooks for the invocation. |
 | `memory_write_execution` | 1 | Durable governed memory write. |
@@ -102,11 +103,11 @@ not in this table is a documentation defect, not a hidden feature.
 | `image_generation` | 2 | Design's image generate, edit and variations through the owner's saved OpenAI or Gemini connection, sent only to that provider's fixed image host with redirects refused and the address checked and pinned at dial time. Results and lineage are stored owner-scoped; the prompt is not moderated by Raiker. See [`threat-models/image-generation.md`](../threat-models/image-generation.md). |
 | `advisor_model_runtime` | 5 | One governed advisor consult for local-model turns: default-ask decision mode withholds; the consult re-checks provider policy (hosted/private gate + the owner's saved connection for the advisor profile, origin-bound) per call. Metadata-only artifacts/events — question/answer text never emitted (lengths only). |
 | `connector_github_runtime` | 5 | One governed GitHub issue/PR read (`github_read` tool). Default-ask decision mode withholds; owner credential is env-only (`RAIKER_GITHUB_TOKEN`), host must be on the owner connector egress allowlist (`RAIKER_CONNECTOR_EGRESS_ALLOWLIST`, empty = fail closed); request URL is built server-side from validated components (no model-supplied URL). Fetched content returned as untrusted data; metadata-only artifacts/events — the body text never emitted (repo/number/title/state/length only). Reference slice for Task 4 governed connectors. |
+| `connector_outlook_runtime` | 5 | One governed Outlook read (`outlook_read`), or one approved write (`outlook_write`): a draft, send, reply, forward or calendar change. Uses the owner's signed-in account; artifacts are metadata only. See [`threat-models/connectors-outlook.md`](../threat-models/connectors-outlook.md). |
 | `plugin_install` | 4 | Reached by `RuntimeControlService.install_plugin`, which the terminal's `/plugin-plan <manifest> --install` calls. Local manifest validation + install-record creation only; verifies checksum, safe read-only permissions, dependency pins + owner allowlist (`RAIKER_PLUGIN_DEPENDENCY_ALLOWLIST`), and manifest signature (HMAC-SHA256 vs `RAIKER_PLUGIN_SIGNING_KEY` when set, else presence marker; plus asymmetric Ed25519 vs owner-trusted `RAIKER_PLUGIN_ED25519_PUBLIC_KEY` when set, fail-closed), never runs plugin code. |
 | `plugin_execution_cap` | 4 | Installed-plugin brokered read-only tool invocation (`read_file`, `list_directory`, `glob`, `grep`) through ToolBroker/PolicyEngine; no plugin imports, scripts, process, network, or writes. |
 | `plugin_revocation_cap` | 4 | Owner revocation off-switch: flips an installed plugin's record status to `revoked` so `plugin_execution_cap` fails closed for it; never deletes records, edits permissions, or runs plugin code. |
-| `plugin_runtime_cap` | 4 | Bounded subprocess execution of an installed, owner-allowlisted plugin's entrypoint (`RAIKER_PLUGIN_RUNTIME_ALLOWLIST`, empty = fail closed); interpreter allowlist (`python3`/`python`/`node`), workspace-scoped script + optional per-plugin subpath scope (`RAIKER_PLUGIN_RUNTIME_SCOPES`), timeout + output caps, metadata-only artifacts. The entrypoint is re-hashed immediately before it runs against the owner pin in `RAIKER_PLUGIN_RUNTIME_DIGESTS` (no pin, no run), and the run is handed to `plugin_sandboxed_runtime_cap`'s no-network container whenever that is set up (BUG-308). No in-process import, no stdout/stderr leakage; the bare subprocess has the host's network and the plugin card says so. |
-| `plugin_sandboxed_runtime_cap` | 4 | Network-isolated variant of the above: runs the entrypoint inside an owner-allowlisted container (`RAIKER_PLUGIN_RUNTIME_IMAGE` ∈ `container_image_allowlist()`) with `--network none`, read-only rootfs, dropped caps, and only the single entrypoint file bind-mounted read-only. Same owner plugin allowlist + per-plugin scope; workspace is never mounted; metadata-only artifacts. |
+| `plugin_runtime_cap` | 4 | Bounded subprocess execution of an installed, owner-allowlisted plugin's entrypoint (`RAIKER_PLUGIN_RUNTIME_ALLOWLIST`, empty = fail closed); interpreter allowlist (`python3`/`python`/`node`), workspace-scoped script + optional per-plugin subpath scope (`RAIKER_PLUGIN_RUNTIME_SCOPES`), timeout + output caps, metadata-only artifacts. The entrypoint is re-hashed immediately before it runs against the owner pin in `RAIKER_PLUGIN_RUNTIME_DIGESTS` (no pin, no run). It runs in the native sandbox, holding only its own folder and no network, and is refused where the sandbox is not enforced. No in-process import, no stdout/stderr leakage. |
 | `checkpoint_restore_execution` | 1 | Rewinds only the files recorded in a checkpoint's capture manifest, recomputing the plan at execution time rather than trusting a caller-supplied file list, refusing any path outside the workspace, and capturing its own pre-image first so a restore is itself reversible. Reached by `POST /api/checkpoints/{id}/restore` and `/checkpoints restore <id> --confirm`, both raising an ordinary approval; a cross-principal restore is classified critical and takes the human-only lifecycle instead. **No model tool proposes a restore**, so an agent can never rewind the workspace on its own say-so. |
 | `task_management_runtime` | 1 | Creates the owner-scoped task row an approved `create_task` describes. Local, reversible, relayed on approval. |
 | `project_assignment_runtime` | 1 | Moves the active conversation into a project. Local, reversible, relayed on approval. |
@@ -119,7 +120,7 @@ not in this table is a documentation defect, not a hidden feature.
 | `email_runtime` | 6 | Local governed email store. No outbound send. |
 | `calendar_runtime` | 6 | Local governed calendar store. |
 | `reminder_runtime` | 6 | Local governed reminder store. |
-| `run_command` standing grant | 4 | Executes only through the native sandbox backend; refused with `native_sandbox_required` until disposable task workspaces make native execution available. Docker and Podman are not used. |
+| `run_command` standing grant | 4 | Executes only through the native sandbox backend; refused with a named reason where this machine does not enforce it. Docker and Podman are not used. |
 
 Tier 2 capabilities additionally require a threat-model ack and a human confirmation
 token to enable (`--confirm <token>` / API `confirmation_token`).
@@ -177,7 +178,7 @@ owner-named collector instead of writing a file beside the log — see
 
 ### Gate names that are not executor capabilities
 
-Ten members of `ALL_CAPABILITIES` (`raiker/phase_gates.py`) are not execution
+Nine members of `ALL_CAPABILITIES` (`raiker/phase_gates.py`) are not execution
 capabilities at all and never appear in the tables above. They are listed here so
 the set is complete:
 
@@ -186,7 +187,7 @@ the set is complete:
 | `desktop_ui`, `web_ui`, `dashboard` | Read-only interface contracts, `contract_ready` by default |
 | `graph_codemap_indexing`, `graph_codemap_planning` | The Phase-3 **durable governed graph store** — nodes and edges with provenance, approval previews, rollback plans. Still a dry-run planner (`raiker/graph/planner.py`); the derived repository index is the separate `code_map_indexing` |
 | `semantic_memory_writes`, `semantic_memory_review_queue` | The Phase-3 durable semantic/vector write path, disabled outright (`raiker/memory/semantic.py`) |
-| `plugin_execution`, `remote_execution`, `container_execution` | Historical Phase-3/4 gate names superseded by the `*_cap` capabilities in the tables above; they remain declared so an old configuration is refused by name rather than silently ignored |
+| `plugin_execution`, `remote_execution` | Historical Phase-3/4 gate names superseded by the `*_cap` capabilities in the tables above; they remain declared so an old configuration is refused by name rather than silently ignored |
 | `external_channels` | The historical Phase-3 channel readiness gate. The live channel capabilities are `external_channel_runtime` and `channel_approval_relay` |
 
 ## How a UI flips a gate (end to end)
@@ -212,8 +213,8 @@ switches an owner could hold on or off changed nothing at all
 ([FIXED-280](../plans/FIXED_ITEMS.md)).
 
 [`raiker/runtime/authority/entry_paths.py`](../../raiker/runtime/authority/entry_paths.py)
-records the answer for every capability it classifies — fifty-nine entries,
-covering all fifty real executors — and it is the source the DTO and the web UI
+records the answer for every capability it classifies,
+covering every real executor, and it is the source the DTO and the web UI
 read:
 
 | Value | Meaning | Example |

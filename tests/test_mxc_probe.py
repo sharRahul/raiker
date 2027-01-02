@@ -1,4 +1,4 @@
-"""RU-05 — Raiker measures MXC with its own runner and keeps the verdict."""
+"""Raiker measures MXC with its own runner and keeps the verdict."""
 
 from __future__ import annotations
 

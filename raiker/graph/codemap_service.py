@@ -1,4 +1,4 @@
-"""The governed lifecycle of the repository code map (GAP-BUILD B9).
+"""The governed lifecycle of the repository code map.
 
 :mod:`raiker.graph.codemap` knows how to read a tree. This module decides *when*
 it may, *which* tree, *who* the rows belong to, and what a caller is told when
@@ -22,7 +22,7 @@ The boundary, in order, on every entry point here:
    resolution the git tools use, so "the repository" means one thing across the
    product rather than two.
 
-Which repository is scanned follows Build's own selection (FIXED-110): the
+Which repository is scanned follows Build's own selection: the
 selected local folder, or the workspace root when nothing is selected. A GitHub
 coordinate is not a folder and is not indexable, and says exactly that.
 """
@@ -201,7 +201,7 @@ class CodeMapService:
         return self._admission().decision_mode.value
 
     def _admission(self) -> CapabilityAdmission:
-        """The shared admission read (GEP-01).
+        """The shared admission read.
 
         `code_map_indexing` is registered as ``UNSET_SHIPPED_DEFAULT_UNSCOPED``
         in :data:`CAPABILITY_UNSET_RESOLUTION`, which keeps the three-branch
@@ -432,7 +432,7 @@ class CodeMapService:
     def complete_paths(self, fragment: str, *, limit: int = 12) -> CodeMapPaths | CodeMapFailure:
         """Paths in the built map that match *fragment*, for `@`-mention completion.
 
-        B19 — attaching a file to a Build prompt meant typing its path exactly.
+        attaching a file to a Build prompt meant typing its path exactly.
         This is the completion behind `@`, and it is deliberately the *narrowest*
         thing that makes that work:
 

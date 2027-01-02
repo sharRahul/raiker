@@ -11,7 +11,7 @@ function runtime(overrides: Partial<SpeechRuntimeView> = {}): SpeechRuntimeView 
 beforeEach(() => vi.restoreAllMocks());
 
 it("keeps an address typed before the read resolved", async () => {
-  // FIXED-85's defect, in a new place: the row renders before the read answers,
+  // The defect, in a new place: the row renders before the read answers,
   // so an owner can type into it first. Adopting the stored value afterwards
   // would clear what they had already entered.
   type View = { runtime: SpeechRuntimeView; max_audio_bytes: number };

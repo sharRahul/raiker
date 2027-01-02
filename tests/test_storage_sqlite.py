@@ -35,13 +35,13 @@ def test_sqlite_bootstrap_creates_required_tables(tmp_path) -> None:  # type: ig
     assert {"profile_id", "request_kind"}.issubset(usage_columns)
 
 
-# ── GCR-10 ───────────────────────────────────────────────────────────────────
+# ── Reading the migrations table once ───────────────────────────────────────────────────────────────────
 
 
 def test_the_migrations_table_is_read_once_per_pass_not_once_per_migration(
     tmp_path: Path,
 ) -> None:
-    """GCR-10 — a couple of hundred round trips to answer one question.
+    """A couple of hundred round trips to answer one question.
 
     ``bootstrap()`` runs on every ``SQLiteStore`` construction, and the
     architecture builds stores freely: handling one prompt constructs them for
@@ -75,7 +75,7 @@ def test_the_migrations_table_is_read_once_per_pass_not_once_per_migration(
 
 
 def test_the_pass_still_repairs_a_database_that_has_drifted(tmp_path: Path) -> None:
-    """The half GCR-10 must not cost: `bootstrap()` is also the self-repair.
+    """What reading it once must not cost: `bootstrap()` is also the self-repair.
 
     Caching "this workspace is fine" across constructions would be a much
     shorter route to the same schema *only* while nothing else touches the

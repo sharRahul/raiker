@@ -32,18 +32,18 @@ class ProjectView(View):
     # say whether a folder survives *before* the owner opens anything.
     root_kind: Literal["managed", "attached"] = "managed"
     root_label: str = ""
-    # UX-PROJ-09 — when work last happened here: the newest of its sessions'
+    # When work last happened here: the newest of its sessions'
     # updates, or null for a project nothing has run in. "Recently active" is
     # this, never the account-level selection above.
     last_activity_at: str | None = None
-    # §13.2 item 6 — name, parent and archived state as one revision; a move
+    # Name, parent and archived state as one revision; a move
     # sends it back and is refused when another tab changed any of them.
     revision: str = ""
 
 
 @dataclass(frozen=True)
 class ProjectAttachmentView(View):
-    """UX-PROJ-04 — a file shared with every chat in a project, as a person names it.
+    """A file shared with every chat in a project, as a person names it.
 
     ``available`` is false when the id no longer resolves to a file this owner
     holds; the row says so rather than disappearing, because the context still
@@ -59,7 +59,7 @@ class ProjectAttachmentView(View):
 
 @dataclass(frozen=True)
 class ProjectDeletionPreviewView(View):
-    """UX-PROJ-07 — everything a delete removes, counted before it runs.
+    """Everything a delete removes, counted before it runs.
 
     ``folder_files`` and ``folder_bytes`` describe the managed folder Raiker
     removes from disk; an attached folder is the owner's and is never counted,
@@ -106,10 +106,10 @@ class ProjectContext(TypedDict):
     attachment_ids: list[str]
     memory_enabled: bool
     memory_mode: Literal["inherit", "enabled", "disabled"]
-    #: BR-D01 — commands a Build turn must run after its last change and pass to
+    #: Commands a Build turn must run after its last change and pass to
     #: be recorded as `completed_verified`.
     checks: list[str]
-    #: §13.2 item 6 — saving sends this back; a context changed since is refused.
+    #: Saving sends this back; a context changed since is refused.
     revision: str
 
 

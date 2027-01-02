@@ -33,6 +33,21 @@ example `sudo apt install bubblewrap` on Ubuntu and Debian, `sudo dnf install
 bubblewrap` on Fedora — and *Work in the sandbox* stays unavailable on
 Permissions until it is installed.
 
+### Commands on a Mac
+
+Raiker runs commands in the sandbox built into macOS. It needs no setup and no
+password. Commands work in a private copy of your project, cannot read or write
+your other files, and have no network unless you allow downloads.
+
+If **Settings → Advanced → Runtime** says the sandbox did not pass its checks,
+open **Details** under Local sandbox and choose **Re-measure boundary**. Commands
+stay refused until it passes. Reading and editing files still work.
+
+Raiker ends what a command leaves running, but macOS cannot guarantee that for a
+process that detaches itself. **Stronger process control (optional)** on the same
+page shows one command, ending in `--setup-account`, that adds four hidden
+accounts which can. It asks for an administrator password.
+
 ## Connecting a model
 
 Three codes that used to block a first-time setup no longer occur when you
@@ -191,6 +206,10 @@ still set.
 
 ## Where to look next
 
+- **Settings → General → Beta feedback** — opens a public GitHub form, filled in
+  with your Raiker build and operating system. You see every field before you
+  send it. Report a security problem through [SECURITY.md](../../SECURITY.md)
+  instead.
 - **Diagnostics → Overview** — runtime state, readiness, memory integrity, and
   the reason and remediation for any readiness check that failed.
 - **Diagnostics → Audit log** — every governed step, filterable.

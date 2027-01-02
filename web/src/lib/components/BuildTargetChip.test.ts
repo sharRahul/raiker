@@ -1,5 +1,5 @@
 /**
- * BR-D02 — Build's header states where a turn would run, from the server's
+ * Build's header states where a turn would run, from the server's
  * target description, and nothing when there is no target to state.
  */
 import { fireEvent, render, screen } from "@testing-library/svelte";

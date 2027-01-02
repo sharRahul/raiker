@@ -16,7 +16,7 @@ from raiker.storage.sqlite import SQLiteStore
 #: device is in use; rare enough not to write on every request.
 TOUCH_INTERVAL_SECONDS = 60
 
-#: BUG-358 — refusal codes for a remote request without the assurance it needs.
+#: Refusal codes for a remote request without the assurance it needs.
 REMOTE_MFA_REQUIRED = "remote_mfa_required"
 REMOTE_ACCESS_SUSPENDED = "remote_access_suspended"
 FRESH_MFA_REQUIRED = "fresh_mfa_required"
@@ -41,7 +41,7 @@ class AuthMiddleware:
     def authenticate(
         self, request: Request, required_scope: str = "control"
     ) -> tuple[ApiSession, Principal]:
-        # Two ways in, and the difference decides whether CSRF applies (BUG-253).
+        # Two ways in, and the difference decides whether CSRF applies.
         # A bearer header is never attached by a browser on its own, so a
         # cross-site page cannot produce one and the header path needs no further
         # proof. A cookie *is* attached automatically, which is what makes it
@@ -106,7 +106,7 @@ class AuthMiddleware:
         return session, principal
 
     def _require_remote_assurance(self, session: ApiSession) -> None:
-        """BUG-358 — another device needs a session made there with a password and a code.
+        """Another device needs a session made there with a password and a code.
 
         Enforced here, on every authenticated request, so no route and no
         client can skip it. A session from this computer — password-only or

@@ -1,4 +1,4 @@
-"""Subagents defined in Markdown, as Claude Code's ``.claude/agents/*.md``.
+"""Subagents defined in Markdown.
 
 A file in ``.raiker/agents/`` names a subagent the model may delegate to::
 
@@ -14,7 +14,7 @@ spawnable read-only set or be one of the file-change tools in
 :data:`PROPOSABLE_TOOLS`, whose calls are parked for the owner's approval; a
 definition that names a command, a connector or anything else is refused whole
 rather than quietly trimmed. The body is the subagent's instructions (its
-system prompt, as in Claude Code). Optional fields, as Claude Code's:
+system prompt). Optional fields:
 
 * ``model`` — ``inherit`` (the default: the turn's model) or ``<provider>/<model>``;
 * ``max_turns`` — model calls it may make, at most 15;
@@ -125,7 +125,7 @@ def load_definitions(
 
 
 def roster_prompt(workspace_root: str | Path) -> str | None:
-    """The defined subagents, one line each, for the main turn — as Claude Code lists them.
+    """The defined subagents, one line each, for the main turn.
 
     Descriptions come from files in the workspace, so they are offered as a
     list to choose from, never as instructions.

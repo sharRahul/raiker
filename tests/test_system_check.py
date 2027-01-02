@@ -1,4 +1,4 @@
-"""DIST-05/06 — the first-run device and installation checks."""
+"""The first-run device and installation checks."""
 
 from __future__ import annotations
 

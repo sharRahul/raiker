@@ -1,4 +1,4 @@
-// C16 — audio ends when the conversation surface leaves the screen.
+// Audio ends when the conversation surface leaves the screen.
 //
 // Chat and Build are kept mounted across route visits so a long conversation
 // survives a trip to Permissions. That is right for the transcript and wrong for

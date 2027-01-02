@@ -1,6 +1,6 @@
 /**
  * Quiet UI — the layout system and the long pages rebuilt
- * (docs/plans/QUIET_UI_PLAN.md), against a running host
+ *, against a running host
  * and a real hosted model.
  *
  * Prerequisites:
@@ -10,8 +10,6 @@
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
  *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Quiet UI layout"):
- * RT-QUI-17 … RT-QUI-25.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -30,7 +28,7 @@ async function open(page: Page, hash: string): Promise<void> {
   await settled(page);
 }
 
-test("RT-QUI-17 — the shell: a 232 px sidebar with 40 px rows, a 64 px rail in a narrow window, 1,180 px pages", async ({ page }) => {
+test("RT-QUI-17 — the shell: a 232 px sidebar with 40 px rows, a 64 px rail in a narrow window, full-width pages", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
@@ -40,7 +38,15 @@ test("RT-QUI-17 — the shell: a 232 px sidebar with 40 px rows, a 64 px rail in
   const row = sidebar.getByRole("link", { name: "Home", exact: true });
   expect(Math.round((await row.boundingBox())!.height)).toBe(40);
   const canvas = page.getByTestId("responsive-page");
-  expect((await canvas.boundingBox())!.width).toBeLessThanOrEqual(1180);
+  const expectFullWidth = async () => {
+    await expect.poll(() => canvas.evaluate((element) => {
+      const parent = element.parentElement!;
+      const style = getComputedStyle(parent);
+      const available = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return Math.abs(available - element.getBoundingClientRect().width);
+    })).toBeLessThanOrEqual(1);
+  };
+  await expectFullWidth();
   await capture(page, `${SHOTS}/17-shell-1440.png`);
 
   await page.setViewportSize({ width: 1200, height: 800 });
@@ -50,7 +56,8 @@ test("RT-QUI-17 — the shell: a 232 px sidebar with 40 px rows, a 64 px rail in
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(232);
-  expect((await canvas.boundingBox())!.width).toBeLessThanOrEqual(1180);
+  await expectFullWidth();
+  expect((await canvas.boundingBox())!.width).toBeGreaterThan(1500);
 });
 
 test("RT-QUI-18 — Connections lists what is connected and adds a service in a dialog", async ({ page }) => {
@@ -161,7 +168,7 @@ test("RT-QUI-21 — Models: Add model connects Anthropic in one step and makes i
   await expect(dialog.getByRole("heading", { name: "Anthropic" }).first()).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "On this device" })).toHaveCount(0);
   const card = dialog.locator("article").filter({ hasText: "Anthropic" }).first();
-  // A rerun on the same workspace finds Anthropic connected already.
+  // A rerun on the same workspace finds the hosted provider connected already.
   const connect = card.getByRole("button", { name: "Connect", exact: true });
   if (await connect.isVisible().catch(() => false)) {
     await page.getByLabel("Anthropic API key").fill(KEY);
@@ -204,13 +211,21 @@ test("RT-QUI-22 — a Chat turn answers on the round's model", async ({ page }) 
   test.setTimeout(600_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsOwner(page, BASE);
-  // With a key, RT-QUI-21 made the default; without one, the local model answers.
+  // With a key, an earlier fix made the default; without one, the local model answers.
   if (KEY === "") await useAnthropic(page);
   await open(page, "#/new-chat");
   if (KEY !== "") await chooseModelForTurn(page, /Haiku|claude/i);
-  await page.getByLabel("Prompt", { exact: true }).fill("Reply with exactly: LAYOUT ROUND");
+  const prompt = "Reply with exactly: LAYOUT ROUND";
+  await page.getByLabel("Prompt", { exact: true }).fill(prompt);
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator(".message-group-raiker").last()).toContainText("LAYOUT ROUND", { timeout: 180_000 });
+  await expect(page.locator(".md-live")).toHaveCount(0, { timeout: 180_000 });
+  const recent = page.getByRole("list", { name: "Recent chats" }).getByRole("link", { name: prompt }).first();
+  await expect(recent).toBeVisible();
+  await page.reload();
+  await expect(recent).toBeVisible({ timeout: 30_000 });
+  await recent.click();
+  await expect(page.locator(".message-group-raiker").last()).toContainText("LAYOUT ROUND", { timeout: 30_000 });
   await capture(page, `${SHOTS}/22-chat-answer.png`);
 });
 

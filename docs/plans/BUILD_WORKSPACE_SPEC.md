@@ -1,5 +1,13 @@
 # Build workspace
 
+**BR-D02 verified on PR #274.** Delayed writes check the proposing turn's
+recorded repository and the session binding before claiming the approval.
+Missing, inconsistent or unreadable Build evidence leaves the decision pending.
+A regular Chat task copy alone does not establish a Build repository.
+See `raiker/control/build_target.py` and `tests/test_approval_relay_general.py`.
+The live copy checks passed for conflict review, overwrite, Apply, Undo and
+Discard. BR-D03 still needs the live push and pull request on a test repository.
+
 > **Canonical Build requirements and workspace specification.** This document
 > defines the target contract and current interaction design. Current
 > implementation status and evidence remain in the documents it links.

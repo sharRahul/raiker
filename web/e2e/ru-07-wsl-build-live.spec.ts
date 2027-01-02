@@ -1,5 +1,5 @@
 /**
- * RT-WSL-BUILD-01: real model + enforced WSL2; no approval is accepted.
+ * Real model + enforced WSL2; no approval is accepted.
  * Qualification requires real copy writes and successful declared checks,
  * never the model's prose or acceptance of an ordinary approval.
  * Needs a running host and a local model that actually emits tool calls.

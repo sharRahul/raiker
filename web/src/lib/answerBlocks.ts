@@ -1,5 +1,5 @@
 /**
- * Quiet UI 04 — the visual answer blocks, as text and as grids.
+ * The visual answer blocks, as text and as grids.
  *
  * The runtime validates every block (`raiker/runtime/typed_parts.py`) and this
  * never re-checks it; it only turns an accepted block into the two other forms
@@ -242,7 +242,7 @@ export function blockCount(parts: readonly ContentPart[]): number {
   return parts.filter((part) => BLOCK_TYPES.has(part.type)).length;
 }
 
-/** QUI-A rules: more than this, and the answer is offered as a document. */
+/** The design rules: more than this, and the answer is offered as a document. */
 export const BLOCKS_PER_ANSWER = 3;
 
 const BLOCK_NAMES: Record<BlockType, string> = {
@@ -258,7 +258,7 @@ const BLOCK_NAMES: Record<BlockType, string> = {
 };
 
 /**
- * Quiet UI 04 — what a streaming answer shows of its `raiker:` blocks.
+ * What a streaming answer shows of its `raiker:` blocks.
  *
  * The typed parts arrive with the final response, so while a turn streams its
  * block was visible as raw JSON in a code sample and then replaced by the drawn

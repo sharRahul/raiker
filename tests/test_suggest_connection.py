@@ -1,4 +1,4 @@
-"""TOOL-72 / TOOL-126 — a turn offers a connection; it connects nothing."""
+"""A turn offers a connection; it connects nothing."""
 
 from __future__ import annotations
 

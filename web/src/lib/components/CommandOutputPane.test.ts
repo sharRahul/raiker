@@ -162,3 +162,26 @@ it("fills its tab without a second heading", async () => {
   expect(await screen.findByText("When Raiker runs a command, its output appears here.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /^Terminal/ })).toBeNull();
 });
+
+it("shows a command that ran before the toolbar opened the pane, and one that starts while it is open", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    vi.spyOn(api, "executionEnvironments").mockResolvedValue({ selected_profile_id: "native_sandbox", environments: [] });
+    const list = vi.spyOn(api, "commandRuns").mockResolvedValue({ runs: [] });
+    vi.spyOn(api, "commandOutput").mockResolvedValue({ chunks: [], next_after: 0 });
+    vi.spyOn(api, "commandReceipt").mockRejectedValue(new Error("no receipt"));
+    const first = { ...run, receipt_digest: null };
+    const view = render(CommandOutputPane, { sessionId: "sess_1", open: false });
+    await waitFor(() => expect(list).toHaveBeenCalled());
+
+    list.mockResolvedValue({ runs: [first] });
+    await view.rerender({ sessionId: "sess_1", open: true });
+    expect(await screen.findByText("git status --short")).toBeInTheDocument();
+
+    list.mockResolvedValue({ runs: [{ ...first, run_id: "cmd_2", safe_display: "npm run dev", state: "running" }, first] });
+    await vi.advanceTimersByTimeAsync(3300);
+    expect(await screen.findByRole("option", { name: /npm run dev/ })).toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});

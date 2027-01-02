@@ -1,4 +1,4 @@
-"""QUI-P02 — a conversation's profile is kept on the conversation.
+"""A conversation's profile is kept on the conversation.
 
 Decided 2026-10-25: Careful or Standard belongs to the conversation, not to the
 browser it was chosen in, so another device opening the same conversation sees

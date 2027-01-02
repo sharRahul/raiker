@@ -142,7 +142,7 @@ class TaskWorkspaceView(TypedDict):
     deleted: list[str]
     #: Produced by the task but never promotable: links, special files, `.git`.
     rejected: list[TaskWorkspaceRejection]
-    #: BD-4 — changed paths the owner also changed in the project since the copy
+    #: Changed paths the owner also changed in the project since the copy
     #: was taken. Apply refuses them unless each is chosen for overwrite.
     conflicts: list[str]
 
@@ -173,7 +173,7 @@ class TaskWorkspacePromoted(TypedDict):
     created: list[str]
     modified: list[str]
     deleted: list[str]
-    #: SB-5 — undo this Apply with POST /api/command-promotions/{id}/undo.
+    #: Undo this Apply with POST /api/command-promotions/{id}/undo.
     promotion_id: str
 
 
@@ -192,7 +192,7 @@ class TaskWorkspaceDiscarded(TypedDict):
 
 
 class MxcProbeView(TypedDict):
-    """RU-05 — the last measurement of Microsoft's MXC ProcessContainer here."""
+    """The last measurement of Microsoft's MXC ProcessContainer here."""
 
     available: bool
     reason_code: str | None
@@ -224,9 +224,14 @@ class CommandSandboxView(TypedDict):
     #: Off Windows, when it is not: the one command that installs it here, for
     #: this distribution's package manager; None when unknown.
     native_install_command: str | None
+    #: macOS, while commands use the system's own sandbox: the runner whose
+    #: ``--setup-account`` creates the optional sandbox accounts. None
+    #: everywhere else. The path alone, not the command: a path inside a longer
+    #: sentence is masked as if it were a credential.
+    macos_runner_path: str | None
     #: True only when the native probe measures every mandatory observation.
     enforced: NotRequired[bool]
-    #: RU-05 — Windows: the last MXC measurement, or None if never measured.
+    #: Windows: the last MXC measurement, or None if never measured.
     mxc: NotRequired[MxcProbeView | None]
 
 

@@ -1,9 +1,9 @@
 /**
  * Where a notice leads, and when the page being shown already says it.
  *
- * BUG-309. The dock showed *Approval needed* on Approvals, over the queue that
+ * The dock showed *Approval needed* on Approvals, over the queue that
  * listed the same approval, because nothing knew which page a notice was about.
- * The approval card had learned not to cover its own queue (FIXED-621); the
+ * The approval card had learned not to cover its own queue; the
  * notice about that approval had not. This is the rule for every destination,
  * not a patch for one: a notice whose subject is the page on screen is already
  * answered by that page.
@@ -43,11 +43,11 @@ export function noticeJourney(notice: RaikerNotification, unreadOnly = false): s
 const DESTINATIONS: Record<string, string> = {
   approval_pending: "#/approvals",
   critical_approval_pending: "#/approvals",
-  // QUI-F05 — a question is answered where it was asked, or on Approvals.
+  // A question is answered where it was asked, or on Approvals.
   question_pending: "#/approvals",
   task_finished: "#/tasks",
   task_failed: "#/tasks",
-  // BUG-322 — the notice about a damaged index opens its repair.
+  // The notice about a damaged index opens its repair.
   search_index_damaged: "#/observe?tab=overview&repair=indexes",
 };
 
@@ -104,7 +104,7 @@ export function answeredByPage(notification: RaikerNotification, hash: string): 
  * Kinds the approval card already presents on every page it stands on.
  *
  * The card is on every page but Approvals, and Approvals answers the notice
- * itself (BUG-309), so docking an approval notice would repeat what is on
+ * itself, so docking an approval notice would repeat what is on
  * screen — and covered page controls where it did. It stays unread: the bell
  * counts it and the record lists it, because seeing the card is not reading
  * the notice.

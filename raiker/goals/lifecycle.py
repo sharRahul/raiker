@@ -1,4 +1,4 @@
-"""One published lifecycle for a goal (PA-D01, UX state contract).
+"""One published lifecycle for a goal (UX state contract).
 
 Goal states are their own vocabulary, separate from task phases and runtime
 states: a goal is *waiting* when one of its steps is parked on a decision, and
@@ -73,14 +73,14 @@ STEP_SETTLED = frozenset({"done", "failed", "stopped", "blocked"})
 #: Criterion validators. ``steps_finish`` is deterministic — every step linked to
 #: the criterion finished — and is named as that, not as a judgement that the
 #: result is good. ``owner_confirms`` is the owner's own check of the result.
-#: ``build_verified`` (BUG-355) is independent evidence: every linked Build
+#: ``build_verified`` is independent evidence: every linked Build
 #: step's turn was classified ``completed_verified`` — each check the project
 #: declared ran, exactly as written, after the last change, and passed — by
 #: Raiker's own records, not by the model's claim.
-#: ``destination_confirmed`` (BUG-355) is a destination read-back: every linked
+#: ``destination_confirmed`` is a destination read-back: every linked
 #: step wrote somewhere outside Raiker and the destination itself confirmed what
 #: was written when Raiker read it back. Today that is a GitHub pull request
-#: (its receipt, BR-12); a step whose write was not confirmed is not evidence.
+#: (its receipt); a step whose write was not confirmed is not evidence.
 VALIDATORS = ("steps_finish", "owner_confirms", "build_verified", "destination_confirmed")
 #: Validators met from Raiker's own records, which therefore need a linked step.
 RECORD_VALIDATORS = frozenset({"steps_finish", "build_verified", "destination_confirmed"})

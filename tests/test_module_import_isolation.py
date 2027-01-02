@@ -1,4 +1,4 @@
-"""Every module under ``raiker`` imports on its own (BUG-326).
+"""Every module under ``raiker`` imports on its own.
 
 The app, the CLI and the test suite each import something first that happens to
 break an import cycle, so a cycle is invisible until a new script imports the

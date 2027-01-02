@@ -41,7 +41,7 @@
   import DesignCanvasRegion from "../components/DesignCanvasRegion.svelte";
   import DesignDocuments from "../components/DesignDocuments.svelte";
   import TabStrip from "../components/TabStrip.svelte";
-  // BUG-281 — the research turn already records every page it read; these are
+  // The research turn already records every page it read; these are
   // what make those records openable here rather than only in the conversation.
   import Markdown from "../components/Markdown.svelte";
   import SourceChips from "../components/SourceChips.svelte";
@@ -89,13 +89,22 @@
   }: { projects?: ProjectsList | null } = $props();
 
   /*
-   * DW-02 — two layers, one surface. **Images** is the Asset layer this view
+   * Two layers, one surface. **Images** is the Asset layer this view
    * has always been; **Documents** is the structured canvas beside it. The
    * link `#/design?view=documents` opens on the second.
    */
-  let mode = $state<"images" | "documents">(
-    window.location.hash.includes("view=documents") ? "documents" : "images",
-  );
+  const layerInLink = () => (window.location.hash.includes("view=documents") ? "documents" : "images");
+  let mode = $state<"images" | "documents">(layerInLink());
+  // The same link followed while Design is already open.
+  onMount(() => {
+    const follow = () => {
+      if (!/^#\/design(\?|$)/.test(window.location.hash) || mode === layerInLink()) return;
+      mode = layerInLink();
+      if (mode === "images") void load();
+    };
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  });
 
   let view = $state<ImageGenerationsView | null>(null);
   let modelsError = $state<string | null>(null);
@@ -186,7 +195,7 @@
   /** The size used when the prompt names no shape. */
   let defaultSize = $state("1024x1024");
   /*
-   * The object the next instruction is about. BUG-277's doing: until a request
+   * The object the next instruction is about. Until a request
    * could name a prior generation there was no subject to select.
    */
   let selectedId = $state<string | null>(null);
@@ -258,7 +267,7 @@
   });
 
   /**
-   * BUG-281 — the pages that research turn actually read, openable here.
+   * The pages that research turn actually read, openable here.
    *
    * The findings were the model's prose and nothing else. The turn *recorded*
    * its sources all along — every governed read enters the turn-source ledger,
@@ -273,7 +282,7 @@
   let researchSources = $state<TurnSourceView[]>([]);
 
   /*
-   * UX-DESIGN-03 — research the owner has turned into references. Building one
+   * Research the owner has turned into references. Building one
    * sends nothing: each is sent with a prompt only once its own box is ticked,
    * and then as its own audited argument rather than pasted into the prompt.
    */
@@ -349,8 +358,13 @@
    * configured for chat has no bearing on it — a profile appears here if and
    * only if it declares a model that draws.
    */
+  const localProfile = $derived(view?.local_profile);
+  const imageSources = $derived([
+    ...(localProfile ? [localProfile] : []),
+    ...(models?.profiles ?? []).filter(isReachableProfile),
+  ]);
   const imageChoices = $derived(
-    (models?.profiles ?? []).filter(isReachableProfile).flatMap((profile) =>
+    imageSources.flatMap((profile) =>
       imageCandidates(profile.image_models ?? []).map((model) => ({
         key: `${profile.profile_id}::${model}`,
         profileId: profile.profile_id,
@@ -367,7 +381,7 @@
    * the profile's chat model, so it says nothing of the one that draws. */
   const imageProfiles = $derived(
     imageChoices.map((item) => ({
-      ...models!.profiles.find((profile) => profile.profile_id === item.profileId)!,
+      ...imageSources.find((profile) => profile.profile_id === item.profileId)!,
       model: item.model,
       served_model_name: null,
       configured: true,
@@ -391,7 +405,7 @@
   );
 
   /**
-   * DW-04 — what the chosen provider's governed path does, from the runtime.
+   * What the chosen provider's governed path does, from the runtime.
    * A host that predates the field makes no claim, so nothing is withdrawn.
    */
   const providerOps = $derived.by(() => {
@@ -403,15 +417,14 @@
   const variations = $derived(selectedId === null && variationsOffered ? asked.count : 1);
 
   /**
-   * COMPOSER-09 — the same composer grammar as Chat and Build.
+   * The same composer grammar as Chat and Build.
    *
    * The bar holds the same controls, and none of Design's own: the shape and
    * the number of pictures are said in the prompt (`imageRequest.ts`).
    *
-   * The menus are deliberately short, and short *honestly*. COMPOSER-09
-   * describes edit, variations, outpaint, reference images and version compare;
+   * The menus are deliberately short, and short *honestly*. * describes edit, variations, outpaint, reference images and version compare;
    * of those, **edit and variations are implemented** — the governed endpoint
-   * takes a source generation and a count (BUG-277), and this composer sends
+   * takes a source generation and a count, and this composer sends
    * both. Outpaint and
    * reference images have no governed path and are therefore absent rather than
    * present and inert, which is the review's own acceptance test: "every exposed
@@ -432,18 +445,18 @@
   const addItems = $derived(composerMenu("add", "design", gates, HANDLED, readiness));
   const toolItems = $derived(composerMenu("tools", "design", gates, HANDLED, readiness));
 
-  // QUI-C04 — where the prompt goes, for the image model that will draw it.
+  // Where the prompt goes, for the image model that will draw it.
   const dataLocation = $derived.by(() => {
-    const profile = (models?.profiles ?? []).find((entry) => entry.profile_id === choice?.profileId);
+    const profile = imageSources.find((entry) => entry.profile_id === choice?.profileId);
     return choice === null || profile === undefined ? null : inferenceLocation(profile, choice.model);
   });
 
-  /** COMPOSER-06 — the parameters this press will use, as one inspectable line. */
+  /** The parameters this press will use, as one inspectable line. */
   /**
    * The Work project, named here as it is in Chat and Build.
    *
    * Design's research turns run inside this project like any other governed
-   * turn, and a generated picture carries `project_id` (BUG-282), so it is
+   * turn, and a generated picture carries `project_id`, so it is
    * filed against the project the composer names.
    */
   const project = $derived(
@@ -454,7 +467,7 @@
     ...(project !== null
       ? [
           /*
-           * UX-BUILD-05 — the link goes to this project, not to the list of
+           * The link goes to this project, not to the list of
            * them. Naming the project and then opening a page where the owner
            * has to find it again is the weak return path the review names; the
            * id is already here, so the link can carry it.
@@ -469,7 +482,7 @@
         ]
       : [
           /*
-           * UX-DESIGN-02 — the destination is stated before Generate even when
+           * The destination is stated before Generate even when
            * there is no project. Saying nothing let "no project" read as "the
            * project I had open last", and a picture filed nowhere is a real,
            * visible place: Unfiled. Choosing one is under `+`.
@@ -600,7 +613,7 @@
         answer: response.message ?? "",
         turnId: response.turn_id ?? "",
       };
-      // BUG-281 — read after the answer, and scoped to this turn. A failure
+      // Read after the answer, and scoped to this turn. A failure
       // here loses the chips and never the findings: provenance for an answer
       // that has already arrived must not be able to take the answer with it.
       closeSource();
@@ -610,7 +623,7 @@
         researchSources = sourcesForTurn(ledger.sources, response.turn_id);
       } catch (error) {
         researchSources = [];
-        // QUI-G06 — the findings stay; say that their pages could not be listed.
+        // The findings stay; say that their pages could not be listed.
         researchSourcesNote = recoveryFailure(
           "The pages this research read could not be listed",
           "The findings are kept; they cannot be opened as sources here.",
@@ -625,7 +638,7 @@
    * answers newest-first because it was written for a gallery.
    */
   /**
-   * NEW-PROJ-02 — the project a link arrived with, and the asset it named.
+   * The project a link arrived with, and the asset it named.
    *
    * A project's image strip had no per-asset action and one generic
    * `#/design` link, so an owner who had just been looking at a picture in a
@@ -650,12 +663,14 @@
       : all.filter((generation) => generation.project_id === arrivedWith.projectId),
   );
   /**
-   * QUI-L13 — once output exists, the three newest pictures sit above the
+   * Once output exists, the three newest pictures sit above the
    * composer as 56 px thumbnails, so the revision just made and the two before
    * it are one click from the canvas without opening the gallery.
    */
   const revisions = $derived(turns.filter((generation) => generation.has_image).slice(0, 3));
-  const primaryAction = $derived(designPrimaryAction(selectedId, variations));
+  const usingLocalImage = $derived(choice !== null && choice.profileId === localProfile?.profile_id);
+  const generationSubject = $derived(usingLocalImage ? null : selectedId);
+  const primaryAction = $derived(designPrimaryAction(generationSubject, variations));
 
   const REASONS: Record<string, string> = {
     disabled_by_capability_gate:
@@ -674,6 +689,10 @@
     prompt_too_long: "That prompt is too long.",
     image_response_missing_data: "The provider answered without an image.",
     image_response_not_base64: "The provider's image could not be decoded.",
+    local_image_runtime_missing: "Install the local image engine and all three model files on the host.",
+    local_image_runtime_failed: "The local image engine stopped before returning an image.",
+    local_image_stopped: "You stopped this image before it finished.",
+    local_image_runtime_timed_out: "The local image engine did not finish in time.",
     not_authorized_human: "Only you can generate an image.",
   };
 
@@ -695,6 +714,12 @@
     await tick();
     // With no images yet the page is a start screen: it opens at its heading.
     if (threadEl && turns.length > 0) threadEl.scrollTop = threadEl.scrollHeight;
+  }
+
+  /** What was just asked for is the last thing in the thread, so show it being made. */
+  async function toPlaceholder() {
+    await tick();
+    if (threadEl) threadEl.scrollTop = threadEl.scrollHeight;
   }
 
   async function load() {
@@ -748,7 +773,7 @@
     const sentText = sentDraft.text;
     const madeFrom = variations > 1 ? asked.prompt : sentText.trim();
     const count = making = variations;
-    const shape = size;
+    const shape = usingLocalImage ? "1024x1024" : size;
     busy = true;
     generatingPrompt = sentText.trim();
     // It is in the thread now; the box is free, and comes back if this fails.
@@ -756,8 +781,9 @@
     madeIn = null;
     const startedAt = performance.now();
     dropKeyboard();
+    void toPlaceholder();
     failure = null;
-    // REM-DESIGN-02 — what this request made, so it can be put on the canvas
+    // What this request made, so it can be put on the canvas
     // rather than at the top of a list. Declared out here because the reload
     // that finds it happens in `finally`, after a refusal as well as a success.
     let made: string | null = null;
@@ -772,7 +798,7 @@
         // The subject, when one is on the canvas. Its absence is what makes
         // this a plain generation rather than an edit, which is also what the
         // button has been saying.
-        ...(selectedId ? { source_generation_id: selectedId } : {}),
+        ...(generationSubject ? { source_generation_id: generationSubject } : {}),
         ...(count > 1 ? { variations: count } : {}),
         ...(project ? { project_id: project.project_id } : {}),
         ...(referencesToSend(references).length > 0
@@ -783,15 +809,17 @@
       madeIn = Math.round(performance.now() - startedAt);
     } catch (error) {
       if (sentDraft.text === "") sentDraft.text = sentText;
-      failure =
-        recoveryFailure("Image generation was not confirmed", "Your prompt is kept here; an image may already exist.", "Check image history before generating again.", error) + (error instanceof ApiError ? " " + readable(error.reasonCode ?? null) : "");
+      // An owner's own stop has one outcome, so it is not reported as a doubt.
+      failure = error instanceof ApiError && error.reasonCode === "local_image_stopped"
+        ? "You stopped this image before it finished. Your prompt is kept here."
+        : recoveryFailure("Image generation was not confirmed", "Your prompt is kept here; an image may already exist.", "Check image history before generating again.", error) + (error instanceof ApiError ? " " + readable(error.reasonCode ?? null) : "");
     } finally {
       busy = false;
       // Reloaded either way: a refusal is recorded, so the thread is where the
       // owner reads what happened even when this attempt failed.
       await load();
       /*
-       * REM-DESIGN-02 — the picture just made is the current work.
+       * The picture just made is the current work.
        *
        * Every generation went to the top of the history and nothing was
        * selected, so the canvas an owner had been composing on emptied itself
@@ -814,7 +842,7 @@
   }
 
   /**
-   * UX-DESIGN-02 — where a picture was filed, by the project's name, or
+   * Where a picture was filed, by the project's name, or
    * Unfiled. A project this owner can no longer see is named as such rather
    * than as Unfiled, because the row does say where it was filed.
    */
@@ -830,13 +858,13 @@
   let lifecycleNotice = $state<string | null>(null);
 
   /**
-   * UX-DESIGN-01 — put a picture away. It leaves the canvas and the gallery
+   * Put a picture away. It leaves the canvas and the gallery
    * and waits in Recently deleted; nothing is removed for good here.
    */
   async function deleteAsset(generationId: string) {
     lifecycleNotice = null;
     /*
-     * DW-05 — a picture placed in a design is asked about before it is put
+     * A picture placed in a design is asked about before it is put
      * away. The design keeps its layer either way; it shows the picture as
      * missing (and Check says so) until the picture is restored.
      */
@@ -876,7 +904,7 @@
   }
 
   /**
-   * DEC-07 step 4 — go back to an earlier version. The server makes a new
+   * Go back to an earlier version. The server makes a new
    * version on top of the one being looked at; nothing in the history moves.
    */
   async function revertAsset(headId: string, toId: string): Promise<void> {
@@ -970,11 +998,11 @@
     </div>
   {:else}
   <div class="thread" id="panel-images" role="tabpanel" aria-labelledby="tab-images" bind:this={threadEl}>
-    <!-- Beta plan VD-3 — image generation is a Preview until a real image
-         provider round trip is recorded (BUG-287). Said once, at the top. -->
+    <!-- Image generation is a Preview until a hosted image
+         provider round trip is recorded. Said once, at the top. -->
     <p class="preview-note" data-testid="image-preview-note">
       <span class="badge tone-warn">Preview</span>
-      Image generation has not been verified end to end with a real image provider in this beta.
+      Images made on this computer are tested end to end. Hosted image providers are not yet, in this beta.
     </p>
     {#if modelsError || loadError}
       <div class="notice notice-danger" role="alert">{modelsError ?? loadError}
@@ -984,7 +1012,7 @@
     {#if lifecycleNotice !== null}
       <p class="notice" role="alert">{lifecycleNotice}</p>
     {/if}
-    <!-- NEW-PROJ-02 — when a project sent the owner here, the canvas says so
+    <!-- When a project sent the owner here, the canvas says so
          and offers the way out. A filter nobody can see is a canvas that looks
          like it has lost work. -->
     {#if scoped}
@@ -1084,7 +1112,7 @@
         {#if researchSourcesNote}
           <p class="research-body research-note" role="status">{researchSourcesNote}</p>
         {/if}
-        <!-- BUG-281 — what the turn read, openable at the passage it used,
+        <!-- What the turn read, openable at the passage it used,
              without leaving Design for the conversation it ran in. -->
         {#if researchSources.length > 0}
           <SourceChips
@@ -1163,10 +1191,10 @@
     onsubmit={() => { if (!voiceActive) void generate(); }}
   >
     {#snippet left()}
-      <!-- FIXED-1400 — these sat outside the composer, under a "Workspace
+      <!-- These sat outside the composer, under a "Workspace
            options" disclosure, as a loose row of pills; they are the composer's
            own controls, in the bar, in the order Chat and Build use. -->
-      <!-- COMPOSER-09 — the same two entry points Chat and Build carry, so a
+      <!-- The same two entry points Chat and Build carry, so a
            person moving between the three Work modes finds the composer in the
            same shape each time. -->
       <ComposerActionMenu
@@ -1233,7 +1261,7 @@
         </div>
       {/if}
       {#if references.length > 0}
-        <!-- UX-DESIGN-03 — what may go with the prompt, and to whom. Unticked by
+        <!-- What may go with the prompt, and to whom. Unticked by
              default: a reference is sent only after the owner says so here,
              beside the name of the provider that would receive it. -->
         <ul class="references" aria-label="References">
@@ -1314,7 +1342,7 @@
         onchange={onVoiceDraft}
         onactivechange={(active) => (voiceActive = active)}
       />
-      <!-- COMPOSER-15 — the word names the act the press performs: Edit only
+      <!-- The word names the act the press performs: Edit only
            while an asset is on the canvas. -->
       <SendButton
         label={primaryAction}
@@ -1343,7 +1371,7 @@
   .revision:hover { border-color: var(--border-strong); }
   .revision.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .mode-switch { margin: 0 0 var(--space-3); }
-  /* NEW-PROJ-02 — the canvas saying which project it is scoped to. */
+  /* The canvas saying which project it is scoped to. */
   .scope-chip {
     display: flex;
     align-items: center;

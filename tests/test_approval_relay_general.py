@@ -1,6 +1,6 @@
-"""Workstream A / Slice A1 — immutable approval intent for the execution relay.
+"""Immutable approval intent for the execution relay.
 
-These tests pin the two A1 guarantees the relay must honour before it executes
+These tests pin the two guarantees the relay must honour before it executes
 an approved action:
 
 * the arguments hash captured at approval time is re-verified at execution time
@@ -183,7 +183,7 @@ def test_relay_refuses_and_expires_stale_approval(tmp_path: Path) -> None:
     assert store.load_approval("appr_1")["status"] == "expired"  # type: ignore[index]
 
 
-# ── Happy path is unaffected by A1 ───────────────────────────────────────────
+# ── Happy path is unaffected ───────────────────────────────────────────
 
 
 def test_relay_executes_untampered_in_ttl(tmp_path: Path) -> None:
@@ -213,7 +213,7 @@ def test_expire_approval_is_noop_once_resolved(tmp_path: Path) -> None:
     assert store.load_approval("appr_1")["status"] == "approved"  # type: ignore[index]
 
 
-# ── A2/A3 — generalized executor dispatch beyond write_file ──────────────────
+# ── Generalized executor dispatch beyond write_file ──────────────────
 
 
 def test_relay_dispatches_memory_write_end_to_end(tmp_path: Path) -> None:
@@ -288,7 +288,7 @@ def test_relay_dispatches_tier2_shell(tmp_path: Path) -> None:
         risk_level="medium",
         # `echo` is a shell builtin on Windows, whereas `python` is an
         # explicitly allowed executable on every supported test platform.
-        # RAIKER-2023: `python -c` is an interpreter escape and is refused by
+        # `python -c` is an interpreter escape and is refused by
         # the command policy, so this relay scenario uses a command that is not.
         arguments={"command": "echo relayed"},
     )
@@ -301,7 +301,7 @@ def test_relay_dispatches_tier2_shell(tmp_path: Path) -> None:
     assert store.load_approval("appr_1")["status"] == "executed"  # type: ignore[index]
 
 
-# ── A2 — execution-time re-governance: disabled target gate is refused ───────
+# ── Execution-time re-governance: disabled target gate is refused ───────
 
 
 def test_relay_refuses_disabled_target_gate_and_releases(tmp_path: Path) -> None:
@@ -329,7 +329,7 @@ def test_relay_refuses_disabled_target_gate_and_releases(tmp_path: Path) -> None
     assert store.load_approval("appr_1")["status"] == "pending"  # type: ignore[index]
 
 
-# ── A2 — single execution (pending → executing → executed) ───────────────────
+# ── Single execution (pending → executing → executed) ───────────────────
 
 
 def test_relay_executes_at_most_once(tmp_path: Path) -> None:
@@ -362,7 +362,7 @@ def test_relay_rejects_claimed_approval(tmp_path: Path) -> None:
     assert result.reason_code == "approval_already_resolved"
 
 
-# ── A2 — a relay may never execute another relay ─────────────────────────────
+# ── a relay may never execute another relay ─────────────────────────────
 
 
 def test_relay_cannot_target_another_relay(tmp_path: Path) -> None:
@@ -384,7 +384,7 @@ def test_relay_cannot_target_another_relay(tmp_path: Path) -> None:
     assert store.load_approval("appr_1")["status"] == "pending"  # type: ignore[index]
 
 
-# ── A4 — posture snapshot on approval_executed + revoked-session denial ──────
+# ── Posture snapshot on approval_executed + revoked-session denial ──────
 
 
 def test_relay_emits_approval_executed_with_posture(tmp_path: Path) -> None:
@@ -439,7 +439,7 @@ def test_relay_denies_revoked_session(tmp_path: Path) -> None:
 def test_delayed_build_write_requires_the_previewed_repository(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, selection: str | None,
 ) -> None:
-    from raiker.control.build_target import record_turn_target
+    from raiker.control.build_target import describe_target, record_turn_target
     from raiker.execution.commands.backends import native
     from raiker.execution.task_tree import TaskTree, TaskTreeAuthority
     from raiker.execution.workspaces import TaskWorkspaceRegistry
@@ -459,7 +459,7 @@ def test_delayed_build_write_requires_the_previewed_repository(
     registry.bind(owner, "sess_a", ws / "project", repository=ws / "app")
     record_turn_target(
         store, owner_principal_id=owner, session_id="sess_a", turn_id="turn_a",
-        target={"repo_kind": "local", "state": "ready", "folder": "app"},
+        target=describe_target(store, ws, owner, {"kind": "local", "local_subpath": "app"}),
     )
     authority = TaskTreeAuthority(
         PathAuthority(ws), TaskTree(registry, owner, "sess_a"), project_relative=True,
@@ -487,3 +487,54 @@ def test_delayed_build_write_requires_the_previewed_repository(
     assert (copy.root / "x.txt").read_text() == ("approved" if selection == "app" else "app")
     assert (ws / "project/app/x.txt").read_text() == "project/app"
     assert (ws / "app/x.txt").read_text() == "app"
+
+
+@pytest.mark.parametrize("evidence", [
+    "absent", "no_turn", "mixed", "bound", "broken", "empty", "wrong_session", "gone", "altered",
+])
+def test_unverifiable_build_write_stays_pending(tmp_path: Path, evidence: str) -> None:
+    from raiker.control.build_target import describe_target, record_turn_target
+    from raiker.events.types import make_event
+
+    ws = _ws(tmp_path)
+    store = SQLiteStore(ws)
+    owner = "principal_owner"
+    store.create_session("sess_a", str(ws), origin="chat" if evidence in {"mixed", "bound"} else "build")
+    store.insert_turn("sess_a", "turn_a", "Write notes")
+    if evidence == "bound":
+        from raiker.execution.commands.backends.native import task_workspace_registry
+
+        task_workspace_registry(ws).bind(owner, "sess_a", ws, repository=ws)
+    if evidence == "mixed":
+        EventLogWriter(store).append(make_event(
+            session_id="sess_a", turn_id="turn_a", event_type="prompt_received",
+            actor="agent_gateway", payload={"surface": "build"},
+        ))
+    if evidence in {"broken", "empty", "wrong_session", "gone", "altered"}:
+        (ws / "app").mkdir()
+        target = describe_target(store, ws, owner, {"kind": "local", "local_subpath": "app"})
+        if evidence == "gone":
+            (ws / "app").rmdir()
+        if evidence == "altered":
+            target["folder"] = "."
+        record_turn_target(
+            store, owner_principal_id=owner,
+            session_id="sess_b" if evidence == "wrong_session" else "sess_a", turn_id="turn_a",
+            target={} if evidence == "empty" else target,
+        )
+        if evidence == "broken":
+            store._execute("UPDATE build_turn_targets SET target_json = ?", ("{",))
+    action = tool_action(
+        "write_file", {"path": "notes.txt", "text": "changed"},
+        risk_level="medium", requires_approval=True, proposed_by=owner,
+    )
+    store.insert_tool_action(
+        action, "sess_a", None if evidence == "no_turn" else "turn_a", "approval_required",
+        owner_principal_id=owner,
+    )
+    store.insert_approval("appr_a", action.action_id)
+    result = ApprovalExecutionRelay(ws, store).execute(_relay_action("appr_a"), _human(store))
+    assert not result.ok and result.reason_code == "approval_repository_changed"
+    pending = store.load_approval("appr_a")
+    assert pending and pending["status"] == "pending"
+    assert not (ws / "notes.txt").exists()

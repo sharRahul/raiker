@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Set up the states the 2026-10-05 (third) live round drives through the product.
 
-The round proves quiet hours (DEC-21a), the routine doctor and run limit
-(DEC-12 steps 6 and 8) and damaged search indexes on the attention list
-(BUG-322, DEC-24 step 6). Some starting states take a night or a broken disk to
+The round proves quiet hours, the routine doctor and run limit
+and damaged search indexes on the attention list.
+Some starting states take a night or a broken disk to
 reach on their own: notices written during an interval that has since ended, a
 security notice raised by a monitor, a vector the disk mangled. This files each
 one through the product's own store — ``insert_notification`` decides every

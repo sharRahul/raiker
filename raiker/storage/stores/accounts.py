@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Local accounts, sign-in sessions, per-user settings and account recovery and
-purge (GCR-11).
+purge.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -47,7 +47,7 @@ class AccountStore:
         *,
         connection: sqlite3.Connection | None = None,
     ) -> None:
-        """Seed a newly created account's versioned capability baseline (BUG-239).
+        """Seed a newly created account's versioned capability baseline.
 
         ``INSERT OR IGNORE``, deliberately: this runs inside account creation,
         where nothing can already be stored, and the weaker write is what makes
@@ -488,7 +488,7 @@ class AccountStore:
     def account_deletion_preview(self: SQLiteStore, principal_id: str) -> dict[str, int]:
         """What :meth:`purge_account` would remove, counted the way it removes it.
 
-        DEC-10 step 8 — the confirmation said "sessions, settings and connector
+        The confirmation said "sessions, settings and connector
         credentials" whatever the account held. These are the same selections
         the purge sweeps by, so the number the owner reads before deleting is
         the number the delete removes.
@@ -660,7 +660,7 @@ class AccountStore:
         return dict(row) if row is not None else None
 
     def reasoning_retention_enabled(self: SQLiteStore, principal_id: str) -> bool:
-        """Has this owner asked for the model's working to be kept? (BUG-215)
+        """Has this owner asked for the model's working to be kept?
 
         Fail-closed in the privacy direction: an unreadable, missing, or
         differently-shaped settings blob means *not retained*. The one place the

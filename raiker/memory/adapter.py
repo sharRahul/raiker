@@ -1,4 +1,4 @@
-"""MEM-ADAPTER-04 — the contract an external memory adapter must satisfy.
+"""The contract an external memory adapter must satisfy.
 
 **No provider is enabled here, and none ships.** This module is the interface
 and the fail-closed preparation every future adapter call must go through, so

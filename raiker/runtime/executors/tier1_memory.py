@@ -46,7 +46,7 @@ class MemoryWriteExecutor:
                 summary="Memory write denied: no text provided.",
             )
         owner_principal_id = self._store.account_scope(principal.principal_id)
-        # §13.2 item 4 — Forget leaves a suppression tombstone. A write from a
+        # Forget leaves a suppression tombstone. A write from a
         # turn is not how something the owner forgot comes back; the owner adds
         # it again themselves on Memory if they want it.
         if self._store.memory_text_forgotten(text, owner_principal_id=owner_principal_id):

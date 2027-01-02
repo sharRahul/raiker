@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Notifications, security findings, monitoring state, capability containment and
-background worker health (GCR-11).
+background worker health.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -24,13 +24,13 @@ from raiker.notify.delivery_policy import decide as decide_presentation
 if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
 
-#: DEC-24 step 1 — how long a background pass may go unrecorded before it reads
+#: How long a background pass may go unrecorded before it reads
 #: as stale. The host tick records every fifteen seconds and the attached-folder
 #: watcher at most every two minutes when it is backing off, so five minutes is
 #: several missed cycles of the slowest, never one slow pass.
 BACKGROUND_PASS_STALE_SECONDS = 300
 
-#: DEC-21 — how long an unread notice absorbs the same notice raised again.
+#: How long an unread notice absorbs the same notice raised again.
 REPEAT_WINDOW_SECONDS = 600
 
 #: Kinds always written anew: a test the owner asked for twice is two tests.
@@ -166,11 +166,11 @@ class MonitoringStore:
         redacted human-readable copy (never a raw payload or token). Owner-scoped
         by ``principal_id``; shared across sources (findings + containment).
 
-        DEC-21a — whether it may interrupt is decided here, once, by the owner's
+        Whether it may interrupt is decided here, once, by the owner's
         delivery policy, and stored beside it. The row is written either way:
         quiet hours suppress presentation, never the record."""
         moment = now or datetime.now(UTC)
-        # DEC-21 — the same notice, still unread, raised again within the
+        # The same notice, still unread, raised again within the
         # window is a repeat of the first, not a new one: counted there, and
         # the OS command sees the count and does not alert again.
         if kind not in NEVER_DEDUPLICATED:
@@ -241,9 +241,9 @@ class MonitoringStore:
         return decide_presentation(settings, kind=kind, now=now, fallback_zone=zone)
 
     def notification_desktop_presentation(self: SQLiteStore, notification_id: str) -> str | None:
-        """How the desktop channel was decided for one notice (DEC-21a).
+        """How the desktop channel was decided for one notice.
 
-        A notice raised again (DEC-21 deduplication) reads ``muted`` here: its
+        A notice raised again (deduplication) reads ``muted`` here: its
         desktop alert, if any, was given the first time.
         """
         row = self._row(
@@ -261,7 +261,7 @@ class MonitoringStore:
     ) -> list[dict[str, Any]]:
         """Notices quiet hours held whose interval is over, still unread and unsummarised.
 
-        DEC-21a's end-of-interval summary. An approval notice whose approval has
+        The end-of-interval summary. An approval notice whose approval has
         been answered since is no longer relevant and is left out: the summary
         lists what still wants the owner, not a replay of the night.
         """
@@ -346,7 +346,7 @@ class MonitoringStore:
             )
             return cursor.rowcount > 0
 
-    # â”€â”€ Credential lifecycle + security-monitor state (Control Deck Task 5) â”€â”€
+    # ── Credential lifecycle + security-monitor state ──
 
     def upsert_credential_lifecycle(
         self: SQLiteStore,
@@ -645,7 +645,7 @@ class MonitoringStore:
     ) -> list[dict[str, Any]]:
         """Every recorded host-tick pass, worst first.
 
-        DEC-24 step 1 — a pass whose last record is older than
+        A pass whose last record is older than
         :data:`BACKGROUND_PASS_STALE_SECONDS` is ``stale``, not ``ok``. Health
         was read from the failure streak alone, so a tick that stopped running
         altogether — a host that hung, a worker that died — kept the last

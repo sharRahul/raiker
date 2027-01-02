@@ -46,7 +46,7 @@ class ConversionRefused(ValueError):
 
 
 class ConversionCancelled(ConversionRefused):
-    """The owner stopped this conversion while it was running (GCR-24).
+    """The owner stopped this conversion while it was running.
 
     A subclass, so a caller that only knows about refusals still catches it, and
     a caller that cares can tell the two apart. They are different sentences to
@@ -363,14 +363,14 @@ def conversion_artifacts(preview: ConversionPreview) -> tuple[Path, ...]:
     second model into it is the ordinary case, so the directory is never the
     boundary of a cleanup. These three paths are, and they are derived here
     rather than at each call site so the runner that writes them and the
-    cleanup that removes them cannot drift apart (GCR-19).
+    cleanup that removes them cannot drift apart.
     """
     intermediate, result = _output_paths(preview)
     return (intermediate, result, _provenance_path(Path(preview.output), result))
 
 
 def _source_fingerprint(source: Path, revision: str) -> str:
-    """What this conversion was made from, as a content-integrity claim (GCR-26).
+    """What this conversion was made from, as a content-integrity claim.
 
     Every included file's *content* is hashed: a path and a length are not an
     identity, and a weights file edited in place at the same length must change

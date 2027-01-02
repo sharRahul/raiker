@@ -17,7 +17,7 @@
   /**
    * The states, named as the different things they are.
    *
-   * REM-SET-UPDATES — the page printed only the backend's sentence, so an
+   * The page printed only the backend's sentence, so an
    * installation nobody had ever checked and one confirmed current a minute ago
    * both read as a paragraph of reassuring prose. Offered, verified, installed
    * and restart-required are not the same state, and the first of them is as far
@@ -34,7 +34,7 @@
   };
 
   /**
-   * GCR-16 — the build identity, said once and in one place.
+   * The build identity, said once and in one place.
    *
    * "Installed version" was the only thing this page said about which Raiker
    * this is, and it was one of four numbers that disagreed. It now names the
@@ -53,7 +53,7 @@
       : localDateTime(new Date(update.installation.built_at)),
   );
   /*
-   * Beta plan §2 — which stage this build is, and whether its signature was
+   * which stage this build is, and whether its signature was
    * checked. Unsigned is said plainly: a closed beta may ship unsigned, and an
    * owner must be able to see which one they are running.
    */
@@ -69,7 +69,7 @@
       ? ""
       : update.installation.signed
         ? update.installation.signing_publisher === "self_signed"
-          // IN-3 — the beta's Windows certificate is Raiker's own: the file is
+          // The beta's Windows certificate is Raiker's own: the file is
           // signed and checked, but Windows names no trusted publisher.
           ? "Signed by Raiker (self-signed — Windows shows Unknown publisher)"
           : "Verified by Raiker"
@@ -149,7 +149,7 @@
       </div>
       {#if update.channel}<div><dt>Channel</dt><dd>{update.channel.channel}</dd></div>{/if}
       {#if update.recovery_points.length}
-        <!-- DEC-21 Updates — a rollback is only as good as whether that build can
+        <!-- A rollback is only as good as whether that build can
              open this workspace's data. An older build refuses a database a newer
              one shaped, so each point says which it is, or that it is not known. -->
         <div>
@@ -178,7 +178,7 @@
            this is where the rest of the facts about the installation are. -->
       <div><dt>Licence</dt><dd>Apache License, Version 2.0</dd></div>
     </dl>
-    <!-- REM-SET-UPDATES — five different states, said as five different
+    <!-- Five different states, said as five different
          things. `Checked` is the one an owner cannot get from anywhere else:
          without it, "This is the newest release" reads the same whether it was
          confirmed a minute ago or never asked at all. -->
@@ -205,7 +205,7 @@
         and replaces files only if both verify. If the new version changes the database, Raiker
         backs it up first; after that, this version can be rolled back to only with that backup.
       </p>
-      <!-- DEC-21 Updates — what the update costs and what it changes, both read
+      <!-- What the update costs and what it changes, both read
            from the signed channel index before anything is fetched. A release
            published before either was recorded says so instead of guessing. -->
       <dl>
@@ -246,7 +246,7 @@
 </section>
 
 <style>
-  /* FIXED-1391 — this section rendered with no card and its terms stacked over
+  /* This section rendered with no card and its terms stacked over
      their values, the one Settings page that did. The same card and the same
      label · value rows as Security and Privacy. */
   .section-heading { margin-bottom: var(--space-3); }

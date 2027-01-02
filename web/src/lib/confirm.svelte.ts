@@ -1,5 +1,5 @@
 /**
- * QUI-F10 — one "Are you sure" for the whole app.
+ * One "Are you sure" for the whole app.
  *
  * Every confirmation used to be the browser's own `window.confirm`: a grey
  * system box that names the site instead of the action, can't say which

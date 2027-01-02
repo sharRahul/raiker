@@ -125,7 +125,7 @@ def serving_context(provider: str, endpoint: str, model: str, *, timeout: float 
             info = client.get(f"{root}/api/v0/models/{model}").json()
             value = info.get("loaded_context_length")
             return int(value) if value else None
-        # vLLM and other OpenAI-compatible servers publish max_model_len.
+        # vLLM and other chat-completions servers publish max_model_len.
         for entry in client.get(f"{root}/v1/models").json().get("data", []):
             if entry.get("id") == model and entry.get("max_model_len"):
                 return int(entry["max_model_len"])

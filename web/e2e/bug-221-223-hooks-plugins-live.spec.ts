@@ -3,11 +3,11 @@
  *
  * Two closures share one surface, so they share one spec:
  *
- * * **BUG-223** — twenty-two lifecycle events were specified and nine were
+ * * **Twenty-two lifecycle events were specified and nine were
  *   emitted. Seven more are wired now, and every event the schema accepts has a
  *   call site. The page has to say that: no rule and no catalogue entry may be
  *   marked "Never fires", because none of them are dead any more.
- * * **BUG-221** — installing a plugin recorded it and then provided nothing. A
+ * * **Installing a plugin recorded it and then provided nothing. A
  *   plugin may now contribute hook rules, which arrive at `plugin` scope, below
  *   every scope the owner controls. The page has to show the rules, credit them
  *   to the plugin that wrote them, and say what the plugin provides.
@@ -61,7 +61,7 @@ function removePluginContribution() {
 }
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -90,7 +90,7 @@ test("no accepted hook event is still marked as never firing (BUG-223)", async (
     .locator("xpath=ancestor::section[1]");
   await expect(catalogue).toBeVisible();
 
-  // The seven BUG-223 added, named individually: a count would pass on the
+  // The seven later events, named individually: a count would pass on the
   // wrong seven, and each of these is a call site that can be deleted.
   for (const event of [
     "SessionEnd",

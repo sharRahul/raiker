@@ -1,4 +1,4 @@
-"""GCR-05 — a governed execution must not run on the ASGI event loop.
+"""A governed execution must not run on the ASGI event loop.
 
 Raiker's tool execution is synchronous by design and ends, for a model-backed
 capability, in a provider call. Three routes used to perform that execution

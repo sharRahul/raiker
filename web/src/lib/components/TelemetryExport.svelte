@@ -24,7 +24,7 @@
   // A delivery leaves the machine, so it answers to `telemetry_export` like
   // every other Tier-2 capability. A closed gate returned the raw
   // `disabled_by_capability_gate` from the Deliver button — a code where a
-  // sentence and a route belong, which is the FIXED-370 defect in miniature.
+  // sentence and a route belong, which is the earlier defect in miniature.
   // Said before the press instead, through the same helper every other surface
   // uses, so this page cannot word it differently from the rest of them.
   let gates = $state<CapabilityGate[]>([]);
@@ -106,7 +106,7 @@
   }
 
   /**
-   * BUG-276 — a card must never let you believe events are flowing when
+   * A card must never let you believe events are flowing when
    * nothing has run since you last pressed the button. Either it names the
    * cadence it is delivered on, or it says it is on demand only.
    */
@@ -140,12 +140,12 @@
   }
 
   /**
-   * BUG-283 — what the last delivery did, as a sentence.
+   * What the last delivery did, as a sentence.
    *
    * The row printed `d.last_status` verbatim, so a failed run read
    * `telemetry_delivery_failed:fetch_failed:URLError` on the page. That was
    * survivable while delivery only happened when somebody pressed the button and
-   * watched the result; putting destinations on a cadence (FIXED-386) made an
+   * watched the result; putting destinations on a cadence made an
    * unattended failure the ordinary case, so the raw code is now what an owner
    * meets on a page they were not looking at when it happened.
    *

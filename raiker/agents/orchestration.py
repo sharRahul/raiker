@@ -49,7 +49,7 @@ MAX_TEAM_MEMBERS = 5
 # read-only runner makes no model calls, so this is a deterministic *estimate*
 # of the context a step would consume, not a live token meter. It exists so the
 # token budget is enforced today and already threaded through for model-driven
-# subagents (Workstream C3).
+# subagents.
 _CHARS_PER_TOKEN = 4
 
 
@@ -71,7 +71,7 @@ class SubagentStep:
 
 @dataclass(frozen=True)
 class SubagentBudget:
-    """Per-spawn resource budget (C1).
+    """Per-spawn resource budget.
 
     Four independent dimensions — steps, tool calls, wall-clock, and (estimated)
     tokens — each bounded and each enforced by :class:`SubagentRunner`. A breach
@@ -264,7 +264,7 @@ class SubagentRunner:
         (a model loop). Every step it names still passes the same allowlist,
         budgets, broker, policy and approvals as a fixed one.
 
-        The sink exists for B7. :class:`OrchestrationOutcome` is metadata-only on
+        The sink exists for delegated work. :class:`OrchestrationOutcome` is metadata-only on
         purpose — it is placed verbatim in an ``action_executed`` event payload —
         so a caller that needs the *findings* (the point of delegating a wide
         search) takes them through an in-process callback that never touches the
@@ -350,7 +350,7 @@ class SubagentRunner:
                     "steps_executed": executed,
                     "tools_used": sorted(set(tools_used)),
                     "status": status,
-                    # BUG-78 — who this spawn was. The caller needs these to mint
+                    # Who this spawn was. The caller needs these to mint
                     # the attestation that binds the findings to this spawn, and
                     # the audit trail needs them to prove which of several spawns
                     # in one turn produced a given result. Identifiers only: the

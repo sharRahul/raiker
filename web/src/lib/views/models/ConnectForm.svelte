@@ -53,7 +53,7 @@
   let removeBackups = $state(false);
   // The server reports only the variable's name; its value never arrives here.
   let useEnvironment = $state(false);
-  // BUG-349 — off by default and prefilled, so saving again keeps it.
+  // Off by default and prefilled, so saving again keeps it.
   let allowLinkLocal = $state(untrack(() => profile.allows_link_local === true));
   let open = $state(untrack(() => advanced));
   let error = $state<string | null>(null);
@@ -93,7 +93,7 @@
       return;
     }
     guidance = outcome.guidance;
-    // BUG-274 — the answer names a field, so the section holding it opens.
+    // The answer names a field, so the section holding it opens.
     if (outcome.workspaceRefused) open = true;
     if (guidance === null) {
       error =
@@ -163,7 +163,7 @@
           <span class="field-label">Name <small>(optional, for example Home GPU)</small></span>
           <input class="input" type="text" maxlength="40" placeholder="OpenAI-compatible" bind:value={label} />
         </label>
-        <!-- BUG-349 (D3) — a cloud metadata address is refused whatever this says. -->
+        <!-- A cloud metadata address is refused whatever this says. -->
         <label class="check">
           <input class="switch-input" type="checkbox" bind:checked={allowLinkLocal} data-testid="allow-link-local" />
           <span>
@@ -173,7 +173,7 @@
         </label>
       {:else}
         {#if profile.provider === "anthropic"}
-          <!-- BUG-274 — an identity-linked key acts inside one workspace. -->
+          <!-- An identity-linked key acts inside one workspace. -->
           <label class="field">
             <span class="field-label">Workspace ID <small>(identity-linked keys only)</small></span>
             <input

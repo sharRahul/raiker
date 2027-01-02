@@ -1,4 +1,4 @@
-"""Review 07 §4 — memory maintenance the owner reviews before anything changes.
+"""Memory maintenance the owner reviews before anything changes.
 
 :func:`maintenance_preview` reads; it writes nothing. It lists near-copies of
 the same fact (the newest is proposed to stay) and expired memories, each with

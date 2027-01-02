@@ -69,13 +69,13 @@ export function readinessForProfile(profile: ModelProfile): ModelReadinessView {
 }
 
 /**
- * BUG-314 — the profile a composer is about to send with, as the bound pair says.
+ * The profile a composer is about to send with, as the bound pair says.
  *
  * Chat, Build and Tasks each looked the bound `(profile, model)` up in the quick
  * list and fell back to the default, so a model reached through **Search all
  * models** — which is not in the quick list — was described by the default's
  * readiness and context window while the turn named the searched model. The
- * pair is resolved the way the picker resolves it (FIXED-723): the provider's
+ * pair is resolved the way the picker resolves it: the provider's
  * profile with the bound model. Raiker holds no observation for a pair it has
  * not checked, so it reads as *checked when you send*, and its context window
  * as unknown rather than the default's.
@@ -172,7 +172,7 @@ export function readinessForSelection(
 }
 
 /**
- * BUG-238 — a stale observation is not an unset-up model.
+ * A stale observation is not an unset-up model.
  *
  * A readiness observation expires so that no turn runs on a claim older than
  * the owner's window. It was also deciding whether the model was *configured*:
@@ -226,14 +226,14 @@ export function isChoosableModel(profile: {
   // a managed llama.cpp slot before anything is deployed into it.
   if (profile.configured === false) return false;
   // A provider the owner holds an account with is only reachable once they have
-  // connected it. Listing "Anthropic — Sonnet 5" on an instance with no
-  // Anthropic credential offered a model that cannot answer, which is the same
+  // connected it. Listing "Provider A — Sonnet 5" on an instance with no
+  // hosted provider credential offered a model that cannot answer, which is the same
   // mistake as listing a llama.cpp slot with nothing served.
   return profile.connection_configured === true || profile.off_machine !== true;
 }
 
 /**
- * REM-MODEL-01 — one answer to "could Raiker reach this profile right now".
+ * One answer to "could Raiker reach this profile right now".
  *
  * `isChoosableModel` above answers a picker's question: may this be *offered*?
  * A local profile nobody has checked is a legitimate choice there, because the
@@ -242,7 +242,7 @@ export function isChoosableModel(profile: {
  * — and each had invented its own answer to it out of `configured` and
  * `provider_detected`, neither of which has ever meant "reachable".
  *
- * The cost of that was concrete and is the one BUG-198 first found: a provider
+ * The cost of that was concrete and is this: a provider
  * whose key the last check *rejected* still read as usable, so the last screen
  * of first-run called a mode ready and the composer behind it could not send.
  * Both callers now come here, and both inherit the one rule the rest of the
@@ -266,7 +266,7 @@ export function isReachableProfile(profile: {
 }
 
 /**
- * BUG-311 — whether anything this owner can reach returns images.
+ * Whether anything this owner can reach returns images.
  *
  * Design researches on the chat model and draws on an image model, so a
  * decision that is "ready" says nothing about the drawing half. Setup's Ready
@@ -351,7 +351,7 @@ export async function refreshModelReadiness(
 }
 
 /**
- * Opportunistic background revalidation of the selected model (BUG-83).
+ * Opportunistic background revalidation of the selected model.
  *
  * A readiness observation expires, and until this existed nothing re-checked
  * it: a model that was ready five minutes ago became `stale` and the owner had
@@ -428,7 +428,7 @@ export async function revalidateSelectedModel(): Promise<void> {
   revalidationInFlight = true;
   try {
     const view = await api.models();
-    // BUG-238 — publish what this read already learned, even when no check is
+    // Publish what this read already learned, even when no check is
     // due. The server re-checks a stale model when it admits a turn, so the
     // stored observation can become `ready` without the browser asking; without
     // this the tick returned early and the composer kept saying "Re-checking
@@ -453,7 +453,7 @@ export async function revalidateSelectedModel(): Promise<void> {
 /** Start background revalidation; returns the stop function. */
 export function startReadinessRevalidation(): () => void {
   if (revalidationTimer !== undefined) return stopReadinessRevalidation;
-  // BUG-238 — run once immediately. A restart is exactly the moment an
+  // Run once immediately. A restart is exactly the moment an
   // observation is most likely to have aged out, and waiting a full tick before
   // the first check is what made "set up your model" the first thing an owner
   // saw after reopening Raiker.
@@ -477,7 +477,7 @@ export function stopReadinessRevalidation(): void {
 }
 
 /**
- * MD-5 — "Rate-limited until 14:32" while a provider's Retry-After is ahead,
+ * "Rate-limited until 14:32" while a provider's Retry-After is ahead,
  * in the owner's own clock; null once it has passed or when none was given.
  */
 export function rateLimitedLabel(until: string | null | undefined, now: number = Date.now()): string | null {

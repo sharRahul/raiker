@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F09 — undo what Raiker learned, in one place (Memory › Controls).
+   * Undo what Raiker learned, in one place (Memory › Controls).
    *
    * Two lists, each with **Undo**:
    *
@@ -44,7 +44,7 @@
   }
 
   onMount(() => void load());
-  // QUI-P02 acceptance — a rule made on an approval card shows here at once.
+  // A rule made on an approval card shows here at once.
   onMount(() => onPermissionsChanged(() => void load()));
 
   async function undoSkill(skill: SkillView): Promise<void> {
@@ -85,7 +85,7 @@
   }
 </script>
 
-<!-- FIXED-1433 — QUI-G01: the two lists sit side by side on a wide screen.
+<!-- The two lists sit side by side on a wide screen.
      Each is usually one line ("Nothing yet", "None in force"), and stacked they
      pushed Memory › Controls past its one-screen budget at 1440×900. -->
 <div class="controls-pair">

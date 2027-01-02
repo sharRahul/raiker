@@ -1,6 +1,6 @@
-"""DW-11 — a Design document as a presentation: one slide per frame.
+"""A Design document as a presentation: one slide per frame.
 
-BUG-348 named presentation formats as the last missing export. A deck is the
+An earlier change named presentation formats as the last missing export. A deck is the
 form a design is most often shown in, so every frame of the document becomes a
 slide, in document order, drawn by the same raster renderer PNG and PDF use (so
 the slide shows exactly what Check measured) and placed full-bleed on a slide
@@ -11,7 +11,7 @@ presentation part, one slide master and layout, a theme, and per slide one
 picture. Every frame's text is also kept as the slide's alternative text, so a
 screen reader and a search over the deck still find the words.
 
-Since 2026-11-18 (BUG-348 DW-11, "slides as editable shapes") each visible text
+Since 2026-11-18 ("slides as editable shapes") each visible text
 layer is a real text box over the picture, at its place, size, colour, weight,
 alignment and line height, and the picture is drawn without the text, so the
 words are edited in PowerPoint rather than painted into the slide.

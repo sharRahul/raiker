@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-A05 — items as columns, criteria as rows, the best value per row
+   * Items as columns, criteria as rows, the best value per row
    * marked "Best" in words.
    *
    * The runtime computed `best` from the row's stated rule (higher or lower is

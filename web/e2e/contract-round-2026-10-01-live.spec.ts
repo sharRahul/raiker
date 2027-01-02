@@ -1,5 +1,5 @@
 /**
- * The second 2026-10-01 round: OPT-01/OPT-02 Stage A, the rest of BUG-310 on
+ * The second 2026-10-01 round: generated API types, file handling on
  * Windows, and three first-run defects.
  *
  * Runs against a workspace reset with `scripts/reset_live_workspace.py` and a

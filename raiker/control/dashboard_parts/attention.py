@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""DEC-02 steps 2, 4 and 5 — one server-backed *Needs your attention* feed.
+"""One server-backed *Needs your attention* feed.
 
 Home put together its attention rail in the browser from three reads —
 approvals, runtime readiness and blocked tasks — so everything else that waits

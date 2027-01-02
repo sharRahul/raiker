@@ -1,4 +1,4 @@
-"""BUG-40 — the host control's API: state, pause, and a quit that warns first.
+"""The host control's API: state, pause, and a quit that warns first.
 
 Two routes here stop or restart the process serving them, so the tests that
 matter most are the ones that check they *don't*: an unauthenticated caller gets
@@ -160,7 +160,7 @@ def test_restart_records_the_exit_status_the_service_manager_restarts_on(
 def test_a_unit_that_does_not_run_this_host_cannot_restart_it(
     client: TestClient, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """RU-13: a unit registered while this host held the port joined it and exited."""
+    """A unit registered while this host held the port joined it and exited."""
     from raiker.api import routes_host
     from raiker.app.service import ServiceRegistration
 
@@ -214,7 +214,7 @@ def test_quit_and_pause_both_need_an_owner_session(client: TestClient) -> None:
     assert client.post("/api/host/restart", json={"confirm": True}).status_code == 401
 
 
-# --- BUG-251: browsing for a folder instead of typing one ---------------------
+# --- Browsing for a folder instead of typing one ---------------------
 
 
 def test_the_top_level_offers_somewhere_to_start(client: TestClient) -> None:
@@ -280,7 +280,7 @@ def test_a_location_that_is_gone_says_so_rather_than_looking_empty(
 def test_a_secret_shaped_directory_name_survives_the_listing(
     client: TestClient, tmp_path: Path
 ) -> None:
-    """BUG-268 — the redactor cannot tell a path segment from a credential.
+    """The redactor cannot tell a path segment from a credential.
 
     A directory name is a high-entropy string with no structure, so the response
     redactor rewrote ordinary folders as ``/[REDACTED_SECRET]`` and the picker

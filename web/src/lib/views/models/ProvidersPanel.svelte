@@ -59,7 +59,7 @@
     error = null;
     const vendor = runtime === "ollama" ? "Ollama" : "LM Studio";
     try {
-      // BUG-270 — the provider row offers this too, so the scheme check that
+      // The provider row offers this too, so the scheme check that
       // guards `window.open` lives in one place rather than in two that drift.
       await openRuntimeInstaller(runtime);
       // "come back and press Refresh" is Raiker asking the owner to

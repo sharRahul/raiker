@@ -1,9 +1,9 @@
-"""Backups of the encrypted store, and restoring one somewhere new (DEC-24 step 5).
+"""Backups of the encrypted store, and restoring one somewhere new.
 
 A workspace had no backup Raiker made itself. The lock screen's own advice for
 a damaged database — "restore the database from a backup" — pointed at
-something only an owner who had copied files by hand could have. DEC-17 step 8
-asks for a backup before an irreversible migration; DEC-24 step 5 for a
+something only an owner who had copied files by hand could have. Raiker
+needs a backup before an irreversible migration, and a
 consistent snapshot, a manifest, integrity verification, no plaintext staging,
 and restore into a *new* location.
 
@@ -19,7 +19,7 @@ What this is, exactly:
   content-addressed pre-images under ``.raiker/checkpoints``, and a knowledge
   upload names its file under ``.raiker/artifacts``; a restored database whose
   rows point at nothing would offer restores and sources it cannot deliver
-  (DEC-24 step 5, "referenced blobs"). Both trees are copied, and the manifest
+  ("referenced blobs"). Both trees are copied, and the manifest
   records each one's file count, size and a digest over every file, which
   verification recomputes. They are copied as the workspace keeps them —
   only the database is encrypted. The event log and attached folders are
@@ -37,7 +37,7 @@ What this is, exactly:
   checkpoint or upload file only where none of that name exists: checkpoint
   objects are named by their own hash, so an existing one is the same bytes,
   and an upload already there is newer than the backup.
-* **Except from the lock screen** (BUG-323). When the database will not open —
+* **Except from the lock screen**. When the database will not open —
   this key does not open it, or a newer Raiker shaped it — there is no running
   workspace to protect, and :func:`restore_in_place` is the way back: verify
   the backup, move the unopenable database and its memory files aside into
@@ -47,7 +47,7 @@ What this is, exactly:
   after the backup was taken (``raiker.storage.deletion_journal``), so a
   memory forgotten or a conversation deleted since does not come back.
 * **Each backup says which builds can open it.** The manifest records the
-  schema generation (DEC-17 step 8); a backup a newer Raiker made is listed and
+  schema generation; a backup a newer Raiker made is listed and
   refused here rather than opened as a downgrade.
 """
 
@@ -324,7 +324,7 @@ def key_fingerprint(workspace_root: Path) -> str:
 
 
 def _key_for(workspace_root: Path, fingerprint: str) -> bytes | None:
-    """The key a backup with ``fingerprint`` needs: the current one or a retired one (BUG-354)."""
+    """The key a backup with ``fingerprint`` needs: the current one or a retired one."""
     from raiker.auth.app_key import retired_key_path
 
     root = Path(workspace_root)
@@ -452,10 +452,10 @@ class BackupRecord:
     state: str = "verified"
     verified_at: str | None = None
     detail: str = ""
-    #: DEC-17 step 8 — ``PRAGMA user_version`` of the copy; 0 for a backup made
+    #: ``PRAGMA user_version`` of the copy; 0 for a backup made
     #: before generations were written, which every current build can open.
     schema_generation: int = 0
-    #: DEC-24 step 5 — each copied file tree's ``{files, bytes, sha256}``; empty
+    #: Each copied file tree's ``{files, bytes, sha256}``; empty
     #: for a backup made before trees were copied.
     trees: dict[str, dict[str, Any]] = dataclasses.field(default_factory=dict)
     #: The deletion-replay cutoff, captured *before* the export began, less a
@@ -548,7 +548,7 @@ def create_backup(connection: Any, workspace_root: Path, *, reason: str = "owner
         try:
             connection.execute("SELECT sqlcipher_export('raiker_backup')")
             # The export copies schema and rows, not the header's user_version,
-            # which is the schema generation a restore checks (DEC-17 step 8).
+            # which is the schema generation a restore checks.
             generation = int(connection.execute("PRAGMA main.user_version").fetchone()[0])
             connection.execute(f"PRAGMA raiker_backup.user_version = {generation}")
         finally:
@@ -811,7 +811,7 @@ def restore_backup(workspace_root: Path, backup_id: str) -> RestoredWorkspace:
         for name in FILE_TREES:
             if (source / name).is_dir():
                 _copy_tree(source / name, runtime / name)
-        # BUG-354 — a backup made before a key rotation opens with the retired
+        # A backup made before a key rotation opens with the retired
         # key, so the copy gets that key, not the running workspace's.
         backup_key = _key_for(root, checked.key_fingerprint)
         if backup_key is None:
@@ -826,7 +826,7 @@ def restore_backup(workspace_root: Path, backup_id: str) -> RestoredWorkspace:
         integrity, _migrations, _counts, _generation = _inspect(runtime / DATABASE, copy_hex)
         if integrity != "ok":
             raise BackupError("restore_damaged", integrity[:200])
-        # DEC-24 step 5 — the running workspace's later deletions, applied to
+        # The running workspace's later deletions, applied to
         # the copy before anyone opens it.
         applied, deletions_checked = _reapply_after(destination, root, checked.replay_cutoff)
         _integrity, _migrations, counts, _generation = _inspect(runtime / DATABASE, copy_hex)
@@ -856,7 +856,7 @@ class InPlaceRestore:
 
 
 def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
-    """BUG-323 — put a verified backup in place of a database that will not open.
+    """Put a verified backup in place of a database that will not open.
 
     Only for the lock screen's case, which the caller checks: there is no
     running workspace to protect, because nothing can open this one. In order:
@@ -896,7 +896,7 @@ def restore_in_place(workspace_root: Path, backup_id: str) -> InPlaceRestore:
     invalidate_workspace_connections(root)
     stamp = utc_now().replace(":", "").replace("-", "").split(".")[0]
     # Named for when, not for which backup: why.json says which. A backup id
-    # inside a path reads as a token to the response redactor (FIXED-799).
+    # inside a path reads as a token to the response redactor.
     held = quarantine_dir(root) / stamp
     suffix = 1
     while held.exists():

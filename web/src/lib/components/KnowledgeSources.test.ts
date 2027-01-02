@@ -1,5 +1,5 @@
 /**
- * BUG-305 — what Raiker can read, in one list.
+ * What Raiker can read, in one list.
  *
  * The two controllers stay two; the owner's question gets one answer. What has
  * to be true on screen is that a row says which kind it is, whether recall and

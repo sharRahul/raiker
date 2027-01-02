@@ -1,6 +1,6 @@
 """Asking the channel, and taking what it offers.
 
-BUG-44. :mod:`raiker.app.installation` decides what an installation *is* and
+:mod:`raiker.app.installation` decides what an installation *is* and
 :mod:`raiker.app.update` decides what may be installed; this is the small piece
 that moves bytes between them. It is separate so that every decision either side
 is testable without a network, and so the one function that does egress is one
@@ -199,7 +199,7 @@ def download_and_apply_desktop(
     fetch: Fetcher | None = None,
     install: object | None = None,
 ) -> object:
-    """DIST-10 — fetch the offered desktop installer, verify it, and install it.
+    """Fetch the offered desktop installer, verify it, and install it.
 
     The same bounded fetch and the same schema-1 manifest check as the payload
     path; what differs is only the last step, which belongs to

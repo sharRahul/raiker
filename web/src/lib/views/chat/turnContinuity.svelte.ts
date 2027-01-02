@@ -1,14 +1,14 @@
 import { failure } from "../../errorCopy";
 /**
- * UX-CHAT-01 — the Continuity actions, out of ChatView.
+ * The Continuity actions, out of ChatView.
  *
- * UX-CHAT-05 grouped a turn's actions as Conversation, Evidence and
+ * An earlier change grouped a turn's actions as Conversation, Evidence and
  * Continuity; this is the third group's state machine, with one owner:
  *
- * * **Branch from here** (C14) opens a second conversation from a turn's
+ * * **Branch from here** opens a second conversation from a turn's
  *   checkpoint, so two lines of thought exist side by side. This conversation
  *   keeps every turn it had, and the branch says where it grew from.
- * * **Rewind to before this turn** (B18) resolves the turn's checkpoint and
+ * * **Rewind to before this turn** resolves the turn's checkpoint and
  *   opens the shared rewind funnel. It performs nothing itself.
  * * **Summarise up to here** (backlog #9) shortens what the *model* is sent and
  *   removes nothing from the transcript, which is why the notice says so
@@ -105,7 +105,7 @@ export class TurnContinuity {
         this.notify("No checkpoint was written for that turn, so there is no point to branch from.");
         return;
       }
-      // As Claude Code's rewind restores the conversation: the branch carries
+      // The branch carries
       // the exchanges up to this turn, not only a summary of them.
       const branch = await api.branchConversation(point.checkpoint_id, "", true);
       if (!stillHere()) return;

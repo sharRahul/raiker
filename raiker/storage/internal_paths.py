@@ -54,7 +54,7 @@ def internal_io_path(path: str | Path) -> Path:
     # the prefix when the plain path does not resolve to the same file, which
     # happens while a directory on it is being created by another thread. That
     # is already the transport form; read as UNC it became `\\?\UNC\?\C:\…`, a
-    # network path that does not exist (BUG-310).
+    # network path that does not exist.
     already_extended = _validated_extended(normalized)
     if already_extended:
         return Path(already_extended)

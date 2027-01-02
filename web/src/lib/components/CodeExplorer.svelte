@@ -1,7 +1,7 @@
 <script lang="ts">
   import { failure } from "../errorCopy";
   /**
-   * B13 — the repository, on screen, in Build.
+   * the repository, on screen, in Build.
    *
    * Build could change a repository and never show it. Seeing what the agent
    * was working in, or reading the file it just changed, meant leaving the app;
@@ -66,7 +66,7 @@
   let fileLoading = $state(false);
   let fileNotice = $state<string | null>(null);
   let fileTruncated = $state(false);
-  // B10 — what a parser sees in the open file. Null while nothing is known,
+  // What a parser sees in the open file. Null while nothing is known,
   // which is deliberately distinct from "checked and clean": the strip renders
   // nothing until the read comes back, rather than claiming a clean file it has
   // not looked at.
@@ -252,7 +252,7 @@
           </button>
         </span>
       </header>
-      <!-- B10 — the workspace could show a file and not say that it no longer
+      <!-- The workspace could show a file and not say that it no longer
            parses, which is the one thing an owner most wants to know about a
            file the agent just edited. Three states, and the third is the point:
            problems, checked-and-clean, and *not checked* for a language this
@@ -495,7 +495,7 @@
   .child-note {
     padding-left: calc(var(--depth, 0) * 0.75rem + 1.1rem);
   }
-  /* B10 — problems sit between the file's name and its text, where an editor
+  /* Problems sit between the file's name and its text, where an editor
      puts them, and scroll on their own so a file with many never pushes the
      code off screen. */
   .problems {

@@ -1,4 +1,4 @@
-"""A plugin signature states what it actually proved (BUG-79)."""
+"""A plugin signature states what it actually proved."""
 from __future__ import annotations
 
 import hashlib

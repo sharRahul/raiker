@@ -1,4 +1,4 @@
-"""§13.2 item 4 — Forget leaves a suppression tombstone.
+"""Forget leaves a suppression tombstone.
 
 "Forget excludes immediately and records a suppression tombstone so the same
 source does not silently re-create it." A forgotten memory kept its row and its

@@ -1,6 +1,6 @@
 """The external build tools a release is allowed to fetch, pinned by digest.
 
-GCR-41. A moving tag such as the AppImage project's `continuous` release is
+A moving tag such as the AppImage project's `continuous` release is
 never fetched: two builds of the same Raiker commit a week apart would contain
 different build-tool bytes while every other part of the release process is
 deterministic (sorted zip members, one fixed timestamp, normalised modes,

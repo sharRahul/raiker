@@ -1,10 +1,10 @@
-"""Notifications by event (Quiet UI 06, QUI-F05).
+"""Notifications by event.
 
 Five switches — Approval needed, Input needed, Response ready, Task failed,
 Background task finished — beside the security and extension ones. Muting is
 never approving: a muted notice is still recorded and counted. *Approval
 needed* and *Input needed* reach the desktop alert only, because inside Raiker
-work waiting on the owner always shows (DEC-21a). A critical approval has no
+work waiting on the owner always shows. A critical approval has no
 switch at all.
 """
 

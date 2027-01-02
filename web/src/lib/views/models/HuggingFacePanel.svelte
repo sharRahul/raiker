@@ -49,7 +49,7 @@
     loadingTrending = true;
     hubUnreachable = false;
     try {
-      // BUG-296 — the probe now *says* it could not reach the Hub rather than
+      // The probe now *says* it could not reach the Hub rather than
       // failing, so this reads the answer instead of inferring it from a throw.
       // The throw branch stays for a request that never got an answer at all.
       const trending = await api.trendingHuggingFace();
@@ -116,7 +116,7 @@
       error = failure("Could not estimate the model download", "Download size and placement could not be confirmed.", "Check the approved destination folder, then select the file again.", e);
     }
   }
-  // GCR-22 — the download is a durable background operation, never held inside
+  // The download is a durable background operation, never held inside
   // the request, so this panel follows it: the same job Activity shows, watched
   // here until it can offer the conversion step.
   let downloadingOperationId = $state<string | null>(null);
@@ -526,7 +526,7 @@
         >{/if}
     </section>{/if}
   <!--
-    GCR-22 — the download is a durable operation, so it has a state worth
+    The download is a durable operation, so it has a state worth
     showing while it runs, and a Cancel that reaches it. Leaving this page does
     not stop it: Activity is the same job under a different heading.
   -->

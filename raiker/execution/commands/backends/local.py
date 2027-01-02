@@ -26,7 +26,7 @@ from raiker.runtime.command_policy import (
 
 
 class LocalStrictBackend:
-    # BUG-194 — background and PTY are now measured properties of the platform
+    # Background and PTY are now measured properties of the platform
     # rather than blanket refusals. `background` is a lifecycle the service owns
     # (a lease, a supervisor that dies with Raiker, and a durable run row), and
     # costs this backend nothing extra: the runner has always been asynchronous,
@@ -38,7 +38,7 @@ class LocalStrictBackend:
         background=True,
         pty=pty_supported(),
         input=pty_supported(),
-        # BUG-194 — a background run started here lives in a detached
+        # A background run started here lives in a detached
         # supervisor where the platform has one, so a restart of Raiker
         # reattaches to it rather than reconciling it to `lost`. Read from the
         # platform for the same reason `pty` is: on Windows this is false, and
@@ -70,7 +70,7 @@ class LocalStrictBackend:
         environment = sandbox_environment(workspace_root=request.workspace_root)
         argv = list(portable_command(request.argv_template))
         resolved_sink = sink or MemoryCommandSink()
-        # BUG-194 — a background run goes into a detached supervisor where the
+        # A background run goes into a detached supervisor where the
         # platform has one, so a restart of Raiker can reattach to it instead of
         # reconciling it to `lost`. A foreground run does not: it cannot outlive
         # the turn that is waiting on it, so a process that outlives Raiker would

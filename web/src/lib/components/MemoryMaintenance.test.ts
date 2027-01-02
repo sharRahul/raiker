@@ -1,4 +1,4 @@
-// Review 07 §4 — maintenance is a preview first; only ticked changes apply.
+// Maintenance is a preview first; only ticked changes apply.
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";

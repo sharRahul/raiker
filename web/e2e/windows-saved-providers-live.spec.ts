@@ -1,4 +1,4 @@
-﻿/** MD-1: requires provider credentials already saved through the owner UI. */
+﻿/** Requires provider credentials already saved through the owner UI. */
 import { expect, test } from "@playwright/test";
 import { hostedProviderCard, keepModelAvailable, refreshHostedReadiness, chooseModelForTurn, signInAsOwner } from "./hosted-provider";
 import { LIVE_BASE as BASE, sendTurn } from "./live";

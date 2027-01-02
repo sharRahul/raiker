@@ -1,10 +1,8 @@
 /**
- * RU-08 — Diagnostics lists this machine's readiness, each check with its fix,
+ * Diagnostics lists this machine's readiness, each check with its fix,
  * against a running host (any fresh workspace; no model or key is needed):
  *
  *   raiker-web --workspace <ws> --port 8765 --no-browser
- *
- * Live case (docs/architecture/WEB_APP_LIVE_TEST.md): RT-HEALTH-01.
  */
 import { join } from "node:path";
 
@@ -33,7 +31,7 @@ test("RT-HEALTH-01 — Diagnostics lists this machine's checks with their fixes"
   await card.getByText(/checks? pass/).click();
   await expect(card).toContainText("Operating system");
   await expect(card).toContainText("Free storage");
-  // RT-HEALTH-02/03 — what first run sets up (RT-HEALTH-03: the model and disk-and-memory facts), each with the page that fixes it.
+  // What first run sets up (the model and disk-and-memory facts), each with the page that fixes it.
   const facts = card.getByTestId("health-facts");
   for (const label of ["Model", "Disk and memory", "Command sandbox", "Backups", "Search by meaning", "Voice", "Updates", "Always-on host"]) {
     await expect(facts).toContainText(label, { timeout: 30_000 });

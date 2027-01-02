@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F03 — goals noticed in conversation.
+   * Goals noticed in conversation.
    *
    * When this conversation's latest request is an aim that also came up in
    * another conversation, offer once: *This looks like an ongoing goal. Track

@@ -110,7 +110,7 @@ CAPABILITY_LABELS: dict[str, str] = {
     CAPABILITY_TOOL: "Tool",
 }
 
-# Circuit-breaker thresholds (BUG-76). Deliberately small and deterministic: a
+# Circuit-breaker thresholds. Deliberately small and deterministic: a
 # component that has failed three times in a row is down, and one doomed call
 # per cooldown is enough to notice it has recovered.
 BREAKER_FAILURE_THRESHOLD = 3
@@ -391,7 +391,7 @@ class CapabilityContainment:
 
 
 class CapabilityBreaker:
-    """Consecutive-failure circuit breaker for any capability subject (BUG-76).
+    """Consecutive-failure circuit breaker for any capability subject.
 
     Every bound Raiker previously enforced on a runaway loop was a *budget* —
     per-turn tool calls, subagent dimensions, API rate limits, per-job retries —

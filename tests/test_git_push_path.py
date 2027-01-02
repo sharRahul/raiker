@@ -1,6 +1,6 @@
-"""BUG-67 — the governed push, and BUG-66 — the repository it runs in.
+"""The governed push, and the repository it runs in.
 
-B11 let the agent create a branch and record a commit on it, and stopped there:
+The write path let the agent create a branch and record a commit on it, and stopped there:
 the branch existed only on this machine, so ``github_write`` could not open a
 pull request for a head GitHub had never seen. "Make the change, commit it, open
 the PR" broke in the middle. This suite pins what closes that gap:
@@ -17,7 +17,7 @@ the PR" broke in the middle. This suite pins what closes that gap:
 - the execution never forces and never deletes, runs no repository hook, and
   keeps the credential out of the command line;
 - and the git tools run in the repository the owner *selected* in Build rather
-  than always in the workspace root (BUG-66).
+  than always in the workspace root.
 """
 
 from __future__ import annotations
@@ -104,7 +104,7 @@ _TOKEN = "ghp_test_token_value"
 
 
 def _snapshot(repo: Path, *args: Any) -> dict[str, Any]:
-    """A proposal for an owner who holds a credential (the broker's answer, BUG-334)."""
+    """A proposal for an owner who holds a credential (the broker's answer)."""
     return proposed_push_snapshot(repo, *args, credential_configured=True)
 
 
@@ -154,7 +154,7 @@ class TestPolicy:
         assert decision.decision == "needs_approval"
 
     def test_the_capability_is_never_hard_denied(self, tmp_path: Path) -> None:
-        # FIXED-98's invariant: a capability the runtime authority routes on but
+        # The invariant: a capability the runtime authority routes on but
         # which is in neither policy set is answered `unknown_or_denied_tool` on
         # its way to the executor that was built to carry it out.
         engine = PolicyEngine(StaticPolicyConfig(tmp_path))
@@ -162,7 +162,7 @@ class TestPolicy:
         assert decision.decision == "needs_approval"
 
     def test_push_is_its_own_capability(self) -> None:
-        # The whole point of BUG-67: letting the agent commit is not letting it
+        # The whole point: letting the agent commit is not letting it
         # publish, so the two cannot share one switch.
         assert CAPABILITY_GATE_MAP["git_push"] == _CAP
         assert CAPABILITY_GATE_MAP["git_branch"] == "git_write_execution"
@@ -220,7 +220,7 @@ class TestProposalFailsClosed:
         assert result["error"]["type"] == "unknown_branch"
 
     def test_an_ssh_remote_needs_a_selected_ssh_key(self, repo: Path, allowed: None) -> None:
-        # ADD-27 GH-22 — an SSH remote is pushed with the owner's selected key and
+        # An SSH remote is pushed with the owner's selected key and
         # nothing else; a token cannot stand in for it, nor a key for a token.
         _git(repo, "remote", "set-url", "origin", "git@github.com:owner/repo.git")
         refused = proposed_push_snapshot(repo, credential_method="pat")
@@ -376,14 +376,14 @@ class TestExecution:
         assert "--delete" not in command and "--mirror" not in command
         # The refspec is written out in full, so a branch name can neither be
         # read as an option nor move a ref it does not name.
-        # BUG-336 — the source is the commit the snapshot found, not the name,
+        # The source is the commit the snapshot found, not the name,
         # so nothing committed after it can ride along.
         assert command[-1] == f"{_git(repo, 'rev-parse', 'main')}:refs/heads/main"
 
     def test_the_pushed_ref_is_read_back_under_the_same_loan(
         self, repo: Path, allowed: None, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """ADD-27 GH-54 — the receipt says what the remote holds, not what git said."""
+        """The receipt says what the remote holds, not what git said."""
         seen = self._capture(monkeypatch)
         result = push_branch(repo, credential=_TOKEN)
         receipt = result["receipt"]
@@ -533,7 +533,7 @@ class TestUnperformableProposal:
 
 
 class TestSelectedRepository:
-    """BUG-66 — the git tools run in the repository the owner picked."""
+    """The git tools run in the repository the owner picked."""
 
     @pytest.fixture
     def workspace(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:

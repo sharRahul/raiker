@@ -29,7 +29,8 @@ something simpler.
 
 This table records the original baseline, not current release readiness. The
 dated per-item status table below supersedes it: the 0.9.0 personal beta was
-published on 2026-11-29, and RU-17 portable migration is implemented and
+published on 2026-11-29 and is no longer available (the first official release
+will be 0.1.0), and RU-17 portable migration is implemented and
 qualified on two hosts. Installation instructions live in
 [Getting started](../guide/getting-started.md#install-the-desktop-app).
 
@@ -39,7 +40,7 @@ qualified on two hosts. Installation instructions live in
 | **Linux** enforces the command sandbox (Bubblewrap + seccomp) on a stock install. | [Native sandbox migration](../architecture/NATIVE_SANDBOX_MIGRATION.md) |
 | **Windows already has a native sandbox without WSL2**: the restricted-account boundary (`RaikerSandbox` users, a Job Object, an outbound firewall rule and a WFP loopback filter). It measured every observation enforced on the owner's Windows 11 PC and ran Node, Git, MSYS and system Python. It is not on by default because its one-time setup needs an administrator and exists only as a command (`raiker-command-runner --setup-account`). | [Windows restricted-account sandbox](../architecture/WINDOWS_RESTRICTED_ACCOUNT_SANDBOX.md) |
 | AppContainer, the older Windows boundary, fails a real `.git` ACL test and blocks ordinary toolchains. WSL2 measured enforced on 2026-11-08. | [TO_BE_FIXED § native sandbox](TO_BE_FIXED.md#release-blocker-native-sandbox-migration-incomplete) |
-| **macOS** has a sandbox account under Seatbelt, passing macOS 15 CI, set up only from the command line with `sudo`. | [macOS sandbox account](../architecture/NATIVE_SANDBOX_MIGRATION.md#macos-sandbox-account-2026-11-01-implemented-measured-on-macos-15-ci) |
+| **macOS** runs commands in its built-in sandbox with no setup (2027-01-02). The sandbox account, set up with `sudo`, is optional. | [macOS built-in sandbox](../architecture/NATIVE_SANDBOX_MIGRATION.md#macos-built-in-sandbox-by-default-2027-01-02) |
 | Permissions lists 80 rows over 70 capabilities; Settings has 16 sections. | `web/src/lib/capabilityModel.ts`, `web/src/lib/settingsSections.ts` |
 | Pause stops filing new goal steps; a running step finishes its turn. Stop interrupts at the next safe boundary but cannot resume. | [BUG-355](TO_BE_FIXED.md#bug-355--goals-ship-without-intake-from-chat-validator-backed-criteria-or-a-restart-scenario) |
 | Goals and routines run only while Raiker is open; Restart from Settings needs `systemd --user` or `launchd`. | [Remote access](../architecture/REMOTE_ACCESS.md) |
@@ -48,6 +49,10 @@ qualified on two hosts. Installation instructions live in
 
 ## Status — 2026-11-25
 
+**Reviewed against PR #274.** The original dates below identify the evidence
+for each item. The release workflow now numbers the draft automatically.
+The first public version starts at `0.1.0`. Earlier beta records are historical.
+
 What is done and what is left, item by item. *Done* means shipped and tested;
 *partly done* names the slice that shipped; the live journey on a published
 build is still owed for every item (the regular-use journeys in
@@ -55,8 +60,8 @@ build is still owed for every item (the regular-use journeys in
 
 | Item | State | Done | Left |
 |---|---|---|---|
-| RU-01 Publish user releases | Partly done | [Raiker 0.9.0](https://github.com/sharRahul/Raiker/releases/tag/v0.9.0) published 2026-11-29 as a GitHub pre-release from green `main` (beta channel; Windows self-signed, Linux GPG, macOS unsigned); the updater accepts only `X.Y.Z`, so betas are `0.9.N` on the beta channel rather than `0.9.0-beta.N`; Getting started links to it; `SHA256SUMS.txt` on the page and attached by every future draft ([FIXED-1637](FIXED_ITEMS.md#fixed-1637--the-release-page-had-no-sha256sumstxt)) | Clean installs on Windows 11 and Ubuntu 24.04 from the release page **2026-12-15:** the `v0.9.0` tag remains but GitHub has no release behind it (the releases API returns 404), so it cannot serve as the upgrade rehearsal's baseline until a release is published again. |
-| RU-02 Update in place | Open | — | Update channel, Roll back, data kept across both |
+| RU-01 Publish user releases | Draft workflow complete | `scripts/next_version.py` assigns the version, `scripts/release_gate.py` checks the commit, and `release.yml` builds and verifies five downloads before creating a draft. See `tests/test_release_workflow.py`. | Publish the approved draft and check clean installs from the public page. |
+| RU-02 Update in place | Partly done | Release notification and installer download are implemented. Verified installer handoff, AppImage replacement and bundle recovery have automated tests in `tests/test_desktop_update.py` and `tests/test_update_handoff.py`. | Verify notification against a published release and rehearse upgrade and rollback with retained user data on each supported path. |
 | RU-03 Windows sandbox without WSL2 | Partly done | WSL2 is used by itself when it is set up and the owner never chose ([FIXED-1563](FIXED_ITEMS.md#fixed-1563--windows-refused-every-command-until-the-owner-found-the-sandbox-setting)); commands, hooks and generated MCP servers run there on the distribution's `python3`/`node` ([FIXED-1560](FIXED_ITEMS.md#fixed-1560--with-wsl2-chosen-mcp-servers-and-hooks-still-had-no-boundary-on-windows)); a source checkout's Linux runner is documented in Troubleshooting | The restricted-account boundary stays refused until its three code gaps close (per-task profile reset, explicit descendant ACLs and explicit allows below denied drives, loopback-port approximation); logon rights are denied and verified on the owner's PC (SB-1-LOGON-01, 2026-11-29); its setup in Raiker's first run |
 | RU-04 Linux | **Done** | Bubblewrap enforced and the RU-J4 Build turn (create, test, change, test again) passing on an Ubuntu VM ([record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-16-regular-use-journeys-on-linux)); Health, Settings and the posture gate name the distribution's Bubblewrap install command when it is missing ([FIXED-1570](FIXED_ITEMS.md#fixed-1570--linux-without-bubblewrap-was-reported-as-sandboxed)) | macOS moved to RU-23, outside ready to use |
 | RU-05 WSL2 and MXC options | Partly done | WSL2 available and measured; Raiker's runner measures MXC with telemetry routing off ([FIXED-1620](FIXED_ITEMS.md#fixed-1620--mxc-could-only-be-measured-by-a-node-script-outside-raiker-with-microsofts-telemetry-on)) and runs commands, hooks and MCP servers in it once every check passes ([FIXED-1624](FIXED_ITEMS.md#fixed-1624--mxc-could-be-measured-but-no-command-could-run-in-it)) | Programs under `C:\Program Files` (Git) do not start in MXC; terminals and allow-listed downloads in MXC |
@@ -82,9 +87,10 @@ through its own API with a context sized to the request (FIXED-1556); an
 interpreter a toolchain manager installed in the home folder is reachable,
 read-only, when it holds no credential (FIXED-1557).
 
-**Still pending, beyond the open items above:** an MCP call cannot be asked about
-mid-turn (it is allowed per server or held); Ollama Cloud models need the owner's
-own quota; the published-build live journeys RU-J1 to RU-J5.
+**MCP decisions are implemented.** An owner can approve a single tool call
+mid-turn. The result returns to that turn. A reusable allowance names the exact
+tool. See `tests/test_always_allow.py`. Ollama Cloud quota and the published-build
+journeys RU-J1 to RU-J5 still need the owner's environment.
 
 ## What the reference agents do
 
@@ -201,7 +207,12 @@ surface sweep passes.
 *Progress 2026-11-25:* the families, their lines and the unit test shipped
 ([FIXED-1537](FIXED_ITEMS.md#fixed-1537--permissions-was-grouped-in-six-headings-an-owner-had-to-learn)); the live surface sweep is not re-run.
 
-**RU-07 · Three postures. P1, M.** Permissions exposes **Default mode**:
+**RU-07 · Current controls.** Chat has one mode menu with four choices.
+Build has Plan, Suggest changes and Run within limits. RT-QUI-28 and RT-QUI-67
+check these controls. RT-LIM-03 exercises switching from Ask first to Accept
+edits and back. The GitHub push decision still needs a live repository.
+
+**Original three-posture design.** Permissions exposes **Default mode**:
 **Ask first**, **Work in the sandbox** (edits and commands *inside the disposable
 copy* run without a prompt; anything that leaves the copy, the machine, writes
 durable memory, sends a message or spends money asks) and **Read-only**. Each
@@ -414,7 +425,7 @@ chat. Release qualification still requires a live run on the published build.
   [TO_BE_FIXED](TO_BE_FIXED.md#ru-j4-and-ru-j5-on-qwen35--found-2026-11-30).
 
 - **2026-11-29 (RU-01 published; E2E-2, PL-3, SB-1 with the owner)** —
-  [Raiker 0.9.0](https://github.com/sharRahul/Raiker/releases/tag/v0.9.0) is
+  Raiker 0.9.0 (since removed) is
   the first GitHub pre-release (beta channel; Windows self-signed, Linux GPG,
   macOS unsigned), after the release draft step was fixed (FIXED-1627). On the
   owner's RTX 4080 a local Qwen3.5 9B ran RU-J1 and RU-J3 once three defects

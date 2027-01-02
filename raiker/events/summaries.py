@@ -1,6 +1,6 @@
 """What a governed event's summary says.
 
-BUG-302. Four events that close a turn — ``response_created``,
+Four events that close a turn — ``response_created``,
 ``checkpoint_created``, ``turn_closed`` and, when the turn belonged to a task,
 ``task_completed`` — each carried the first couple of hundred characters of the
 answer as their summary. In the Sessions turn inspector that produced four

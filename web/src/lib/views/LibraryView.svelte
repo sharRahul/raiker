@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F15 — the Library: everything Raiker has made, in one place.
+   * The Library: everything Raiker has made, in one place.
    *
    * Documents a conversation generated, images and designs from Design, answer
    * blocks the owner pinned, and pull requests Build opened. One server read
@@ -66,7 +66,7 @@
   let shown = $state(PAGE_SIZE);
   let openBlock = $state<string | null>(null);
   let notice = $state("");
-  /** QUI-G06 — a failed action stays until the next one; it is not a 3-second toast. */
+  /** A failed action stays until the next one; it is not a 3-second toast. */
   let actionError = $state<string | null>(null);
   /** What the owner typed in Search, and the server's answer for it. */
   let query = $state("");
@@ -247,7 +247,7 @@
   {:else if items.length === 0 && compact}
     <p class="none">Nothing made here yet. Documents Raiker writes and blocks you pin in this project's chats appear here.</p>
   {:else if items.length === 0}
-    <!-- FIXED-1391 — the same carded empty state, with the same primary
+    <!-- The same carded empty state, with the same primary
          action weight, as the Work tabs beside it. -->
     <div class="card">
       <EmptyState

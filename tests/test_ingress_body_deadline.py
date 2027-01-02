@@ -1,4 +1,4 @@
-"""DEC-25 — a request body has a deadline as well as a size.
+"""A request body has a deadline as well as a size.
 
 A sender that dribbles bytes never crosses a byte cap, so the body must also
 arrive in time: each part within an idle gap, and the whole within a budget

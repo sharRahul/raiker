@@ -1,4 +1,4 @@
-"""The owner's GitHub credentials, by method, and which one is in use (ADD-27 GH-18).
+"""The owner's GitHub credentials, by method, and which one is in use.
 
 Every credential Raiker may lend is a row in ``git_credentials`` naming its
 method, the GitHub account it was verified to belong to, and — for the methods
@@ -60,7 +60,7 @@ TOKEN_METHODS = frozenset({
 #: is checked again at every lend.
 REREAD_METHODS = frozenset({METHOD_GH_CLI, METHOD_OS_HELPER})
 
-#: The vault key the original personal token lives under (RAIKER-2022).
+#: The vault key the original personal token lives under.
 LEGACY_VAULT_KEY = "github_token"
 LEGACY_ENV = "RAIKER_GITHUB_TOKEN"
 
@@ -91,7 +91,7 @@ def _fingerprint(secret: str, account_id: str) -> str:
 
 
 def app_user_vault_keys(credential_id: str) -> tuple[str, str]:
-    """Where a GitHub App sign-in's access and refresh tokens are kept — apart (P17)."""
+    """Where a GitHub App sign-in's access and refresh tokens are kept — apart."""
     return f"github_app_user:{credential_id}", f"github_app_refresh:{credential_id}"
 
 
@@ -147,7 +147,7 @@ class CredentialMethods:
 
         The vault's ``github_token`` and the ``RAIKER_GITHUB_TOKEN`` variable each
         get a row the first time anything asks, referencing the secret where it
-        already is — it is not decrypted, moved or copied (DEC-21b-Q). If the
+        already is — it is not decrypted, moved or copied. If the
         owner selected nothing yet, the vault token is selected, else the
         variable, which is what the broker lent before rows existed.
         """
@@ -229,8 +229,7 @@ class CredentialMethods:
         previous = self._store.selected_git_credential(self._principal_id)
         self._store.select_git_credential(self._principal_id, credential_id)
         if previous is not None and previous.get("account_id") != row.get("account_id"):
-            # Switching account ends every grant made for the old one at once
-            # (§6.4): nothing lent for one account may run as another.
+            # Switching account ends every grant made for the old one at once: nothing lent for one account may run as another.
             self._store.revoke_git_credential_grants(self._principal_id)
         self._record(
             "git_credential_selected",
@@ -239,7 +238,7 @@ class CredentialMethods:
         return self.get(credential_id)
 
     def discover(self) -> dict[str, Any]:
-        """What this machine offers, found without reading a secret (§10 Discovery).
+        """What this machine offers, found without reading a secret.
 
         The CLI's signed-in accounts, the credential helpers git is configured
         with (a helper cannot list its usernames without answering for one), and
@@ -491,7 +490,7 @@ class CredentialMethods:
         _verified[key] = now + _VERIFIED_SECONDS
 
     def _installation_token(self, row: dict[str, Any], repository: str | None, operation: str | None) -> str:
-        """A token minted now for this one repository and operation (P3), never stored."""
+        """A token minted now for this one repository and operation, never stored."""
         from raiker.github.app_service import AppServiceError, GitHubAppService
 
         if not repository or not operation:

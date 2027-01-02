@@ -1,4 +1,4 @@
-"""DEC-21a — quiet hours are quiet unless the owner chooses an exception.
+"""Quiet hours are quiet unless the owner chooses an exception.
 
 The owner accepted the decision on 2026-10-05: quiet hours are opt-in; once on,
 no notice interrupts during the interval — approvals, failed routines and
@@ -262,7 +262,7 @@ def test_the_os_command_obeys_the_stored_desktop_decision(
     assert os_notification_outcome("t", "b", store=store, notification_id=shown) == "sent"
 
 
-# ── DEC-21 — deduplication ────────────────────────────────────────────────
+# ── Deduplication ────────────────────────────────────────────────
 
 
 def test_the_same_unread_notice_raised_again_is_counted_not_written(tmp_path: Path) -> None:

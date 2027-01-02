@@ -1,5 +1,5 @@
 /**
- * BUG-271 / QUI-F20 — the text a reviewer edits when they write their own
+ * The text a reviewer edits when they write their own
  * version of a proposed change.
  *
  * Only a patch can be corrected as text, and the server accepts a replacement

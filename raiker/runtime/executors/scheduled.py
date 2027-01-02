@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from raiker.runtime.authority.models import Principal
     from raiker.runtime.authority.router import GovernedAction
 
-# Local scheduled routines (Phase 4 slice 2), on-demand: a routine bundles a
+# Local scheduled routines, on-demand: a routine bundles a
 # bounded read-only subagent spec with an interval. There is NO background
 # daemon/thread/watcher — the owner (or an external trigger) calls `run_due`,
 # which runs the routines whose next_run has passed. This keeps the runtime

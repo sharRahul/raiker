@@ -1,13 +1,13 @@
-"""DEC-24 step 2 — a call the owner stopped is still billed, so it is still counted.
+"""A call the owner stopped is still billed, so it is still counted.
 
 "Account for cancelled calls that a provider still bills." A streamed turn the
 owner stopped mid-answer left the usage ledger untouched: the input had been
 sent and billed, part of the answer generated and billed, and every spending
-limit read the turn as free. Anthropic says what the input cost as the stream
+limit read the turn as free. The hosted provider says what the input cost as the stream
 opens; that is now passed on at once, and a stopped (or failed) stream records
 whatever the provider had counted. A provider that reports nothing until the
 end has said nothing yet, so its stopped call is recorded as an *estimate* —
-marked as one, counted by every limit, never shown as settled (BUG-333).
+marked as one, counted by every limit, never shown as settled.
 """
 
 from __future__ import annotations
@@ -91,7 +91,7 @@ def test_a_stopped_stream_records_what_the_provider_had_counted(
 def test_a_provider_that_said_nothing_yet_is_recorded_as_an_estimate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # BUG-333 — OpenAI-compatible streams count usage only in their last chunk.
+    # Chat-completions streams count usage only in their last chunk.
     # The prompt was sent and billed, so the stop records an estimate from the
     # request and the text already shown — marked as one, never a zero row.
     session_id, events = _stream(tmp_path, early_usage=False, monkeypatch=monkeypatch)

@@ -29,7 +29,7 @@ describe("SessionMenu", () => {
   });
 
   it("keeps sharing local and deleting, and offers nothing that files a chat", async () => {
-    // BUG-303 — rename, move, pin and archive were here. They are how somebody
+    // Rename, move, pin and archive were here. They are how somebody
     // organises the conversations they work in, and this is the evidence
     // inspector. Delete stays because it removes the audit record itself.
     const writeText = vi.fn(async () => undefined);
@@ -143,7 +143,7 @@ describe("shared page feedback", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Could not load sessions");
   });
 
-  // REM-SET-NOTIFY — the strip reads its own notices now, because it lives in
+  // The strip reads its own notices now, because it lives in
   // the shell rather than on one page. It was mounted on the MCP destination
   // alone, so the account-wide "In-app popups" setting decided whether a banner
   // appeared somewhere the owner might never open.
@@ -195,7 +195,7 @@ describe("shared page feedback", () => {
     expect(window.location.hash).toBe("#/observe?tab=notifications&notice=ntf_1");
   });
 
-  // BUG-309 — on Approvals the dock held "Approval needed" over the queue
+  // On Approvals the dock held "Approval needed" over the queue
   // listing that approval, and its count link was drawn across the table.
   it("does not mark approvals read simply because the queue is open", async () => {
     setToken("control-token");

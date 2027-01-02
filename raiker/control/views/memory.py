@@ -45,12 +45,12 @@ class MemoryControlView(View):
     supersedes_memory_id: str | None = None
     remembered_reason: str | None = None
     updated_at: str | None = None
-    #: REM-MEM-02 — the latest moment this record was put into a model's
+    #: The latest moment this record was put into a model's
     #: context, by either path (a turn's ambient recall or retrieval
     #: augmentation). Inclusion, never reliance: nothing records whether an
     #: answer leaned on what it was given.
     last_used_at: str | None = None
-    #: UX-MEM-05 — how many turns were given this record, and the latest of
+    #: How many turns were given this record, and the latest of
     #: them, so the record links to the answer it was put in front of. Read from
     #: the per-turn recall ledger, owner-scoped; ``None`` when no turn recorded
     #: it, never a guess.
@@ -60,7 +60,7 @@ class MemoryControlView(View):
     #: The surface that conversation belongs to (``chat``/``build``/``design``),
     #: so the link reopens it where its own context is.
     last_recalled_origin: str | None = None
-    #: DEC-13 step 3 — how much this record is worth a look, as the sum of the
+    #: How much this record is worth a look, as the sum of the
     #: named reasons below (see ``raiker.memory.review_priority``). ``0`` and
     #: no reasons for a record with nothing to review, or an archived one.
     review_priority: int = 0
@@ -69,7 +69,7 @@ class MemoryControlView(View):
 
 @dataclass(frozen=True)
 class ObservationView(View):
-    """MEM-04 — one eidetic observation, as the owner reads it.
+    """One eidetic observation, as the owner reads it.
 
     Everything here is metadata *about* material the runtime saw. There is no
     field carrying the material itself, and that is deliberate rather than
@@ -114,7 +114,7 @@ class EmbeddingSpaceView(TypedDict):
 
 
 class BackgroundIndexView(TypedDict):
-    """The background indexer's last pass (FIXED-1426), read from ``logs/background-index.json``."""
+    """The background indexer's last pass, read from ``logs/background-index.json``."""
 
     #: ``indexed`` · ``up_to_date`` · ``waiting_for_permission`` ·
     #: ``model_missing`` · ``ollama_unreachable`` · ``no_owner`` · ``failed``
@@ -151,16 +151,16 @@ class MemorySettingsView(View):
     #: The folder memory is kept in as linked Markdown (Obsidian-readable), or
     #: None for no vault.
     vault_path: str | None = None
-    #: MEM-MODE-02 — the owner's ambient-recall mode. Incognito still wins.
+    #: The owner's ambient-recall mode. Incognito still wins.
     recall_mode: Literal["off", "brief", "search_when_relevant"] = "search_when_relevant"
-    #: MEM-03 — which embedding space recall searches, and what is selectable.
+    #: Which embedding space recall searches, and what is selectable.
     #: `retrieval` is what is in force *now*, including the reason a weaker
     #: backend is in force; `spaces` is what this workspace actually holds
     #: vectors in, which is the only thing worth offering as a choice.
     embedding_backend: str = "auto"
     retrieval: EmbeddingSpaceView | None = None
     spaces: tuple[EmbeddingSpaceView, ...] = ()
-    #: MEM-10 - what it would take to have a semantic space at all. `spaces`
+    #: What it would take to have a semantic space at all. `spaces`
     #: above is read from the vectors that exist, so on a default install it
     #: holds only the lexical fallback and the page can offer no better choice.
     #: These two say why: the embedding models this install could call, and how
@@ -170,7 +170,7 @@ class MemorySettingsView(View):
     unindexed_file_chunks: int = 0
     #: The retrieval implementation, stated separately from the embedding model:
     #: the owner should not have to infer whether growing history changes lookup.
-    #: FIXED-1426 — the background indexer's last pass, or ``None`` before its first.
+    #: The background indexer's last pass, or ``None`` before its first.
     background_index: BackgroundIndexView | None = None
     vector_search_strategy: Literal["exact_then_approximate"] = "exact_then_approximate"
     vector_search_exact_limit: int = 512

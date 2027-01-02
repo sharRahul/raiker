@@ -2,23 +2,18 @@
 
 ## Status
 
-**Proposed, 2026-10-21. Nothing in this folder has shipped unless an item says
-so.** Shipped so far: the quick fixes and most quality checks in
-[07](#07-quick-fixes-and-quality), two rounds of
-[03](#status-2) (2026-10-21), and the layouts and the
-Permissions, Connections, Models, Settings and help-panel plans in
-[01](#status-1) (2026-10-21; L11 to L13 open), and
-the approvals round of 02 (2026-10-22) and its Allow-with-limits round
-(2026-11-08; 02 is closed and its open note is in [TO_BE_FIXED](TO_BE_FIXED.md#quiet-ui-permissions-and-approvals--open-items-document-closed-2026-11-08)), the visual answers
-of 04 (2026-10-23, Pin 2026-10-26, diagrams 2026-11-08; 04 is closed and its
-open notes are in [TO_BE_FIXED](TO_BE_FIXED.md#quiet-ui-visual-answers--open-items-document-closed-2026-11-08)), and the features and improvements of 06 in two rounds (2026-10-24 and
-2026-10-26; 06 is closed and its one remaining item, the desktop companion, is
-in [TO_BE_FIXED](TO_BE_FIXED.md#quiet-ui-features-and-improvements--open-items-document-closed-2026-10-26)), and on 2026-10-25 the brand of
-[08](#status-3) (open ring, palette, Inter; the
-companion open), Diagnostics as issue cards, Recovery, the pages that already
-fit and Build and Design in [01](#status-1), and the
-open items of earlier rounds (BUG-357, notices, expiry, streaming, the
-conversation's profile). These documents record the UI/UX direction agreed in the October 2026
+**Partly delivered.** Sections 01, 02, 04 and 06 are closed. See the
+[document table](#documents) for the implementation history. The remaining numbered sections include
+historical design decisions. The browser in section 05 is still a proposal.
+The companion artwork, the remaining error messages and the five-person usability
+check remain open.
+
+PR #274 adds a [repeatable live run](../architecture/WEB_APP_LIVE_TEST.md#simplified-ui-release-checks-ux-6)
+for setup, keyboard and zoom, mode controls, the pre-send hint, Diagnostics,
+task-copy review and approvals. RT-QUI-22 separately verified an Ollama
+`qwen3.5:4b` response and the named conversation after reload.
+
+These documents record the UI/UX direction agreed in the October 2026
 design review and turn it into numbered, testable work items. They extend
 [Personal-agent UI and UX](PERSONAL_AUTONOMOUS_AGENT_SPEC.md#personal-agent-ui-and-ux); where the two
 disagree on layout or presentation, this folder is the newer decision. Neither
@@ -69,7 +64,7 @@ companion. It never appears as travel vocabulary in navigation or status
 
 | Document | Covers | IDs |
 |---|---|---|
-| [01 Layout system and pages](#01-layout-system-and-pages) | The page audit, five page layouts, screen sizes, a new layout for every long page, size budgets | QUI-L01 – L14 |
+| [01 Layout system and pages](#01-layout-system-and-pages) (closed in PR #274) | The page audit, five page layouts, screen sizes, a new layout for every long page, size budgets | QUI-L01 – L14 |
 | 02 Permissions and approvals (closed 2026-11-08) | How permissions are set, asked and audited; the approval card; connection detail. Shipped as [FIXED-1125](FIXED_ITEMS.md#fixed-1125--an-unanswered-approval-waited-a-day-and-the-wait-could-not-be-set-qui-p06) to [FIXED-1135](FIXED_ITEMS.md#fixed-1135--nothing-checked-that-a-model-could-not-draw-an-approval-card-qui-p05-acceptance) and [FIXED-1360](FIXED_ITEMS.md#fixed-1360--an-approval-could-only-be-allowed-once-or-forever-qui-p03-qui-p05) to [FIXED-1365](FIXED_ITEMS.md#fixed-1365--approvals-hid-allow-for-this-task-when-accepting-only-records-found-this-round); the rest is in [TO_BE_FIXED](TO_BE_FIXED.md#quiet-ui-permissions-and-approvals--open-items-document-closed-2026-11-08) | QUI-P01 – P09 |
 | [03 Welcome, Home and Chat](#03-welcome-home-and-chat) | First run as a setup conversation, Home, the anatomy of a chat turn | QUI-W01 – W06, QUI-H01 – H05, QUI-C01 – C12 |
 | 04 Visual answers (closed 2026-11-08) | Charts, comparisons, key figures, diagrams and other answer blocks. Shipped as [FIXED-1136](FIXED_ITEMS.md#fixed-1136--a-turn-could-not-say-these-are-the-headline-numbers-qui-a04) to [FIXED-1149](FIXED_ITEMS.md#fixed-1149--a-chart-in-a-transcript-bubble-was-too-small-to-read-and-its-legend-had-no-colours-04-screenshot-review), [FIXED-1255](FIXED_ITEMS.md#fixed-1255--an-answer-block-could-not-be-pinned-to-a-project-04-pin-to-project) and [FIXED-1348](FIXED_ITEMS.md#fixed-1348--a-flow-or-a-structure-could-only-be-described-in-words-qui-a08); the rest is in [TO_BE_FIXED](TO_BE_FIXED.md#quiet-ui-visual-answers--open-items-document-closed-2026-11-08) | QUI-A01 – A08 |
@@ -135,7 +130,7 @@ where the size budgets belong (QUI-G01).
 
 > Merged from `docs/plans/QUIET_UI_PLAN.md` on 2026-11-16; the original file was removed.
 
-Part of the [Quiet UI redesign plan](QUIET_UI_PLAN.md). Proposed, 2026-10-21.
+Part of the [Quiet UI redesign plan](QUIET_UI_PLAN.md). Implemented with the deviations recorded below.
 
 ### Status
 
@@ -151,7 +146,7 @@ live cases RT-QUI-61 to RT-QUI-63 and RT-QUI-67).
 
 | Item | State |
 |---|---|
-| Shell | **Done.** Sidebar 232 px, 40 px rows, one 1,180 px page width, 2rem gutter (1.5rem below 1,280 px). |
+| Shell | **Done.** Sidebar 232 px, 40 px rows, full available page width, 2rem gutter (1.5rem below 1,280 px). |
 | QUI-L01 | **Done** through the shell sizes; Chat, Build and Design use the shared adaptive composer with surface-specific controls (03, L13; see DEC-COMPOSER-01). |
 | QUI-L02 | **Done.** `ListDetail.svelte`, used by Connections, Channels, Permissions and My models. |
 | QUI-L03 | **Done** for Security, Account, Privacy and General: rows, with forms in dialogs (`FormDialog.svelte`) and explanations in disclosures. Advanced › Runtime shows one line per environment with its detail on request. Other Settings sections keep their cards. |
@@ -162,13 +157,13 @@ live cases RT-QUI-61 to RT-QUI-63 and RT-QUI-67).
 | QUI-L08 | **Done.** Deviation: the global spending limit lives in **Settings → Advanced → Usage and spending**, beside spend across providers, rather than on Models. |
 | QUI-L09 | **Done.** Deviation: Account is part of **General** rather than its own section. |
 | QUI-L10 | **Done.** The Guide page is gone; `#/guide…` opens the panel. |
-| QUI-L11 | **Partly done.** Overview is *What needs attention* with one card per issue and healthy systems folded (FIXED-1170); Checkpoints is **Recovery**, and a restore first says what will be undone and what stays, with Restore never the dominant button (FIXED-1171). Recovery from the affected task shipped 2026-11-17 ([FIXED-1498](FIXED_ITEMS.md#fixed-1498--recovery-could-not-be-reached-from-the-task-that-changed-files-qui-l11)). Sessions moved to Work › Threads and each project lists its activity and opens its own Recovery (2026-11-18, [FIXED-1509](FIXED_ITEMS.md#fixed-1509--sessions-lived-in-diagnostics-instead-of-work--threads-qui-l11), [FIXED-1510](FIXED_ITEMS.md#fixed-1510--a-project-had-no-activity-of-its-own-and-its-recovery-link-opened-everything-qui-l11)); a task's activity is its History. Open: live work on Home only. |
+| QUI-L11 | **Done.** Overview is *What needs attention* with one card per issue and healthy systems folded (FIXED-1170); Checkpoints is **Recovery**, and a restore first says what will be undone and what stays, with Restore never the dominant button (FIXED-1171). Recovery from the affected task shipped 2026-11-17 ([FIXED-1498](FIXED_ITEMS.md#fixed-1498--recovery-could-not-be-reached-from-the-task-that-changed-files-qui-l11)). Sessions moved to Work › Threads and each project lists its activity and opens its own Recovery (2026-11-18, [FIXED-1509](FIXED_ITEMS.md#fixed-1509--sessions-lived-in-diagnostics-instead-of-work--threads-qui-l11), [FIXED-1510](FIXED_ITEMS.md#fixed-1510--a-project-had-no-activity-of-its-own-and-its-recovery-link-opened-everything-qui-l11)); a task's activity is its History. Home › Running now shows active and waiting work. Diagnostics retains Work in action for inspection. |
 | QUI-L12 | **Done**, except Projects, which stays a card grid. Work pages after 50 rows with 64 px thread and goal rows (FIXED-1172); Memory's map opened from Memories and Recall folds into Controls (FIXED-1173); Map is a tab again since 2026-12-30, at the owner's request; Approvals' evidence is closed below 1,600 px (since 2026-10-22); Connections › Advanced is one segmented list. |
 | QUI-L13 | **Done.** Design's revision strip of three 56 px thumbnails; Build's postures are Plan · Suggest changes · Run within limits (FIXED-1175). Build's rail and side panel were already closed by default, and Design's export already existed only once a picture did. |
 | QUI-L14 | **Done.** 1,024–1,279 px shows the icon rail. |
-| Acceptance | **Partly met.** No destination shows a catalogue; old addresses forward. Size: every destination fits its budget at 1440×900, and the budgets are a failing check since 2026-11-15 ([FIXED-1460](FIXED_ITEMS.md#fixed-1460--tasks-ran-9-px-past-one-screen-and-the-size-budgets-were-only-a-report-qui-g01)). |
+| Acceptance | **Met with recorded deviations.** Old routes forward and catalogues require an explicit discovery action. All 40 destinations fit at both sizes in the empty workspace. The separate overflow sweep passed at 1024, 1280 and 1440 px. |
 
-### The problem, measured
+### Original measurements before the redesign
 
 Work surfaces already fit on one screen at 1440×900 with an empty workspace:
 Home, Chat, Build, Design, Work, Memory and Approvals. They hold the owner's
@@ -219,10 +214,10 @@ page itself, which is why Connections, Channels and Add model are 4–5 screens.
 
 | Element | Decision |
 |---|---|
-| Sidebar | 232 px. Rows 40 px. Home, Chat, Build, Design, Work, Memory, then More. (Now 256 px: `--sidebar-w` in `web/src/app.css`.) |
+| Sidebar | 232 px. Rows 40 px. Home, Chat, Build, Design, Work, Memory, then More. |
 | Top bar | 56 px: page context, search, approvals count (only when something waits), notifications, live work line (06, QUI-F04) |
 | Content gutter | 32 px desktop, 24 px narrow window |
-| Standard content max width | 1,180 px |
+| Standard content width | 100% of available space, with prose limited to 68ch |
 | Reading / transcript width | 680–760 px |
 | Side panel (context rail) | 320 px, at most 360 px, closed by default |
 
@@ -230,7 +225,7 @@ page itself, which is why Connections, Channels and Add model are 4–5 screens.
 
 | Size | Behaviour |
 |---|---|
-| Desktop, 1920×1080 and up | Content keeps its maximum widths. Extra space becomes margin, never longer lines. Two side panels may be open together (for example Build's files and checks). |
+| Desktop, 1920×1080 and up | Panels use the available width. Prose keeps its reading measure. Two side panels may be open together (for example Build's files and checks). |
 | Laptop, 1440×900 | The reference size. Every budget is measured here. List and detail side by side; one side panel open at a time. |
 | Small laptop, 1280×800 | Sidebar stays 232 px. A side panel opens over the content instead of squeezing it. Approvals' evidence panel opens on request. |
 | Narrow window, 1024–1279 px | Sidebar becomes a 64 px icon rail. 1024×680 is the desktop app's minimum window size. |
@@ -359,12 +354,12 @@ Target: no page (from 11,797 px).
   systems collapsed. With no issues, one line.
 * Sessions move to Work › Threads (searchable). Activity appears inside each
   task or project. Checkpoints become **Recovery**, reached from the affected
-  task or project. Live work moves to Home › In progress. Notifications is the
+  task or project. Live work moves to Home › Running now. Notifications is the
   top-bar centre.
 * The word Observability leaves navigation. Old addresses forward
   (`ROUTE_ALIASES` in `web/src/lib/nav.ts`). **Done 2026-10-21**: the
   destination is called Diagnostics ([FIXED-1095](FIXED_ITEMS.md#fixed-1095--user-facing-copy-used-words-the-plan-retires-qui-g02));
-  the rest of this item is open.
+  the sidebar live tests verify running and waiting work on Home in both themes.
 
 Recovery, before restore, shows: checkpoint source and time, affected items,
 what will be undone, what remains, Create safety checkpoint, and Restore.
@@ -431,8 +426,7 @@ Implementation and running-host evidence are recorded in
 [Live Test docs](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-06-models-simplification-and-settings-cog).
 
 No model/provider choice, capability, permission, fallback, credential scope or
-billing rule changes. Existing addresses remain supported. This document stays
-open for its unrelated QUI-L11 and acceptance work.
+billing rule changes. Existing addresses remain supported. PR #274 closes the remaining layout checks.
 
 ## 03 Welcome, Home and Chat
 
@@ -460,7 +454,7 @@ live cases RT-QUI-10 to RT-QUI-13 and RT-QUI-16). Both in
 | QUI-C01 | **Done**: editable title, project chip, search in conversation, Context toggle. |
 | QUI-C02 | Already true before this round; unchanged. |
 | QUI-C03 | **Done**: the status line, follow-ups queued from the prompt and Stop safely in Send's place (2026-11-07, [execution states](#2026-11-07--composer-execution-states)), the outcome line, and the task receipt at the end of each turn (2026-10-24, [QUI-F16, FIXED-1153](FIXED_ITEMS.md#fixed-1153--a-tasks-end-did-not-say-what-it-used-read-changed-or-sent-qui-f16); per task in Tasks, [FIXED-1261](FIXED_ITEMS.md#fixed-1261--a-background-task-had-no-receipt-qui-f16-found-this-round)). |
-| QUI-C04 | **Partly done.** Done: the placeholder, the data label and the profile chip (QUI-P02, 2026-10-22); answer style is in Settings › General until *More* exists (04, closed; [FIXED-1145](FIXED_ITEMS.md#fixed-1145--there-was-no-way-to-ask-for-fewer-or-more-visuals-04-answer-style), 2026-10-23). *More* decided 2026-11-17: the composer's **Tools** menu is *More* (Schedule it and Run in background are there); research depth waits for a research mode with depths. |
+| QUI-C04 | **Partly done.** Done: the placeholder, the data label and the profile chip (QUI-P02, 2026-10-22); answer style is in Settings › General (04, closed; [FIXED-1145](FIXED_ITEMS.md#fixed-1145--there-was-no-way-to-ask-for-fewer-or-more-visuals-04-answer-style), 2026-10-23). *More* decided 2026-11-17: the composer's **Tools** menu is *More* (Schedule it and Run in background are there); research depth waits for a research mode with depths. |
 | QUI-C05 | **Done.** |
 | QUI-C06 | **Done.** |
 | QUI-C07 | **Done.** Tabs: Context (files in use), Memories (2026-11-17, [FIXED-1491](FIXED_ITEMS.md#fixed-1491--chats-context-panel-did-not-list-the-memories-a-turn-was-given-qui-c07)), Plan, Sources, Activity. |
@@ -740,7 +734,7 @@ so a continuation had nothing to continue
 ([FIXED-1307](FIXED_ITEMS.md#fixed-1307--a-stopped-turn-was-left-out-of-the-conversation-the-model-saw-found-this-round)).
 See the [Live Test docs](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-07-composer-execution-states).
 The editor layer (in-composer code blocks, ghost text, `{variable}` injectors),
-and *More* (QUI-C04) remain open; `@` personas are complete
+remains open. The Tools menu covers *More* (QUI-C04) and `@` personas are complete
 ([TO_BE_FIXED](TO_BE_FIXED.md#composer-editor-layer)).
 
 ## 05 Raiker Browser
@@ -859,7 +853,7 @@ redesign and can ship on its own.
 
 | Item | State |
 |---|---|
-| QUI-G01 | **Report done** ([FIXED-1096](FIXED_ITEMS.md#fixed-1096--page-size-was-not-measured-anywhere-qui-g01)). 29 of 94 measurements over budget at first. 2026-11-14: Memory › Controls now fits at 1440×900 ([FIXED-1433](FIXED_ITEMS.md#fixed-1433--memory--controls-ran-past-its-one-screen-budget-qui-g01)) and Tasks' docked composer no longer pushes the page 9 px over. Still over: Observe › Activity (a log, by design long) and Settings › Notifications and Advanced at 1280×800. |
+| QUI-G01 | **Done.** The [original report](FIXED_ITEMS.md#fixed-1096--page-size-was-not-measured-anywhere-qui-g01) became a failing assertion. PR #274 runs it in simplified UI qualification. All 80 measurements passed locally at 1440×900 and 1280×800. |
 | QUI-G02 | **Done** ([FIXED-1095](FIXED_ITEMS.md#fixed-1095--user-facing-copy-used-words-the-plan-retires-qui-g02)). |
 | QUI-G03 | **Done** ([FIXED-1097](FIXED_ITEMS.md#fixed-1097--there-was-no-single-place-to-see-every-shared-state-qui-g03)), at `#/state-gallery` in development builds. |
 | QUI-G04 | **Done.** Long transcripts ([FIXED-1100](FIXED_ITEMS.md#fixed-1100--a-long-conversation-rendered-every-turn-qui-g04)); rename, pin and archive paint first and roll back visibly ([FIXED-1432](FIXED_ITEMS.md#fixed-1432--rename-pin-and-archive-waited-for-the-server-before-painting-qui-g04)). |
@@ -877,7 +871,7 @@ from `destinations.ts`) to measure scroll height and visible controls:
 * a Settings sub-page fits in 1.5 screens;
 * at most 60 interactive controls visible at once, excluding list rows.
 
-Start as a report, then make it fail once the long pages are rebuilt.
+The Web UI job fails on any excess and attaches the measurements to the Playwright result.
 
 #### QUI-G02 — Word list
 
@@ -937,8 +931,8 @@ safe next step. Completed implementation checklist:
 
 Evidence and limitations are recorded in
 [WEB_APP_LIVE_TEST.md](../architecture/WEB_APP_LIVE_TEST.md).
-QUI-G06 remains partial: other views still need their error audit. QUI-G01,
-QUI-G04 and QUI-G07 also remain open, so this document is retained.
+QUI-G06 remains partial: other views still need their error audit. QUI-G01 and
+QUI-G04 are complete. QUI-G07 still needs five participants.
 
 ### 2026-11-06 — QUI-G06 Model recovery
 
@@ -1098,7 +1092,7 @@ queue now re-reads when that count changes
 
 Implementation and evidence: [FIXED-1302](FIXED_ITEMS.md#fixed-1302--approvals-library-and-sessions-errors-hid-uncertain-writes-qui-g06)
 and [Live Test docs](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-06-qui-g06-approvals-library-and-sessions-recovery).
-QUI-G01, QUI-G04, QUI-G07 and the remaining QUI-G06 views stay open, so this
+QUI-G07 and the remaining QUI-G06 views stay open, so this
 document is retained.
 
 ### 2026-11-09 — QUI-G06 Skills, Goals, Rewind and GitHub recovery

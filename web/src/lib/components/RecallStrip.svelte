@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * C17 — what Raiker remembered, at the moment it used it.
+   * what Raiker remembered, at the moment it used it.
    *
    * Ambient recall reaches a turn through the context bundle rather than
    * through a tool the transcript can cite, so until now the only place an
@@ -13,7 +13,7 @@
    * here is a second path to the memory store. Collapsed by default: recall is
    * background, and a strip that shouts would make every turn about memory.
    *
-   * MEM-MODE-02 — the strip also says which recall mode and backend the turn
+   * The strip also says which recall mode and backend the turn
    * ran under, read from the turn's own disclosure. A turn that recalled
    * nothing still says so in one quiet line, because "no memory was used"
    * and "memory is off" are different facts an owner may need to tell apart.
@@ -39,7 +39,7 @@
   let editingId = $state<string | null>(null);
   let draft = $state("");
 
-  // Review 07 §1 — why this memory reached the answer, in the owner's words.
+  // Why this memory reached the answer, in the owner's words.
   const REASONS: Record<string, string> = {
     brief: "Always given: it is in your memory brief",
     search: "Matched what you asked",

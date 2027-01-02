@@ -1,8 +1,8 @@
-"""GAP-CHAT C10 — background work that finished, and nobody was told.
+"""Background work that finished, and nobody was told.
 
 A scheduled routine has no turn and no reader. It runs, it ends, and until now
 the only trace was a card the owner had to think to go and look at. That is the
-half of C10 the plan calls the cheapest and the one that makes routines useful:
+half that is cheapest and that makes routines useful:
 work the owner is not watching has to be able to reach them.
 
 Deliberately the smallest thing that closes it, and it reuses what already
@@ -10,7 +10,7 @@ exists rather than adding a channel:
 
 * the owner-scoped ``notifications`` table the notification centre already
   renders, so the record lives where every other notice does;
-* the browser notice BUG-255 built, which the centre mirrors on its own and only
+* the browser notice an earlier fix built, which the centre mirrors on its own and only
   while Raiker is not the visible window — no email, no push, no new egress;
 * the owner's ``RAIKER_OS_NOTIFY_CMD`` hook, off by default, exactly as an
   approval uses it.
@@ -18,7 +18,7 @@ exists rather than adding a channel:
 **Only work the owner was not watching.** Every Chat turn is a task, and every
 Chat turn completes; notifying for those would put a banner behind a message the
 owner just read. A task qualifies when it carries a schedule — the routine case
-C10 names — or when it was parked waiting for delegated children, which is work
+Or when it was parked waiting for delegated children, which is work
 that outlived the turn that asked for it. Nothing else notifies.
 
 **Metadata, not content.** The body names the task's title and its outcome. A
@@ -45,7 +45,7 @@ if TYPE_CHECKING:
 #: Background work reached a terminal state. Its own kind so the centre can
 #: group it and an owner can tell it from an approval, which needs a decision.
 TASK_FINISHED_KIND = "task_finished"
-#: QUI-F05 — background work that ended without completing. Its own kind so
+#: Background work that ended without completing. Its own kind so
 #: *Task failed* and *Background task finished* are switched separately.
 TASK_FAILED_KIND = "task_failed"
 
@@ -58,7 +58,7 @@ _MAX_TITLE = 80
 def _is_background(task: TaskRecord) -> bool:
     """True when nobody was watching this run.
 
-    A scheduled or recurring task is C10's own case. A task that was parked as
+    A scheduled or recurring task is the own case. A task that was parked as
     ``waiting_for_children`` outlived the turn that created it, which is the
     same condition arrived at differently — the owner has moved on, and the run
     settles later.
@@ -120,7 +120,7 @@ def notify_task_finished(
             f"The notice could not be written ({type(exc).__name__}).",
         )
         return None
-    # DEC-12 step 5 — the notice in Raiker is the delivery; the desktop notice
+    # The notice in Raiker is the delivery; the desktop notice
     # the owner configured is a second one, and its failure is said too.
     desktop = os_notification_outcome(
         title, body, store=store, notification_id=notification_id
@@ -150,7 +150,7 @@ def _record_delivery(store: SQLiteStore, task_id: str, state: str, detail: str |
         return
 
 
-#: DEC-12 step 6 — a routine stopped by its own failures.
+#: A routine stopped by its own failures.
 ROUTINE_PAUSED_KIND = "task_paused"
 
 

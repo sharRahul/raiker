@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Small, safe boundary around Codex App Server's JSON-RPC stdio protocol.
+"""Small, safe boundary around subscription app server's JSON-RPC stdio protocol.
 
-Codex owns ChatGPT OAuth tokens and runs the browser or device-code flow.
+The subscription client owns the subscription service OAuth tokens and runs the browser or device-code flow.
 Raiker receives only the signed-in state, subscription plan, model
 identifiers, and — for the owner who started a sign-in — the address and
 one-time code that sign-in needs. The PKCE verifier, the access and refresh
-tokens, and the account's identity never leave the Codex process.
+tokens, and the account's identity never leave the subscription client process.
 
 Protocol notes (checked against ``codex app-server generate-json-schema`` for
 codex-cli 0.169):
@@ -46,7 +46,7 @@ from raiker.models.subscription_limits import LimitWindow, parse_windows
 _REQUEST_TIMEOUT_SECONDS = 15.0
 #: How long a running turn may be silent. A reasoning model can think for well
 #: over a minute before its first visible delta; the request timeout above is
-#: for control requests and was killing those turns (FIXED-1393).
+#: for control requests and was killing those turns.
 _TURN_IDLE_TIMEOUT_SECONDS = 300.0
 
 #: An explicit launcher, for an install Raiker cannot find on its own.
@@ -59,7 +59,7 @@ LoginMethod = Literal["browser", "device_code"]
 class CodexAccountStatus:
     signed_in: bool
     plan_type: str | None
-    #: Why the last owner-started sign-in failed, as Codex said it, if it did.
+    #: Why the last owner-started sign-in failed, if it did.
     login_error: str | None = None
 
 
@@ -84,8 +84,8 @@ def _launcher_directories() -> list[Path]:
     """Where npm, Homebrew and user installs put ``codex`` outside a GUI PATH.
 
     A desktop app started from the dock or Start menu does not inherit the
-    login shell's PATH, so a Codex installed with ``npm i -g @openai/codex``
-    was reported as missing even though the terminal found it (FIXED-1392).
+    login shell's PATH, so a subscription client installed with ``npm``
+    was reported as missing even though the terminal found it.
     """
     home = Path.home()
     candidates = [
@@ -115,7 +115,7 @@ def _launcher_directories() -> list[Path]:
 
 
 def resolve_codex_command() -> tuple[str, ...]:
-    """Resolve the Codex launcher without invoking a shell.
+    """Resolve the subscription client launcher without invoking a shell.
 
     A Windows desktop install commonly exposes ``codex.ps1`` first on
     ``PATH``.  ``CreateProcess`` does not resolve PowerShell scripts, so
@@ -198,8 +198,8 @@ class CodexAppServerClient:
         self._lock = asyncio.Lock()
         self._initialized = False
         self._workdir: tempfile.TemporaryDirectory[str] | None = None
-        # BUG-254 — the last limit windows this subscription volunteered. Empty
-        # until Codex has said something, which is the honest state.
+        # The last limit windows this subscription volunteered. Empty
+        # until the subscription client has said something, which is the honest state.
         self.last_limit_windows: tuple[LimitWindow, ...] = ()
         self.pending_login_id: str | None = None
         self.login_error: str | None = None
@@ -271,7 +271,7 @@ class CodexAppServerClient:
             raise ProviderResponseValidationError("codex_app_server_invalid_response")
         if "method" in message and "id" in message:
             # Raiker does not delegate App Server tool/permission requests.
-            # Explicitly deny them rather than leaving a blocked Codex child
+            # Explicitly deny them rather than leaving a blocked subscription client child
             # waiting for an answer it cannot get.
             process.stdin.write(_deny(message["id"]))
             await process.stdin.drain()
@@ -292,7 +292,7 @@ class CodexAppServerClient:
         while True:
             message = await self._read(self.timeout_seconds)
             if message.get("id") != request_id or "method" in message:
-                # Notifications belong to Codex's own lifecycle; `_read` kept
+                # Notifications belong to the subscription client's own lifecycle; `_read` kept
                 # the two Raiker reads. Nothing else is actioned.
                 continue
             if "error" in message:
@@ -301,7 +301,7 @@ class CodexAppServerClient:
                 if method == "account/login/start" and (
                     "error sending request" in detail or "failed to request device code" in detail
                 ):
-                    # Codex itself could not reach ChatGPT's sign-in service:
+                    # The subscription client itself could not reach the subscription service's sign-in service:
                     # a network or proxy problem on this device, not a refusal.
                     raise ProviderConnectionError("codex_login_service_unreachable")
                 raise ProviderConnectionError(f"codex_app_server_request_failed:{method}")
@@ -343,7 +343,7 @@ class CodexAppServerClient:
     async def start_chatgpt_login(self, method: LoginMethod = "browser") -> CodexLogin:
         """Start a sign-in and return what the owner needs to finish it.
 
-        A browser sign-in whose local callback cannot listen (another Codex is
+        A browser sign-in whose local callback cannot listen (another subscription client is
         signing in, or the port is taken) falls back to the device code, which
         needs no callback at all.
         """
@@ -417,9 +417,9 @@ class CodexAppServerClient:
         return [entry.model for entry in await self.list_model_entries()]
 
     def _turn_directory(self) -> str:
-        """An empty private directory for Codex's own working directory.
+        """An empty private directory for the subscription client's own working directory.
 
-        Codex is asked for text only, with a read-only sandbox; pointing it at
+        The subscription client is asked for text only, with a read-only sandbox; pointing it at
         the host's working directory still let it read whatever was there.
         """
         if self._workdir is None:
@@ -427,7 +427,7 @@ class CodexAppServerClient:
         return self._workdir.name
 
     async def complete_chat(self, *, model: str, prompt: str, effort: str | None) -> str:
-        """Run one text-only, read-only Codex turn and return agent text.
+        """Run one text-only, read-only subscription client turn and return agent text.
 
         Any server request for tool execution or permissions is denied on the
         stdio channel.  Raiker's own governed tool loop remains the only path

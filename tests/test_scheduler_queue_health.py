@@ -1,4 +1,4 @@
-"""DEC-24 step 1 — the scheduler's queue depth and age, read from the record.
+"""The scheduler's queue depth and age, read from the record.
 
 The background-pass record said whether the scheduler's pass had run, not
 whether it was keeping up. Due work no pass has claimed, and how long the oldest

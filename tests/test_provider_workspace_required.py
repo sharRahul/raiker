@@ -1,13 +1,13 @@
-"""BUG-272 — a valid key reported as a bare HTTP status.
+"""A valid key reported as a bare HTTP status.
 
-Found on 2026-09-03 while driving the live suite against a real Anthropic key.
+Found on 2026-09-03 while driving the live suite against a real hosted provider key.
 The key was not broken and there was nothing to rotate: it is *identity-linked*,
-and Anthropic requires a workspace named on every request made with one. The
+and the hosted provider requires a workspace named on every request made with one. The
 provider said exactly that, and Raiker reported
 `provider_http_error:http_400` — a code with no repair in it.
 
 That is the same shape as
-[FIXED-355](../docs/plans/FIXED_ITEMS.md), where a rejected key was reported as
+the case where a rejected key was reported as
 a network failure: the owner is sent to debug the wrong thing.
 
 Classified from the body, exactly as quota is, because the status alone means
@@ -58,29 +58,29 @@ class TestClassification:
 
 class TestBothProvidersRaiseIt:
     def test_anthropic(self) -> None:
-        from raiker.models.providers.anthropic_messages import _map_status
+        from raiker.models.providers.messages_api import _map_status
 
         exc = _map_status(400, model="claude-haiku-4-5-20251001", body=ANTHROPIC_BODY)
         assert isinstance(exc, ProviderWorkspaceRequiredError)
         assert provider_error_code(exc) == "provider_workspace_required:http_400"
 
     def test_openai_compatible(self) -> None:
-        # The OpenAI-compatible adapter maps through the shared ladder directly.
+        # The chat-completions adapter maps through the shared ladder directly.
         from raiker.models.providers.http import provider_status_error
 
         exc = provider_status_error(400, model="gpt-x", body=ANTHROPIC_BODY)
         assert isinstance(exc, ProviderWorkspaceRequiredError)
 
     def test_an_ordinary_400_is_still_a_connection_error(self) -> None:
-        from raiker.models.providers.anthropic_messages import _map_status
+        from raiker.models.providers.messages_api import _map_status
 
         exc = _map_status(400, model="m", body='{"error":"bad"}')
         assert isinstance(exc, ProviderConnectionError)
         assert not isinstance(exc, ProviderWorkspaceRequiredError)
 
     def test_it_does_not_steal_the_quota_case(self) -> None:
-        """Anthropic answers an empty balance with 400 too, and that is a different repair."""
-        from raiker.models.providers.anthropic_messages import _map_status
+        """Provider A answers an empty balance with 400 too, and that is a different repair."""
+        from raiker.models.providers.messages_api import _map_status
 
         exc = _map_status(400, model="m", body='{"error":{"message":"credit balance is too low"}}')
         assert isinstance(exc, ProviderQuotaExhaustedError)
@@ -92,7 +92,7 @@ class TestTheOwnerIsToldWhatToDo:
 
         remedy = dict(_PROVIDER_ERROR_SENTENCES)["provider_workspace_required"]
         # Not "update the key": the key is fine, and its *shape* is the problem.
-        # BUG-274 replaced the rest of the sentence. It used to send the owner
+        # An earlier change replaced the rest of the sentence. It used to send the owner
         # to fetch a different key, which is a dead end for an owner who has
         # only this one; the repair is now the field Raiker gained.
         assert "workspace ID" in remedy
@@ -100,7 +100,7 @@ class TestTheOwnerIsToldWhatToDo:
 
     def test_nothing_from_the_body_reaches_the_code(self) -> None:
         """A provider that names an account in this message cannot leak it."""
-        from raiker.models.providers.anthropic_messages import _map_status
+        from raiker.models.providers.messages_api import _map_status
 
         body = ANTHROPIC_BODY.replace("identity-linked", "identity-linked (acct_secret123)")
         code = provider_error_code(_map_status(400, model="m", body=body))

@@ -1,4 +1,4 @@
-"""OPT-09 — the HTTP half both hosted-model adapters share."""
+"""The HTTP half both hosted-model adapters share."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from raiker.models.exceptions import (
     ProviderResponseValidationError,
     ProviderTimeoutError,
 )
-from raiker.models.providers import anthropic_messages, openai_compatible
+from raiker.models.providers import chat_completions, messages_api
 from raiker.models.providers.http import (
     ProviderHttpTransport,
     json_object,
@@ -117,14 +117,14 @@ def test_json_object_refuses_anything_but_an_object() -> None:
 
 def test_neither_adapter_keeps_its_own_client_or_ladder() -> None:
     """The point of the change: one transport, one status ladder."""
-    for module in (anthropic_messages, openai_compatible):
+    for module in (messages_api, chat_completions):
         source = inspect.getsource(module)
         assert "httpx.AsyncClient(" not in source, module.__name__
         assert "except httpx.TimeoutException" not in source, module.__name__
         assert "ProviderRateLimitError(" not in source, module.__name__
 
 
-# DEC-25 — what a provider may send back is counted in bytes as it arrives.
+# What a provider may send back is counted in bytes as it arrives.
 
 
 def _bounded_transport(handler: object) -> ProviderHttpTransport:
@@ -253,7 +253,7 @@ def test_a_stream_past_its_total_is_refused() -> None:
 
 
 def test_both_adapters_read_their_streams_through_the_bound() -> None:
-    for module in (anthropic_messages, openai_compatible):
+    for module in (messages_api, chat_completions):
         source = inspect.getsource(module)
         assert "aiter_lines" not in source
         assert "bounded_lines(response" in source

@@ -19,7 +19,7 @@
   } from "../../environment";
 
   /*
-   * REM-SET-GENERAL — General says what it decides, once.
+   * General says what it decides, once.
    *
    * The page carried three cards of setup teaching: a paragraph on the header, a
    * paragraph on each card heading, and a sentence under most controls, several
@@ -36,7 +36,7 @@
    * it. It is optional, it is a preference about answers rather than about the
    * runtime, and it was the only control on this page that was neither.
    *
-   * DEC-21 General — three languages, each doing the one thing it says. The
+   * Three languages, each doing the one thing it says. The
    * card promised "interface text and formatting" and did neither: the
    * interface is written in English, nothing read the Language value, and a
    * Country or region select changed nothing at all. Now:
@@ -59,7 +59,7 @@
   const answerLanguage = $derived((settings["general.answer_language"] as string) ?? "");
   const startupRoute = $derived((settings["general.startup_route"] as string) ?? "workbench");
   /**
-   * QUI-A rules — how much of an answer Raiker draws. The runtime reads this
+   * How much of an answer Raiker draws. The runtime reads this
    * for every turn; a stored value this build does not offer reads as Auto,
    * which is also what the runtime does with it.
    */
@@ -70,7 +70,7 @@
   );
 
   /**
-   * As Claude Code's output styles: how Raiker answers. Default, four built-in
+   * How Raiker answers. Default, four built-in
    * styles, and the owner's own from `.raiker/output-styles/*.md`.
    */
   let outputStyles = $state<OutputStyleView[]>([]);
@@ -97,7 +97,7 @@
       "Raiker's usual way of answering.",
   );
 
-  // QUI-W06 — reopen first-run setup on its model step.
+  // Reopen first-run setup on its model step.
   let setupBusy = $state(false);
   let setupError = $state<string | null>(null);
   async function runSetupAgain() {
@@ -153,7 +153,7 @@
         : "This computer's zone",
   );
   const explicit = $derived((settings[TIMEZONE_KEY] as string) ?? "");
-  // BUG-321 — a zone saved under its old name (Asia/Calcutta) is still the
+  // A zone saved under its old name (Asia/Calcutta) is still the
   // owner's choice and still shown as chosen; the list itself offers the
   // current names.
   const zoneChoices = $derived(explicit && !zones.includes(explicit) ? [explicit, ...zones] : zones);
@@ -229,8 +229,8 @@
   <p class="resolved" data-testid="timezone-resolved" title={timezoneSourceLabel(resolved.source)}>
     <strong>{resolved.zone}</strong>
     {#if sample} · <span class="clock">{sample}</span>{/if}
-    <!-- DEC-21 — the offset a schedule is computed from, said as a number. A
-         task stores the zone it was composed in (UX-TASK-02), so changing this
+    <!-- The offset a schedule is computed from, said as a number. A
+         task stores the zone it was composed in, so changing this
          does not move a task that is already scheduled. -->
     {#if offset} · <span class="clock" data-testid="timezone-offset">{offset}; scheduled tasks keep their zone</span>{/if}
   </p>
@@ -273,7 +273,7 @@
       <option value="last-visited">Last visited page</option>
     </select>
   </label>
-  <!-- QUI-L09 — answer style sits with startup: the two ways Raiker
+  <!-- Answer style sits with startup: the two ways Raiker
        behaves before you ask anything else of it, rather than a card of its own. -->
   <label id="answer-style">
     <span>Answer style</span>
@@ -302,7 +302,7 @@
       {/each}
     </select>
   </label>
-  <!-- QUI-W06 — setup can be run again. It reopens the same focused setup on
+  <!-- Setup can be run again. It reopens the same focused setup on
        its model step; nothing already chosen is reset until the owner changes
        it there. -->
   <div class="setup-row">
@@ -320,7 +320,7 @@
 </section>
 
 {#if inDesktopShell()}
-  <!-- QUI-F11 — the desktop window only: closing it can keep Raiker in the
+  <!-- The desktop window only: closing it can keep Raiker in the
        tray, where a dot shows while a decision waits. -->
   <section class="settings-card" aria-labelledby="desktop-window">
     <div class="card-heading">
@@ -340,7 +340,7 @@
 
 
 
-<!-- Beta plan DOC-4 — where an owner reports a problem or an idea. -->
+<!-- Where an owner reports a problem or an idea. -->
 <BetaFeedback />
 
 <style>
@@ -348,7 +348,7 @@
   .tray-toggle { display: flex; align-items: center; gap: var(--space-2); flex-direction: row; }
   .section-heading h2, .card-heading h3 { margin: 0; }
   .card-heading p { color: var(--text-2); margin: .3rem 0 0; }
-  /* QUI-L03 — a setting is a row: its name and help on the left, the control
+  /* A setting is a row: its name and help on the left, the control
      on the right, so a card of three choices is three rows rather than three
      stacked forms. */
   label {

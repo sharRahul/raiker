@@ -2,8 +2,8 @@
   import { askConfirm } from "../confirm.svelte";
   /*
    * Design's canvas. A request can name a prior generation as its subject and
-   * ask for several pictures, and the store records what each was made from
-   * (BUG-277), so the regions draw real relationships.
+   * ask for several pictures, and the store records what each was made from,
+   * so the regions draw real relationships.
    *
    * Three regions, and the review's rule about which dominates:
    *
@@ -54,7 +54,7 @@
     loading?: boolean;
     loadError?: string | null;
     /**
-     * REM-DESIGN-01 — the providers whose governed request carries the size.
+     * The providers whose governed request carries the size.
      * `undefined` on a host older than the field, which makes no claim either
      * way; the detail then prints the recorded value as it always did.
      */
@@ -67,18 +67,18 @@
      * selection the button cannot see would be a selection that means nothing.
      */
     selectedId?: string | null;
-    /** UX-DESIGN-01 — Recently deleted, newest deletion first. */
+    /** Recently deleted, newest deletion first. */
     deleted?: ImageGeneration[];
     /**
-     * UX-DESIGN-02 — where a picture is filed, in words: a project's name, or
+     * Where a picture is filed, in words: a project's name, or
      * "Unfiled". Absent, the inspector makes no claim about filing.
      */
     filedIn?: (projectId: string | null) => string;
-    /** UX-DESIGN-01 — the lifecycle actions. Absent, the control is not drawn. */
+    /** The lifecycle actions. Absent, the control is not drawn. */
     ondelete?: (generationId: string) => Promise<void>;
     onrestore?: (generationId: string) => Promise<void>;
     onpurge?: (generationId: string) => Promise<void>;
-    /** DEC-07 step 4 — bring `toId` back as a new version on top of `headId`. */
+    /** Bring `toId` back as a new version on top of `headId`. */
     onrevert?: (headId: string, toId: string) => Promise<void>;
   } = $props();
 
@@ -125,7 +125,7 @@
   const refusals = $derived(selectedId ? refusalsFor(turns, selectedId) : []);
 
   /**
-   * DEC-07 step 4 — compare the selected version with an earlier one in its
+   * Compare the selected version with an earlier one in its
    * own line, side by side, and offer to go back to it. Only ever an ancestor:
    * comparing across branches would invite a revert sideways, which the
    * server refuses anyway.
@@ -163,7 +163,7 @@
 
 {#snippet recentlyDeleted()}
   {#if deleted.length > 0 && (onrestore !== undefined || onpurge !== undefined)}
-    <!-- UX-DESIGN-01 — put away, not gone. Closed by default: it is a way
+    <!-- Put away, not gone. Closed by default: it is a way
          back, not part of the work. -->
     <details class="deleted" data-testid="design-recently-deleted">
       <summary>Recently deleted <span>{deleted.length}</span></summary>
@@ -248,7 +248,7 @@
     <!-- Assets. Every picture this owner has, newest first, so the one being
          worked on can be swapped without leaving the canvas. -->
     <aside class="rail" aria-label="Assets">
-      <!-- REM-DESIGN-02 — the strip says how many it is showing. Unnamed, a
+      <!-- The strip says how many it is showing. Unnamed, a
            column of thumbnails reads as "some recent ones"; named and counted,
            it reads as the library it is, and an owner can tell at a glance
            whether the picture they are looking for is in it. -->
@@ -283,7 +283,7 @@
         Back to everything
       </button>
       {#if compared !== null}
-        <!-- DEC-07 step 4 — side by side, the earlier version first, each
+        <!-- Side by side, the earlier version first, each
              named by its place in the line, so "which one is current" is
              never a guess. -->
         <div class="compare" data-testid="design-compare">
@@ -378,17 +378,17 @@
       {/if}
 
       <!-- Quiet UI consistency (2026-11-15) — the picture's receipt as one
-           quiet line, the way Chat's and Build's answers carry theirs
-           (FIXED-1423, FIXED-1438), instead of a five-row table of its own. -->
+           quiet line, the way Chat's and Build's answers carry theirs,
+           instead of a five-row table of its own. -->
       <section class="panel detail" aria-label="Detail">
         <p class="receipt-line" data-testid="design-receipt">
           {#if selected.generation.kind === "import"}
-            <!-- DW-04 — the owner's own file: no provider and no model made it. -->
+            <!-- The owner's own file: no provider and no model made it. -->
             <span>Your file, {selected.generation.prompt}. No provider has seen it.</span>
           {:else}
             <span>{selected.generation.model}</span>
           {/if}
-          <!-- REM-DESIGN-01 — the recorded size is what was *asked for*, and
+          <!-- The recorded size is what was *asked for*, and
                for a provider Raiker sends no size to it was never asked. -->
           <span>
             {#if sizeWasSent(selected.generation)}
@@ -399,7 +399,7 @@
           </span>
           <span>{relativeTime(selected.generation.created_at)}</span>
           {#if filedIn !== undefined}
-            <!-- UX-DESIGN-02 — where it was filed when it was made. -->
+            <!-- Where it was filed when it was made. -->
             <span>Filed in {filedIn(selected.generation.project_id)}</span>
           {/if}
         </p>
@@ -422,7 +422,7 @@
           <a class="download" href={shot(selected.generation)} target="_blank" rel="noopener">
             Open full size
           </a>
-          <!-- UX-DESIGN-01 — export: the same owner-scoped bytes, named for
+          <!-- Export: the same owner-scoped bytes, named for
                the picture and with the extension of what was returned. -->
           <a class="download" href={api.imageDownloadUrl(selected.generation.generation_id)} download>
             <Icon name="download" size="sm" />Download
@@ -439,7 +439,7 @@
       </section>
 
       {#if (selected.generation.references ?? []).length > 0}
-        <!-- UX-DESIGN-03 — the research this picture was sent with, as the
+        <!-- The research this picture was sent with, as the
              provider received it, with the pages it came from. -->
         <section class="panel" aria-label="References">
           <h3>Sent with</h3>
@@ -686,7 +686,7 @@
     align-items: start;
     min-height: 0;
   }
-  /* REM-DESIGN-02 — the strip says what it is and how much of it there is. */
+  /* The strip says what it is and how much of it there is. */
   .rail-head {
     display: flex;
     align-items: baseline;

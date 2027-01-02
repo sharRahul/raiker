@@ -18,13 +18,13 @@ import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL, openCompose
  *
  * Four of them need one:
  *
- * * **CR-07** — a Content-Security-Policy is a header the browser enforces. A
+ * * **A Content-Security-Policy is a header the browser enforces. A
  *   unit test can prove it is sent; only a browser can prove the product still
  *   works under it, and the console is where that shows.
- * * **GCR-16** — the build identity has to reach a surface an owner reads.
- * * **UX-BUILD-05** — the return path from Build to the project that started
+ * * **The build identity has to reach a surface an owner reads.
+ * * **The return path from Build to the project that started
  *   the work is a navigation, so it is proved by navigating.
- * * **GCR-14/GCR-17** — a pooled connection and one provider-name spelling are
+ * * **A pooled connection and one provider-name spelling are
  *   only interesting against a provider that really answers.
  *
  * Preconditions:
@@ -67,7 +67,7 @@ test("the owner's provider is connected, and a model is ready to answer", async 
 });
 
 /**
- * GCR-14 and GCR-17 — the turn itself.
+ * The turn itself.
  *
  * A turn now reuses a pooled connection rather than opening and discarding one,
  * and the registry spells a provider name one way for every lookup. Neither is
@@ -94,7 +94,7 @@ test("GCR-14/GCR-17: a real turn answers over a pooled connection", async ({ pag
 });
 
 /**
- * CR-07 — the product under its own Content-Security-Policy.
+ * The product under its own Content-Security-Policy.
  *
  * The policy is `default-src 'self'` with named exceptions for the object URLs
  * an attachment, a generated image, a PDF preview and a dictation clip are
@@ -133,7 +133,7 @@ test("CR-07: every page carries the policy, and nothing is refused under it", as
 });
 
 /**
- * GCR-16 — one build identity, on the surface an owner reads it from.
+ * One build identity, on the surface an owner reads it from.
  *
  * "Installed version" was one of four numbers that disagreed. Settings now
  * names the build, the commit it came from, when it was built, and the build of
@@ -152,7 +152,7 @@ test("GCR-16: Settings names this build, and the build of the page reading it", 
 });
 
 /**
- * UX-BUILD-05 — the way back from Build to the project that started the work.
+ * The way back from Build to the project that started the work.
  *
  * Build named the Project and linked to the *list* of projects, so coming back
  * meant recognising its name among the others and pressing it again.
@@ -195,9 +195,9 @@ test("UX-BUILD-05: Build opens the project it is running inside", async ({ page 
 });
 
 /**
- * FIXED-944 — optional providers are entered through the UI and checked live.
+ * Optional providers are entered through the UI and checked live.
  *
- * The host that originated BUG-290 can now reach OpenAI and OpenRouter. Keep
+ * This needs a host that can reach the chat-completions provider and OpenRouter. Keep
  * this historical round useful by asserting the current readiness contract,
  * not the obsolete expectation that a successful connection must be absent.
  */

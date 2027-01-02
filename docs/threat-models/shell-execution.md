@@ -2,7 +2,7 @@
 
 `shell_execution` is the highest-consequence capability Raiker offers. It is the
 capability behind the `shell` tool and the `run_command` / `background_run`
-terminal surface, and it is one of the twelve in
+terminal surface, and it is in
 [`EXECUTABLE_ON_APPROVAL`](../../raiker/approvals/execution.py) — **approving a
 command really runs it**.
 
@@ -47,14 +47,12 @@ Defaults: 30-second timeout, 100 000 bytes of captured output.
 ## The execution boundary is a separate, owner-chosen control
 
 `resolve_command_environment` picks the profile; an unavailable profile raises
-rather than falling back. The kinds are `local`, `native`, `container`, `ssh` and
+rather than falling back. The kinds are `native`, `ssh` and
 `daytona`.
 
 | Profile | What the boundary really is |
 |---|---|
-| `local_native` (**default**) | Explicit host access with reduced isolation. Background execution, a POSIX terminal and restart reattachment are built here |
-| `native_sandbox` | Windows AppContainer / Linux bubblewrap / macOS Seatbelt: no network capability, workspace reachable through a single grant, `.raiker` denied, `.git` read-only, a Job Object taking the whole process tree. **Foreground only** |
-| `container_default` | Local container, `--network none`, no host mounts, persists for a session and can be reset |
+| `native_sandbox` (**default**) | Windows restricted account or WSL2 / Linux Bubblewrap / macOS Seatbelt, with optional sandbox accounts: no network unless the owner allows downloads, a disposable copy of the project, `.raiker` denied, `.git` read-only, the whole process tree stopped with the run. Background runs and a terminal where that stop was measured, and on macOS Seatbelt, where a process that detaches on purpose can be missed but stays inside the sandbox |
 | `ssh_default`, `daytona_default` | Owner-configured remote backends with host-key pin and cost ceiling |
 
 **The boundary is measured, not declared.** `raiker-command-runner --probe`
@@ -69,12 +67,12 @@ never rerouted to the host — see
 
 **Commands that run code are placed separately (BUG-308, 2026-09-28).** A
 command whose program is `python`, `node`, `npm`, `npx` or `pip` runs code the
-command line does not show. With no environment chosen, it runs inside
-`native_sandbox` wherever this machine has one; where it would run on the host —
-no sandbox here, the owner chose `local_native`, or a background or terminal run
-the sandbox cannot host — it answers to its own capability,
-[`host_network_code_execution`](host-network-code.md), and the gate and a
-*Never* of `shell_execution` still apply to it.
+command line does not show. It is classified by the network it could have had:
+with no sandbox here, a stored `local_native` choice, or a background or terminal
+run, it answers to its own capability,
+[`host_network_code_execution`](host-network-code.md), as well as the gate and a
+*Never* of `shell_execution`. That is an extra question, never permission to run
+on the host: every command still needs the sandbox.
 
 ## Assets
 
@@ -105,13 +103,10 @@ the sandbox cannot host — it answers to its own capability,
 
 ## Residual risk, stated plainly
 
-- **`local_native` is the default profile, and it is not a sandbox.** It is
-  explicit host access with reduced isolation. The stronger boundary is a
-  deliberate opt-in because the sandbox is foreground-only — except for commands
-  that run code, which default to the sandbox wherever there is one (above).
+- **No sandbox means no commands.** Where a mandatory protection is not measured
+  as enforced, every command is refused. The cost is availability, not isolation.
 - **Inside the native sandbox, several controls are absent rather than
-  disabled.** PTY and raw input, background execution, persistent sessions,
-  filtered domain egress, credential quarantine, SSH and Daytona are **not
+  disabled.** Persistent sessions, filtered domain egress, credential quarantine, SSH and Daytona are **not
   built** there; the capability set comes from the host probe. They are hidden
   rather than greyed out, because a disabled control implies it is one setting
   away. See BUG-194 in [`../plans/TO_BE_FIXED.md`](../plans/TO_BE_FIXED.md).
@@ -123,6 +118,12 @@ the sandbox cannot host — it answers to its own capability,
 - **Command output enters the turn.** `stdout` and `stderr` are returned in the
   artifacts. Output from a command is untrusted content like a fetched page: it
   is data, never instruction, but it *is* in context.
+- **An approved command can outlive its answer.** With `background` set, `shell`
+  starts one program and returns. The approval card says it keeps running, a
+  "don't ask again in this conversation" rule made for the same command in the
+  foreground does not cover it, and the sandbox posture never starts one without
+  asking. An **Always allow** rule for the program does cover it. It ends at two
+  hours, on STOP, or when its lease lapses.
 - **A standing `run_command` grant is a real widening.** It substitutes for a
   per-command approval for as long as it lasts. It is listed and revocable, and
   it is the one place where an approved command shape runs again without a fresh

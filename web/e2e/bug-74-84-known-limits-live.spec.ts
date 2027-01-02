@@ -5,7 +5,7 @@ import { connectHostedProvider, keepOffered, offeredModelIds, openModelDialog, s
 import { LIVE_BASE as BASE, ANTHROPIC_KEY } from "./live";
 
 /**
- * Live evidence for the 2026-08-10 round: FIXED-161 through FIXED-170.
+ * Live evidence for the 2026-08-10 round.
  *
  * Each block drives the surface the corresponding entry promised, against a
  * running `raiker-web` with a real provider credential entered through the UI —
@@ -28,7 +28,7 @@ async function visit(page: Page, hash: string) {
 }
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -49,7 +49,7 @@ test("the 2026-08-10 round's surfaces, live", async ({ page }) => {
 
   await signIn(page);
 
-  // FIXED-161 — every secondary destination is a separate chunk now, so the
+  // Every secondary destination is a separate chunk now, so the
   // sweep is also the proof that lazy routes mount with no flash and no error.
   for (const route of [
     "search-chat",
@@ -70,7 +70,7 @@ test("the 2026-08-10 round's surfaces, live", async ({ page }) => {
   }
   await capture(page, join(SHOTS, "round0810-02-code-split-routes-mount.png"));
 
-  // FIXED-166 — the plugin signing posture is stated rather than inferred.
+  // The plugin signing posture is stated rather than inferred.
   await visit(page, "extensions?tab=plugins");
   await expect(page.getByRole("heading", { name: "Plugin supply chain" })).toBeVisible();
   await expect(page.getByText(/presence marker only/i)).toBeVisible({ timeout: 30_000 });
@@ -78,17 +78,17 @@ test("the 2026-08-10 round's surfaces, live", async ({ page }) => {
   await page.getByTestId("plugin-signing-posture").scrollIntoViewIfNeeded();
   await capture(page, join(SHOTS, "round0810-03-plugin-signing-posture.png"));
 
-  // FIXED-163/164 — containment for every capability, with its own controls.
+  // Containment for every capability, with its own controls.
   await visit(page, "settings?tab=security");
   const containment = page.getByTestId("capability-containment");
   await expect(containment.getByRole("heading", { name: "Monitored capabilities" })).toBeVisible({
     timeout: 30_000,
   });
-  // What FIXED-163/164 requires is that the section states which subjects are
+  // What this work requires is that the section states which subjects are
   // watched and offers the control — not that the workspace happens to be
   // empty, and not the three kinds ("Connectors, plugins, subagents") the copy
   // named several rounds ago. A spec pinned to copy nobody re-ran against is
-  // the drift BUG-247 and BUG-248 exist to expose; corrected 2026-08-30.
+  // the drift shared sign-in steps expose; corrected 2026-08-30.
   const subjects = containment.locator("li");
   if ((await subjects.count()) === 0) {
     await expect(containment.getByText(/Nothing is contained/i)).toBeVisible();
@@ -101,11 +101,11 @@ test("the 2026-08-10 round's surfaces, live", async ({ page }) => {
   await containment.scrollIntoViewIfNeeded();
   await capture(page, join(SHOTS, "round0810-04-capability-containment.png"));
 
-  // FIXED-169 — the readiness window is the owner's, with its bounds stated.
+  // The readiness window is the owner's, with its bounds stated.
   await visit(page, "settings?tab=runtime");
   const ttl = page.getByRole("spinbutton", { name: /Re-confirm after/ });
   await expect(ttl).toBeVisible({ timeout: 30_000 });
-  // Re-runnable, like the readiness chip below. What FIXED-169 requires is that
+  // Re-runnable, like the readiness chip below. What this work requires is that
   // the window is the *owner's* and that its bounds are stated — both of which
   // the control's own accessible name carries. Asserting the value is 5 asserts
   // that nobody has ever changed it, which stops being true the first time this
@@ -129,17 +129,17 @@ test("the 2026-08-10 round's surfaces, live", async ({ page }) => {
     .scrollIntoViewIfNeeded();
   await capture(page, join(SHOTS, "round0810-05-readiness-window-setting.png"));
 
-  // FIXED-162 — the model activity surface and its controls.
+  // The model activity surface and its controls.
   await visit(page, "models?tab=activity");
   await expect(page.getByRole("heading", { name: "Downloads and model jobs" })).toBeVisible({
     timeout: 30_000,
   });
   await capture(page, join(SHOTS, "round0810-06-model-activity.png"));
 
-  // FIXED-133 — a real provider, connected through the UI, answering a turn.
+  // A real provider, connected through the UI, answering a turn.
   //
   // Through the shared helper rather than its own copy: **Reconnect** moved
-  // into Details (BUG-208 slice E), so a card that is already connected offers
+  // into Details, so a card that is already connected offers
   // neither of the two buttons this used to click, and the spec hung for ten
   // minutes on a workspace any earlier spec had touched. The helper knows both
   // routes and closes the details sheet behind itself.
@@ -158,7 +158,7 @@ test("the 2026-08-10 round's surfaces, live", async ({ page }) => {
     values.find((value) => value.includes("haiku")) ?? values[0];
   await keepOffered(dialog, preferred);
 
-  // FIXED-169 — the chip names when the check was last confirmed. Pinning a
+  // The chip names when the check was last confirmed. Pinning a
   // model is a *preference*; the exact-model check is what makes it ready, and
   // the card says "Not checked" until the owner runs it.
   await visit(page, "models?tab=hosted");

@@ -54,7 +54,7 @@ export function dropNoteDraft(path: string): void {
 }
 
 /**
- * Edits made against an older saved version (review 05 §7). They are not put
+ * Edits made against an older saved version. They are not put
  * into the editor — the newer saved note stays as it is — but they are kept,
  * under a key of their own, until the owner uses, copies or discards them.
  */

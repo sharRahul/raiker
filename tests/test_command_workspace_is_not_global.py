@@ -1,4 +1,4 @@
-"""GCR-06 — the workspace a command is validated against is the caller's to state.
+"""The workspace a command is validated against is the caller's to state.
 
 `check_command_allowlist` used to read a module global that `run_command`
 assigned immediately before calling it, and that the tool broker never assigned

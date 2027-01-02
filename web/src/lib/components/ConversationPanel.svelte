@@ -1,7 +1,7 @@
 <script lang="ts">
   /* eslint-disable no-useless-assignment -- $bindable assignment propagates the session to the parent. */
   /**
-   * Voice spec §8.2 — the conversation panel (Preview).
+   * the conversation panel (Preview).
    *
    * Docks over the chat so the transcript stays readable. One status orb with
    * five states, each a distinct shape *and* words (never colour alone), live
@@ -79,7 +79,7 @@
     void session.start();
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
-    // §9 — the microphone is released when the page is hidden.
+    // The microphone is released when the page is hidden.
     const hidden = () => {
       if (document.visibilityState === "hidden") end();
     };

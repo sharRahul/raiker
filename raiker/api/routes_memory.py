@@ -140,7 +140,7 @@ async def propose_memory_from_correction(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-F20 — offer the owner's correction as a memory proposal, nothing more."""
+    """Offer the owner's correction as a memory proposal, nothing more."""
     result = _service(request).propose_memory_from_correction(
         body.text,
         session_id=body.session_id,
@@ -340,7 +340,7 @@ async def preview_memory_import(
     body: dict[str, Any],
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BUG-244 — how many of these records the workspace already holds.
+    """How many of these records the workspace already holds.
 
     A read. It writes nothing and proposes nothing, so the review step can say
     what an import would actually change before the owner decides.
@@ -365,7 +365,7 @@ async def import_memories(
     # Skipping what is already stored is the default; the owner can ask for a
     # second copy deliberately, having been shown which record it copies.
     skip_duplicates = body.get("skip_duplicates", True) is not False
-    # UX-MEM-08 — the records the owner chose to skip in the review. Anything
+    # The records the owner chose to skip in the review. Anything
     # that is not a whole number is dropped rather than guessed at.
     raw_excluded = body.get("exclude_indices", [])
     excluded = frozenset(
@@ -392,7 +392,7 @@ async def list_memory_import_batches(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """UX-MEM-08 — recent import receipts, each one an import that can be taken back."""
+    """Recent import receipts, each one an import that can be taken back."""
     result = _service(request).list_memory_import_batches(auth_data[0].principal_id)
     if not result.ok:
         raise refusal(status.HTTP_403_FORBIDDEN, result.reason_code)
@@ -406,7 +406,7 @@ async def undo_memory_import(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """UX-MEM-08 — forget what one import wrote, except what the owner has changed since."""
+    """Forget what one import wrote, except what the owner has changed since."""
     result = _service(request).undo_memory_import(batch_id, auth_data[0].principal_id)
     if not result.ok:
         code = {
@@ -434,7 +434,7 @@ async def reconcile_memory_indexes(
 async def memory_integrity(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """MEM-09 — the owner-started integrity report, read-only.
+    """The owner-started integrity report, read-only.
 
     Declared above the `{memory_id}` routes so "integrity" is never read as an
     id. It scans and reports; every repair it names is a separate action.
@@ -450,7 +450,7 @@ async def memory_integrity(
 async def rebuild_conversation_index(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """MEM-09's repair for a drifted conversation index."""
+    """The repair for a drifted conversation index."""
     result = _service(request).rebuild_conversation_index(auth_data[0].principal_id)
     if not result.ok:
         raise refusal(status.HTTP_403_FORBIDDEN, result.reason_code)
@@ -462,7 +462,7 @@ async def rebuild_conversation_index(
 async def rebuild_text_indexes(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """DEC-24 step 6 — rebuild every text index; the repair for a damaged one."""
+    """Rebuild every text index; the repair for a damaged one."""
     result = _service(request).rebuild_text_indexes(auth_data[0].principal_id)
     if not result.ok:
         raise refusal(status.HTTP_403_FORBIDDEN, result.reason_code)
@@ -474,7 +474,7 @@ async def rebuild_text_indexes(
 async def remove_damaged_vectors(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """DEC-24 step 6 — remove vectors that cannot be read, so they can be indexed again."""
+    """Remove vectors that cannot be read, so they can be indexed again."""
     result = _service(request).remove_damaged_vectors(auth_data[0].principal_id)
     if not result.ok:
         raise refusal(status.HTTP_403_FORBIDDEN, result.reason_code)
@@ -486,7 +486,7 @@ async def remove_damaged_vectors(
 async def list_observations(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """MEM-04 — what the runtime captured while it worked, and what it refused."""
+    """What the runtime captured while it worked, and what it refused."""
     result = _service(request).list_observations(auth_data[0].principal_id)
     if not result.ok:
         raise refusal(status.HTTP_403_FORBIDDEN, result.reason_code)
@@ -630,7 +630,7 @@ async def memory_maintenance_preview(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Review 07 §4 — near-copies and expired memories, with sources. Changes nothing."""
+    """Near-copies and expired memories, with sources. Changes nothing."""
     owner = auth_data[0].principal_id
     result = await asyncio.to_thread(lambda: _service(request).memory_maintenance_preview(owner))
     if not result.ok:
@@ -645,7 +645,7 @@ async def apply_memory_maintenance(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Review 07 §4 — apply the picked changes; a stale one is skipped and named."""
+    """Apply the picked changes; a stale one is skipped and named."""
     owner = auth_data[0].principal_id
     changes = [change.model_dump() for change in body.changes]
     result = await asyncio.to_thread(lambda: _service(request).apply_memory_maintenance(changes, owner))
@@ -661,7 +661,7 @@ async def set_memory_recall_mode(
     body: dict[str, Any],
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Choose the ambient-recall mode (MEM-MODE-02, human-only).
+    """Choose the ambient-recall mode (human-only).
 
     ``off`` recalls nothing ambiently, ``brief`` attaches only the bounded
     Memory Brief, ``search_when_relevant`` adds governed retrieval. Incognito
@@ -686,7 +686,7 @@ async def set_memory_embedding_backend(
     body: dict[str, Any],
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Choose which embedding space recall searches (MEM-03, human-only).
+    """Choose which embedding space recall searches (human-only).
 
     ``auto`` means "the best space this workspace actually holds vectors in".
     Any other value must name a space that exists, or the choice is refused
@@ -708,7 +708,7 @@ async def build_memory_embedding_index(
     body: dict[str, Any],
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Embed the approved memories into a real semantic space (MEM-10, human-only).
+    """Embed the approved memories into a real semantic space (human-only).
 
     The route names the provider and the embedding model; it never names the
     memories. Which rows are eligible is resolved inside the executor from the
@@ -718,7 +718,7 @@ async def build_memory_embedding_index(
     """
     provider = str(body.get("provider", "")).strip()
     model = str(body.get("model", "")).strip()
-    # GCR-05 — off the loop before the synchronous work starts. This embeds
+    # Off the loop before the synchronous work starts. This embeds
     # every eligible memory through a provider; inline it would hold the ASGI
     # event loop for the whole run.
     result = await asyncio.to_thread(
@@ -783,7 +783,7 @@ async def get_memory_source(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """The passage this memory was drawn from, if it can still be opened (BUG-27).
+    """The passage this memory was drawn from, if it can still be opened.
 
     Memory already stored where each record came from and offered no way to go
     there, which made provenance unverifiable — indistinguishable, from the

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""DEC-15 step 2 — secrets a local MCP server is given, and only that server.
+"""Secrets a local MCP server is given, and only that server.
 
 Before this, the only way to give a local server a credential was
 ``RAIKER_MCP_ENV_ALLOWLIST``: a variable named there is passed from Raiker's own

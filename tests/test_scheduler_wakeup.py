@@ -1,4 +1,4 @@
-"""BUG-39 — a granted approval continues its scheduled run without waiting.
+"""A granted approval continues its scheduled run without waiting.
 
 The old behaviour was correct but slow: the continuation happened on the host's
 own 15-second sweep, so a decision granted just after a sweep left the task card
@@ -189,7 +189,7 @@ def test_resolve_records_the_outcome_and_nudges_only_for_scheduled_work(
         "resumable": True,
         "session_id": store.session_id,
         "turn_id": "turn_1",
-        # ADD-02 — a parked turn with no batch behind it is a queue of one.
+        # A parked turn with no batch behind it is a queue of one.
         "queue_position": 1,
         "queue_total": 1,
         "queued_calls": 0,

@@ -1,5 +1,5 @@
 /**
- * MEM-BRIEF-01 and MEM-MODE-02, against a running host: the Memory Brief, the
+ * A live check, against a running host: the Memory Brief, the
  * owner's recall mode, Incognito over it, and what each answer says it used.
  *
  * Prerequisites:
@@ -8,9 +8,6 @@
  *   2. `RAIKER_LIVE_ANTHROPIC_KEY` (and, for an identity-linked key,
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Memory Brief and recall
- * mode"): RT-MEM-01 … RT-MEM-06.
  */
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

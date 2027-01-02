@@ -1,4 +1,4 @@
-"""What the API redactor buffers, and what it must not (GCR-44).
+"""What the API redactor buffers, and what it must not.
 
 `RedactionMiddleware` exists to stop a credential leaving in a JSON payload. It
 used to decide what to hold on to from the request *path* alone, so every
@@ -143,7 +143,7 @@ class TestJsonIsStillBufferedAndRedacted:
 
 
 class TestADtoIsRedactedWhereItIsSerialized:
-    """GCR-13 — the structured value is redacted before it becomes bytes.
+    """The structured value is redacted before it becomes bytes.
 
     The middleware then forwards those bytes as they are. What it may trust is
     narrow on purpose: the very object `RedactedJSONResponse` rendered inside

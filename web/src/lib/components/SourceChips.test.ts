@@ -1,4 +1,4 @@
-// C6 — the strip has to keep two claims apart. A source in the ledger is a fact
+// The strip has to keep two claims apart. A source in the ledger is a fact
 // the runtime recorded; a source the model *cited* is the model's claim about
 // which sentence rests on it. Collapsing them would be the dishonest version of
 // provenance, so the tests hold the strip to showing both and marking only one.

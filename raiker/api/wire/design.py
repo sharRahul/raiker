@@ -1,4 +1,4 @@
-"""DW-01 to DW-11 — what Raiker Design's structured-document routes answer with."""
+"""What Raiker Design's structured-document routes answer with."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ class DesignDocumentView(DesignDocumentSummary):
 
 
 class DesignChangeView(TypedDict):
-    """DW-08 — a change written as a new version.
+    """A change written as a new version.
 
     ``rebased`` is true when the change was made against an older version and
     touched nothing changed since, so it was applied on top rather than refused.
@@ -84,7 +84,7 @@ class DesignVersionView(DesignVersionSummary):
 
 
 class DesignSystemView(TypedDict):
-    """DW-06 — one version of a design system."""
+    """One version of a design system."""
 
     system_id: str
     version: int
@@ -114,7 +114,7 @@ class DesignSystemMissing(TypedDict):
 
 
 class DesignSystemPreview(TypedDict):
-    """DW-06 — what choosing a system would change in this document, before anything is written."""
+    """What choosing a system would change in this document, before anything is written."""
 
     system: DesignSystemView | None
     changes: list[DesignSystemChange]
@@ -137,7 +137,7 @@ class DesignValidationCheck(TypedDict):
 
 
 class DesignValidationView(TypedDict):
-    """DW-10 — each check's honest state, at one document version."""
+    """Each check's honest state, at one document version."""
 
     outcome: Literal["passed", "failed", "partly_checked"]
     validator_version: str
@@ -147,7 +147,7 @@ class DesignValidationView(TypedDict):
 
 
 class DesignExportView(TypedDict):
-    """DW-11 — one export, pinned to the version and validation it came from."""
+    """One export, pinned to the version and validation it came from."""
 
     export_id: str
     document_id: str
@@ -176,7 +176,7 @@ class DesignProposalOperation(TypedDict):
 
 
 class DesignProposalView(TypedDict):
-    """DW-07 — an agent's plan and typed operations, waiting on the owner."""
+    """An agent's plan and typed operations, waiting on the owner."""
 
     proposal_id: str
     document_id: str
@@ -204,7 +204,7 @@ class DesignProposalConflict(TypedDict):
 
 
 class DesignProposalDecision(TypedDict):
-    """DW-08 — what accepting or rejecting a proposal did, and what it refused to overwrite."""
+    """What accepting or rejecting a proposal did, and what it refused to overwrite."""
 
     ok: bool
     proposal: DesignProposalView
@@ -214,7 +214,7 @@ class DesignProposalDecision(TypedDict):
 
 
 class DesignHandoffRecord(TypedDict):
-    """DW-11 — what Build was given: a bounded context document, never authority."""
+    """What Build was given: a bounded context document, never authority."""
 
     handoff_id: str
     document_id: str
@@ -239,7 +239,7 @@ class DesignHandoffList(TypedDict):
 
 
 class DesignImportedAsset(TypedDict):
-    """DW-04 — the owner's own picture, stored as an asset without any provider."""
+    """The owner's own picture, stored as an asset without any provider."""
 
     ok: bool
     generation: ImageGeneration
@@ -251,7 +251,7 @@ class DesignPaletteColor(TypedDict):
 
 
 class DesignPalette(TypedDict):
-    """DW-06 — a picture's dominant colours, read on this machine."""
+    """A picture's dominant colours, read on this machine."""
 
     asset_id: str
     colors: list[DesignPaletteColor]
@@ -264,7 +264,7 @@ class DesignTokenSkip(TypedDict):
 
 
 class DesignTokenImport(TypedDict):
-    """DW-06 — what a tokens file holds, as variables for a new system. Writes nothing."""
+    """What a tokens file holds, as variables for a new system. Writes nothing."""
 
     format: str
     filename: str
@@ -281,7 +281,7 @@ class DesignAssetUse(TypedDict):
 
 
 class DesignAssetUsage(TypedDict):
-    """DW-05 — which live documents place an image, so removing it is never silent."""
+    """Which live documents place an image, so removing it is never silent."""
 
     asset_id: str
     documents: list[DesignAssetUse]

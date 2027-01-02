@@ -1,6 +1,6 @@
-"""The turns running in this process right now (GEP-02).
+"""The turns running in this process right now.
 
-**Why this exists.** The owner's answer to GEP-02 (2026-09-27): the stop switch
+**Why this exists.** The stop switch
 stops *everything currently being performed* — a chat answer being written, a
 Build turn, a routine, a task — whether or not the work leaves the machine.
 

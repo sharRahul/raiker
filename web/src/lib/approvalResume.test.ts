@@ -109,7 +109,7 @@ describe("approvalResume — BUG-24", () => {
 
   it("treats a turn another tab already claimed as a success, not an error", () => {
     expect(alreadyResumedElsewhere("suspended_turn_already_resumed")).toBe(true);
-    // BUG-196 — a parked row that is gone is not a turn this surface failed to
+    // A parked row that is gone is not a turn this surface failed to
     // continue. It ran and its state was reaped; there is nothing here to
     // report as broken.
     expect(alreadyResumedElsewhere("suspended_turn_not_found")).toBe(true);
@@ -118,13 +118,13 @@ describe("approvalResume — BUG-24", () => {
   });
 
   it("tells a lost race, a decision not yet recorded, and a real failure apart", () => {
-    // BUG-196 — the three facts a 409 can carry. Before this, every one of them
+    // The three facts a 409 can carry. Before this, every one of them
     // rendered as "The turn could not continue (409)." beneath a finished answer,
     // because the streaming path threw the reason code away and the classifier
     // knew one code.
     expect(classifyResumeFailure("suspended_turn_already_resumed")).toBe("continued-elsewhere");
     expect(classifyResumeFailure("suspended_turn_not_found")).toBe("continued-elsewhere");
-    // BR-07 — the Build target moved under a parked turn; it was closed, not continued.
+    // The Build target moved under a parked turn; it was closed, not continued.
     expect(classifyResumeFailure("build_target_changed")).toBe("target-changed");
     expect(classifyResumeFailure("build_authority_changed")).toBe("authority-changed");
     // No decision has reached the runtime yet: the turn is genuinely still
@@ -136,7 +136,7 @@ describe("approvalResume — BUG-24", () => {
   });
 
   it("does not start a continuation the surface already claimed", async () => {
-    // BUG-196 — the owner's own Approve click resumes directly. Without the
+    // The owner's own Approve click resumes directly. Without the
     // claim the poll saw the same resolved-and-unclaimed row and raced its own
     // surface: one attempt streamed the answer, the other got a 409, and only
     // the 409 was on screen.

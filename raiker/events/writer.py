@@ -92,7 +92,7 @@ class EventLogWriter:
                     event, str(path), offset, digest, prev_event_sha256=prev_hash
                 )
             except Exception:
-                # GCR-40 - the file append and the index write are two
+                # The file append and the index write are two
                 # different stores, and this is the gap between them. A line
                 # left behind by a failed index write is one the *next*
                 # append would chain straight past, because `prev_hash` comes

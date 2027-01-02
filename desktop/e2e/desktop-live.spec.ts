@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * DESK-14 — Raiker, in its desktop window, against a real host and a real model.
+ * Raiker, in its desktop window, against a real host and a real model.
  *
  * Run by hand against a running `raiker-app` whose workspace is fresh or owned
  * by RAIKER_LIVE_OWNER / RAIKER_LIVE_PASSWORD:
@@ -71,8 +71,8 @@ async function finishSetup(page: Page): Promise<void> {
     await keyField.fill(KEY);
     await keyField.press("Enter");
   }
-  // An identity-linked key acts inside one Anthropic workspace; the product
-  // asks for it after the provider says so (BUG-274), and so does this spec.
+  // An identity-linked key acts inside one hosted provider workspace; the product
+  // asks for it after the provider says so, and so does this spec.
   const addWorkspace = page.getByRole("button", { name: "Add the workspace ID" });
   if (await appears(addWorkspace)) {
     expect(WORKSPACE, "set RAIKER_LIVE_ANTHROPIC_WORKSPACE").not.toBe("");
@@ -82,7 +82,7 @@ async function finishSetup(page: Page): Promise<void> {
   }
   await expect(page.getByText("Anthropic is connected")).toBeVisible({ timeout: 60_000 });
 
-  // One press opens that provider's picker (BUG-344).
+  // One press opens that provider's picker.
   await page.getByRole("button", { name: "Choose a model" }).click();
   const picker = page.getByRole("dialog", { name: "Anthropic models" });
   await expect(picker.getByText(MODEL, { exact: true })).toBeVisible({ timeout: 30_000 });

@@ -1,4 +1,4 @@
-"""RU-14 — Pause parks a running turn at a safe boundary and Resume continues it.
+"""Pause parks a running turn at a safe boundary and Resume continues it.
 
 - a pause is honoured between the last tool batch and the next model call, never
   mid-call: the answer streaming and the tools it asked for finish first;

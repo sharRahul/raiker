@@ -1,4 +1,4 @@
-// B6 — the checklist is the one place a long change says where it is. It has to
+// The checklist is the one place a long change says where it is. It has to
 // read correctly without colour (a status word per step), report progress
 // honestly, and stay a statement rather than a control.
 import { fireEvent, render, screen } from "@testing-library/svelte";

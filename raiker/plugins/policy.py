@@ -47,12 +47,12 @@ class PluginRegistrationPlan(View):
     execution_enabled: bool = False
     entrypoints: dict[str, Any] = field(default_factory=dict)
     events: list[dict[str, Any]] = field(default_factory=list)
-    # BUG-221 — what this plugin would actually provide once installed, and the
+    # What this plugin would actually provide once installed, and the
     # named reason when it would provide nothing. `execution_enabled` stays False
     # because a plugin still runs no code of its own; a contribution arrives
     # through a surface that already governs it, which is a different claim.
     contributions: dict[str, Any] = field(default_factory=dict)
-    # BUG-79 — what the manifest's signature actually proved. Carried on the plan
+    # What the manifest's signature actually proved. Carried on the plan
     # so the permission diff the owner reads states it alongside the permissions,
     # rather than leaving `verified` and `present only` looking identical.
     signature: SignatureVerification | None = None
@@ -60,7 +60,7 @@ class PluginRegistrationPlan(View):
 
 @dataclass(frozen=True)
 class PluginPermissionDiff(View):
-    """What installing a manifest changes about a plugin already installed (DEC-15 step 10).
+    """What installing a manifest changes about a plugin already installed.
 
     ``previous_version`` is ``None`` for a first install, where every permission
     is new by definition and the plan itself is the review. For an update,

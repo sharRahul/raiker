@@ -1,5 +1,79 @@
 # Web App Live Test — model backends
 
+## Simplified UI release checks (UX-6)
+
+After building the web app and installing Playwright Chromium, run
+`python scripts/live_browser_smoke.py --simplified-ui` from the repository root.
+The Web UI job runs the same command. First launch uses a fresh profile.
+A separate disposable host runs the remaining checks with setup skipped so
+the default mode and first-run choices can be tested independently.
+
+* RT-QUI-16 checks the setup conversation and the first task.
+* The size budget test checks 40 destinations at 1440×900 and 1280×800.
+  RT-QUI-17/25/63 cover the desktop layout and Settings checks.
+* RT-QUI-14/15/28/61/67 and the composer test check keyboard access, zoom,
+  mode menus, the pre-send permission hint, More, Check Raiker and History.
+* RT-LIM-01 through 06 follow the bell to a waiting conversation, save and
+  revoke limits, verify the suggestion threshold and change an Outlook
+  connection preset. The fixture seeds approval records without contacting a
+  service. It has no model client for continuing a turn after approval.
+* RT-BETA-07/08/12 exercise conflict review, overwrite, apply, undo and discard
+  against files in the temporary workspace.
+
+For the model checks, run `python scripts/build_recovery.py` for controlled
+download, readiness and default selection. Run RT-QUI-22 separately on a
+disposable live host with `RAIKER_LIVE_LOCAL_PROVIDER=ollama`,
+`RAIKER_LIVE_LOCAL_MODEL=qwen3.5:4b` and the hosted key unset. Verify the answer
+and reopen the named chat after reload. Hosted account and provider-specific
+rounds require their own credentials and are outside this provider-free job.
+
+## Result — 2027-01-01 iPhone and iPad, end to end
+
+Safari on the iPhone 18 Pro and iPad Air 11-inch (M4) simulators, both signed in to one host on the
+Mac with its own test workspace. `qwen3.5:4b` wrote the text and Z-Image-Turbo made the images, both
+on the Mac. The screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-E2E-01 | Set up a new workspace, sign in, open Home and get a first answer | Each step is in view and the answer arrives | Pass after fixes to the download wording and the scroll position. The fixes were not repeated on a second new workspace. |
+| RT-E2E-02 | Design: make one image on each device with the image model on the Mac | The place for the image is in view, then the image at 1024×1024 | Pass after a fix, in about 3.5 and 3.2 minutes |
+| RT-E2E-03 | Press STOP on the iPad while the iPhone's image is being made | STOP counts the image and ends it | Pass after a fix. Before, a local image was not counted. |
+| RT-E2E-04 | Put the image in a design document and open Export | The image is a layer and the panel opens | Pass. Its checks read *failed* and nothing was exported. |
+| RT-E2E-05 | Turn off Image generation on the iPad, open Design on the iPhone, then turn it on again | Design says it is off and links to the permission | Pass after a fix. Before, the link stopped at the overview. |
+| RT-E2E-06 | Chat: ask for a file, and choose **Yes** once and **No** once | The card opens at its question with every answer in view; **No** writes nothing | Pass after a fix |
+| RT-E2E-07 | Chat on the iPad: ask Raiker to ask a question, then answer, skip and stop | The question card appears, the turn goes on, and a stopped turn can continue | Pass after fixes. Before, the 4B model's question was refused and a later turn ended as a lost connection. |
+| RT-E2E-08 | Build: fix a bug on the iPad and add a function on the iPhone, then **Apply to project** | The project changes only on Apply, and Undo is offered | Pass, in Plan and Suggest changes |
+| RT-E2E-09 | Build in the default mode on a Mac with no command sandbox | It says what is missing and how to set it up | Pass after a fix. Commands were refused until set up; since 2027-01-02 they need no setup (RT-E2E-19). |
+| RT-E2E-10 | Work: run a task and a goal, then open Chats, Goals, Tasks, Projects and Library | Each finishes once, and every page fits | Pass after fixes to the task's summary and the STOP count |
+| RT-E2E-11 | Notes, search, Approvals, Models, Connections, Permissions and Diagnostics | Each opens and fits; a note is saved; the permission change is in the log | Pass after a fix to the two-column pages on iPad |
+| RT-E2E-12 | Memory overview and Map, and open one record | Controls are 44 pt and the connection count matches the list | Pass after a fix |
+| RT-E2E-13 | iPhone sideways in Build; iPad sideways in Chat with the keyboard open | Everything needed is in view | Pass after a fix to the permission panel. Safari's own dark mode banner covers **Send** on the iPad until it is closed. |
+| RT-E2E-14 | Dark mode in Chat, Memory and Settings, and Settings section to **All settings** | Readable, and the list comes back | Pass |
+| RT-E2E-15 | Dialogs on the iPad with the keyboard open | The dialog sits above the keyboard | Pass after a fix |
+| RT-E2E-16 | Recent chats in the iPhone sidebar | Each row and its pin are 44 pt | Pass after a fix |
+| RT-E2E-17 | Restart the host after an update, with an old page open | The page asks for a reload, and works after it | Pass |
+| RT-E2E-18 | Turn the iPad upright with the Map open | The page takes the whole height | Pass after a fix. Before, half the screen stayed empty. |
+| RT-E2E-19 | Build on the iPad: run a project's tests in a Mac's built-in sandbox, with no accounts set up | One approval, then the tests run and the answer reports them | Pass, 2 tests |
+| RT-E2E-20 | Build on the iPhone: decline a command, then run one that takes longer than 30 seconds | **No** runs nothing; the long one is stopped at its limit, and nothing is left running | Pass. The answer then said only "exit code -9"; it now names the time limit, which is covered by a test and was not repeated by hand. |
+| RT-E2E-21 | Ask for a command in the background, approve it on the iPhone and open **Terminal** on the iPad | The card says it keeps running, it outlives the answer and the 30 seconds, and its output shows on the other device | Pass after fixes. Before, no approval could start one. |
+| RT-E2E-22 | Press STOP on the iPhone while that command runs | STOP counts one command and ends it; Terminal on the iPad says **Cancelled** | Pass, in about a second, with no process left |
+| RT-E2E-23 | Type a four-line message in Build on the iPhone with the keyboard open, and send it | **Send** stays in view and the first tap sends | Pass after a fix |
+| RT-E2E-24 | Stop the host with the iPhone page open | The notice is readable and its buttons are in view | Pass after a fix, on both devices. Before, the top bar covered part of it. |
+| RT-E2E-25 | Open every page at iPhone and iPad size, upright and sideways, and look at each picture | Nothing is cut off, no button is alone on a row without need, and no picture shows a page still loading | Pass after fixes ([list](../plans/FIXED_ITEMS.md#screenshot-review-on-iphone-and-ipad--2027-01-02)) |
+| RT-E2E-26 | Open Diagnostics › Audit log on the iPhone and the iPad | Name, time and summary are read without scrolling sideways | Pass after a fix |
+| RT-E2E-27 | With Design open on Images, follow a link to `#/design?view=documents` | **Documents** opens | Pass after a fix |
+| RT-E2E-28 | Open Connections › Advanced and Settings › Advanced on the iPhone | The smaller tabs are on one line | Pass after a fix |
+| RT-E2E-29 | At iPhone size, stop a long answer, then stop a second one in the same conversation | Each dialog reports one answer and lists no events; **Open the audit log** closes it and shows the events | Pass after a fix, with `qwen3.5:4b` |
+| RT-E2E-30 | Open Home while the readiness check is held, then let it fail | *Still checking Raiker itself.* with no row and no all-clear, then the **Health check** row | Pass after a fix |
+
+RT-E2E-19 to RT-E2E-30 ran on 2027-01-02. RT-E2E-25 is `web/e2e/phone-tablet-live.spec.ts`; RT-E2E-29 and
+RT-E2E-30 are `web/e2e/stop-home-live.spec.ts`.
+
+`phone-popups-live.spec.ts` and `phone-tablet-live.spec.ts` passed 16 of 16 on the same day.
+
+Not run: allowed downloads in the macOS sandbox, hosted image models, exporting a design, the Home Screen icon,
+and a real iPhone or iPad.
+
 ## Result — 2026-12-31 packaged macOS journeys, composer, layout and streaming
 
 The packaged app on macOS with its own test workspace, and Safari on the iPhone 18 Pro simulator.
@@ -1260,7 +1334,7 @@ steers a running turn; **Stop safely** ends a running tool turn as *Stopped at
 your request*. The allowlist case is refused here for a different reason: this
 sandbox's proxy refuses DNS-over-HTTPS, so `example.com` is refused as
 unverified (an environment limit recorded in TO_BE_FIXED).
-`model-connection-anthropic-live` LC-04 disconnected Anthropic through the
+`model-connection-key-live` LC-04 disconnected Anthropic through the
 in-app confirm; RT-1114-01 reconnected it.
 
 **Found and fixed during the run.** The first web-access run reproduced the
@@ -2034,7 +2108,7 @@ environment; neither appears in a spec, command, document or screenshot.
 | LC-05 | An environment key becomes a connection with one owner decision | ✅ the dialog offers **Use the key from `OPENAI_API_KEY`**, the key field disappears, *Connection saved*; `/api/models` reports the connection, no allowlist field, and never the key |
 | LC-06 | The dialog in the dark theme and at 390 px | ✅ no horizontal overflow |
 | LC-07 | The retired variable is ignored and never echoed | ✅ one log line names it; neither its value, the sentinel key nor the Anthropic key appears in the server log |
-| Suites | `model-connection-anthropic-live` 4/4 and `model-connection-authorization-live` 2/2 in one run on a fresh workspace (7.8 min); `composer.spec.ts` (mocked) 16/16 | ✅ |
+| Suites | `model-connection-key-live` 4/4 and `model-connection-authorization-live` 2/2 in one run on a fresh workspace (7.8 min); `composer.spec.ts` (mocked) 16/16 | ✅ |
 | Visual review | Inspected at original resolution | ✅ |
 
 ## Result — 2026-09-03 (on-device dictation, the boot session probe, a three-width sweep)
@@ -3510,7 +3584,7 @@ has its own CI job).
 | RT-BETA-02 | Privacy › *What leaves this computer* lists the model destinations, Anthropic and ollama.com among them, in one row |
 | RT-BETA-03 | Models › Add › An account I have: Anthropic carries no *Experimental* tag; providers outside the six do |
 | RT-BETA-04 | Connections › Add: an experimental service (GitHub) is labelled in the list; **Add** asks *Add GitHub? It is experimental.* and says what has not been verified; **Cancel** installs nothing |
-| RT-BETA-05 | Design: the tab reads *Images · Preview* and the panel says image generation has not been verified end to end |
+| RT-BETA-05 | Design: the tab reads *Images · Preview* and the panel says which image models have been tested end to end (reworded 2027-01-01: models on this computer have, hosted ones have not) |
 | RT-BETA-06 | With the environments read answering *not available*, Build's posture chip reads *Commands unavailable here* in amber, with the reason as its tooltip. This host's sandbox is enforced, so only that one read was replaced |
 | RT-BETA-07 | A session copy whose `main.py` the owner also edited (`scripts/live_task_copy_harness.py`): the header says *Working in an isolated copy — nothing changes in your project until you Apply.*; *1 file was also changed in your project*; Apply is disabled; the diff shows *owner edit* against the copy; **Overwrite with the copy's version** enables Apply; the confirmation names `main.py`; the project file then holds the copy's version |
 | RT-BETA-08 | **Discard** removes the copy and the project's `main.py` is unchanged |

@@ -62,7 +62,7 @@ describe("the two questions Permissions asks (P1 — Permissions UX)", () => {
   });
 
   it("does not read an unrecognised mode as an answer it was never given", () => {
-    // NEW-PERM-03 — a missing or future mode used to drop the behaviour half of
+    // A missing or future mode used to drop the behaviour half of
     // the row, so the summary quietly stopped answering its own second question.
     expect(rowSummary(gate({ decision_mode: "supervise" }), true)).toBe("On · Unknown");
     expect(rowSummary(gate({ decision_mode: "" }), false)).toBe("Off · Unknown");
@@ -101,7 +101,7 @@ describe("the two questions Permissions asks (P1 — Permissions UX)", () => {
 
   it("does not tell an owner that an unavailable capability is running", () => {
     /*
-     * NEW-PERM-03 — configured *Automatic* is a fact about the account. It is
+     * Configured *Automatic* is a fact about the account. It is
      * not evidence that anything is running: an executor whose readiness the
      * backend reports as unmet, or a capability switched off, cannot act at
      * all, and an alarm about work that cannot happen is worse than no alarm.
@@ -130,7 +130,7 @@ describe("the two questions Permissions asks (P1 — Permissions UX)", () => {
     expect(CANNOT_CHANGE_HERE).toMatch(/account/i);
   });
 
-  // ── REM-PERM-02 — one policy, one set of words ──────────────────────────
+  // ── One policy, one set of words ──────────────────────────
   //
   // The page carried three vocabularies for four stored values: these,
   // `Ask`/`Deny` on the bulk buttons, and `Ask`/`Denied` in the authority
@@ -159,7 +159,7 @@ describe("the two questions Permissions asks (P1 — Permissions UX)", () => {
 });
 
 /*
- * REM-PERM-01 — one posture summary, above controls rather than instead of
+ * One posture summary, above controls rather than instead of
  * them.
  *
  * What the page led with was four page-width tiles reading `51 / 1 / 50 / 0`:
@@ -201,7 +201,7 @@ describe("the effective posture summary", () => {
   });
 
   it("says a capability that is on because nothing is stored is on, and why", () => {
-    // BUG-239's distinction, in the detail's own answer: `On by default` is not
+    // The distinction, in the detail's own answer: `On by default` is not
     // the same claim as a switch the owner turned on.
     const shipped = gate({
       capability: "web_fetch",
@@ -217,7 +217,7 @@ describe("the effective posture summary", () => {
   });
 
   it("says Hosted models is on because a provider is connected, and offers the revocation", () => {
-    // ADR-0004 — a saved connection is the owner's consent. The row read "Off"
+    // A saved connection is the owner's consent. The row read "Off"
     // above a provider that had just answered, and offered only "Turn on".
     const hosted = gate({
       capability: "hosted_model_runtime",

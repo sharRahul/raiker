@@ -1,13 +1,13 @@
 <script lang="ts">
   /**
-   * UX-PROJ-07 — deleting a project, with what it removes counted first.
+   * Deleting a project, with what it removes counted first.
    *
    * The delete was a `window.confirm` with one sentence in it. For a managed
    * project that sentence stood in front of removing a folder from disk,
    * every chat filed under it and their checkpoints, and none of it was counted
    * or could be read back afterwards.
    *
-   * DEC-04 step 9 decides what stands in front of it now: the effects
+   * This decides what stands in front of it now: the effects
    * enumerated from the server's own preview (the same session set the delete
    * removes), the project's name typed, a statement that nothing can be
    * recovered with Export beside it, and — because a managed folder goes with

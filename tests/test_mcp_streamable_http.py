@@ -1,4 +1,4 @@
-"""BUG-234 — Raiker spoke the current MCP revision and did not use its transport.
+"""Raiker spoke the current MCP revision and did not use its transport.
 
 Negotiating a revision is not implementing it. Four things the specification's
 streamable HTTP transport requires, or that a real server does, were missing:
@@ -173,7 +173,7 @@ class TestTheTransportIsTheSpecificationsTransport:
                 captured.update(dict(request.header_items()))
                 raise OSError("no network in a unit test")
 
-        # RR-MCP-02 — the destination is classified immediately before the
+        # The destination is classified immediately before the
         # socket now, so the request is built against a loopback endpoint that
         # needs no lookup. What is being asserted is the headers, not the host.
         monkeypatch.setattr(sandbox, "_mcp_opener", lambda trust: _Opener())

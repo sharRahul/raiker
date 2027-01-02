@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * UX-MODEL-04 — the models an owner has, side by side.
+   * The models an owner has, side by side.
    *
    * Every column comes from `comparisonRows`, which is where the one rule lives:
    * an unknown fact reads Unknown, never a guessed default. The table is the

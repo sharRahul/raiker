@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""AG-4 / BUG-355 — kill a live ``raiker-web`` in the middle of a goal's step, restart, and read the goal.
+"""Kill a live ``raiker-web`` in the middle of a goal's step, restart, and read the goal.
 
 The same harness as ``build_restart_fault.py`` (a real host, real routes,
 coordinator, scheduler, leases and store, with only the model scripted), with

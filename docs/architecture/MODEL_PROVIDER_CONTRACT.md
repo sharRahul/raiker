@@ -4,7 +4,7 @@ This document defines the implementation contract for model providers. `docs/arc
 
 **Implemented adapters (re-checked 2026-08-23).** `raiker/models/providers/`
 ships **three**, over the `AsyncModelProvider` protocol in `base.py`:
-`anthropic_messages.py`, `openai_compatible.py` (which serves OpenAI, Gemini,
+`messages_api.py`, `chat_completions.py` (which serves OpenAI, Gemini,
 OpenRouter, Hugging Face Inference Providers, Ollama, Ollama Cloud, LM Studio,
 vLLM and any owner-supplied OpenAI-compatible endpoint) and
 `llama_cpp_server.py`. A provider is reachable only once the owner configures
@@ -150,6 +150,9 @@ reasoning block (Anthropic's `signature_delta`) are not text and must not.
 ---
 
 ## Required Events
+
+> Part of the design target: a name here that is not in `EVENT_TYPES`
+> (`raiker/contracts/models.py`) is not emitted.
 
 - `model_profile_loaded`
 - `model_launch_requested`

@@ -1,5 +1,5 @@
 /**
- * QUI-L05 / QUI-L10 — the help panel's one piece of shared state.
+ * The help panel's one piece of shared state.
  *
  * The Guide was a page of its own, thirteen screens long. It is a 360 px panel
  * now, opened from **?** in the top bar on the article for the page the owner

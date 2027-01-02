@@ -99,7 +99,7 @@ remain brokered under a signed turn identity.
 | Terminal and web dashboard | Implemented local clients; no direct authority |
 | Local model profiles | Supported through governed provider contracts |
 | Integrated executors | Governed per capability and decision mode |
-| Approval resolution | Executes the fourteen capabilities in `EXECUTABLE_ON_APPROVAL` through the governed relay, re-governed at execution time; file mutations are checkpointed first. Every other capability — including `process` — remains metadata-only |
+| Approval resolution | Executes the capabilities in `EXECUTABLE_ON_APPROVAL` through the governed relay, re-governed at execution time; file mutations are checkpointed first. Every other capability — including `process` — remains metadata-only |
 | Checkpoints | Capture is automatic before every approved mutation. Rewind is owner-reachable: `POST /api/checkpoints/{id}/restore`, `/checkpoints restore <id> --confirm` and the Chat/Build rewind control raise an approval for `checkpoint_restore_execution`; no model tool proposes one |
 | Model destinations | A saved connection authorizes its own origin ([ADR-0004](../adr/ADR-0004-connection-bound-model-authorization.md)); every new connection's resolved addresses are checked against the connection's class and the passing address is pinned (`raiker/models/transport_guard.py`) |
 | Remote/cloud | Real foreground SSH and Daytona executors behind an owner-configured, owner-selected profile with a pinned host key and a cost ceiling; fail-closed without one |
@@ -190,9 +190,8 @@ differs per machine is the **command boundary** and how it is set up.
 [ADR-0006](../adr/ADR-0006-one-supported-path-per-machine.md) fixes one default
 per platform — Bubblewrap and seccomp on Linux, the native restricted-account
 sandbox on Windows (dedicated `RaikerSandbox` users, a Job Object and firewall
-rules; no WSL2), and the `_raikersandbox` account under Seatbelt on macOS — each
-set up from **Raiker Setup** and
-admitted only when the probe measures every mandatory observation enforced
+rules; no WSL2, set up from **Raiker Setup**), and Seatbelt on macOS with no
+setup — each admitted only when the probe measures every mandatory observation enforced
 ([native sandbox migration](NATIVE_SANDBOX_MIGRATION.md)). Above the boundary,
 the owner chooses one of three **postures** (Ask first, Work in the sandbox,
 Read-only), each a fixed bundle of the decision modes the

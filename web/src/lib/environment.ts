@@ -34,7 +34,7 @@ export interface ResolvedTimezone {
 }
 
 /**
- * BUG-321 — zones the IANA database renamed and ICU still lists by the old name.
+ * Zones the IANA database renamed and ICU still lists by the old name.
  *
  * Chromium answers `supportedValuesOf("timeZone")` with ICU's canonical ids, and
  * for these that is the name the place no longer uses: an owner looking for
@@ -167,7 +167,7 @@ export function localTimeIn(zone: string, at: Date = new Date()): string {
 }
 
 /**
- * DEC-21 — the zone's offset from UTC at `at`, as `UTC+05:30`, `UTC−04:00` or
+ * The zone's offset from UTC at `at`, as `UTC+05:30`, `UTC−04:00` or
  * `UTC`. A short zone name ("BST", "IST") is ambiguous across the world; the
  * offset is the fact a schedule is computed from, and it changes at a clock
  * change, which is why it is read for an instant rather than for the zone.

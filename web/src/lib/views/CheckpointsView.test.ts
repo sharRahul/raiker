@@ -133,7 +133,7 @@ describe("CheckpointsView", () => {
   });
 });
 
-// ── Rewind preflight (B18: the funnel is now `RewindPanel`) ─────────────────────────────────────────────────────
+// ── Rewind preflight (the funnel is `RewindPanel`) ─────────────────────────────────────────────────────
 // Restoring is a funnel, not a button. The preflight reads a server-computed,
 // metadata-only plan; this view must never perform or claim a restore.
 describe("CheckpointsView restore preflight", () => {
@@ -213,7 +213,7 @@ describe("CheckpointsView restore preflight", () => {
     expect(screen.getByText(/raises a governed approval/i)).toBeInTheDocument();
   });
 
-  // BUG-230 — the rewind. The panel asks for it and never performs one: the
+  // The rewind. The panel asks for it and never performs one: the
   // server recomputes the plan, raises an approval and returns its id.
   it("raises a governed approval and says nothing has changed yet", async () => {
     stubFetch({
@@ -253,7 +253,7 @@ describe("CheckpointsView restore preflight", () => {
     expect(screen.queryByText(/to rewrite/i)).not.toBeInTheDocument();
   });
 
-  // B18 — "nothing to rewind" is an answer, not a form to fill in. Before this
+  // "nothing to rewind" is an answer, not a form to fill in. Before this
   // the panel rendered the whole funnel — the reminders, the acknowledgement
   // and a permanently disabled button — around a change that did not exist.
   it("answers an empty plan instead of rendering a funnel nobody can finish", async () => {

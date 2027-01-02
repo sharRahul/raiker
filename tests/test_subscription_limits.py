@@ -1,4 +1,4 @@
-"""BUG-254 — what a subscription says is left, in the provider's own words.
+"""What a subscription says is left, in the provider's own words.
 
 The rule under test is the one that keeps this honest: read only what the
 provider volunteers as part of a turn, never poll a portal, and never infer. So

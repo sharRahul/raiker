@@ -193,7 +193,7 @@ class ManagedFileImport(TypedDict):
 
 
 class ProjectLimitsBody(TypedDict):
-    """QUI-F21 — the repositories, sites and connections a project's work may reach."""
+    """The repositories, sites and connections a project's work may reach."""
 
     repositories: list[str]
     web_domains: list[str]
@@ -208,7 +208,7 @@ class ProjectLimitsView(TypedDict):
 
 
 class RoutineDelivery(TypedDict):
-    """QUI-F06 — a routine whose results also go to a channel, with the owner's consent."""
+    """A routine whose results also go to a channel, with the owner's consent."""
 
     task_id: str
     connector_id: str

@@ -110,6 +110,7 @@ test("RT-NOTES-01 — linked notebook, conflict recovery and folder control", as
   await expect(page.getByText(/Put back .*Daily/)).toBeVisible();
   expect(await api(page, "GET", dailyPath)).toMatchObject({ content: original.content });
   await page.goto(`${BASE}/#/memory?tab=controls`);
+  await page.locator("summary").filter({ hasText: "Advanced memory management" }).click();
   await expect(page.getByRole("heading", { name: "Notes folder", exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Notes folder", exact: true })).toBeVisible();
   await capture(page, join(SHOTS, "notes-folder.png"));

@@ -259,7 +259,7 @@ class TestMemoryForget:
     def test_eidetic_cleanup_will_not_delete_another_owners_row(
         self, service: DashboardService
     ) -> None:
-        """MEM-07 - the sweep deletes only what the owner's own preview listed.
+        """The sweep deletes only what the owner's own preview listed.
 
         The preview and the delete were both unscoped, so a confirmation naming
         any workspace row removed it. The Observations list an owner is shown
@@ -319,7 +319,7 @@ class TestMemoryEditAndSearchParticipation:
 
 
 class TestImportDoesNotDuplicateWhatIsAlreadyStored:
-    """BUG-244 — an import was the one way to make a contradiction-free duplicate.
+    """An import was the one way to make a contradiction-free duplicate.
 
     Every other correction path in memory has an answer for the same sentence
     arriving twice: an edit records a correction, and a supersession link lets
@@ -701,7 +701,7 @@ class TestMemoryApi:
     def test_integrity_report_is_reachable_and_names_its_repair(
         self, client: TestClient, workspace: Path
     ) -> None:
-        """MEM-09 — the report existed and nothing could reach it.
+        """The report existed and nothing could reach it.
 
         Adding a count to a report no route serves and no page renders satisfies
         the letter of the check and none of its purpose, so the route and the
@@ -736,7 +736,7 @@ class TestMemoryApi:
     def test_a_damaged_index_is_reported_and_rebuilt_through_the_route(
         self, client: TestClient, workspace: Path
     ) -> None:
-        """DEC-24 step 6 — damage, not drift: every search through it fails."""
+        """Damage, not drift: every search through it fails."""
         assert client.post("/api/memory/text-indexes/rebuild").status_code == 401
         headers = self._headers(client)
         store = SQLiteStore(workspace)
@@ -760,7 +760,7 @@ class TestMemoryApi:
     def test_recall_is_readable_and_correctable_from_the_transcript(
         self, client: TestClient, workspace: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """C17 — what was remembered, at the moment it was used.
+        """What was remembered, at the moment it was used.
 
         Ambient recall leaves no citation to click, so the transcript could not
         say which memories shaped an answer and the owner could only correct one
@@ -785,7 +785,7 @@ class TestMemoryApi:
         assert recall.status_code == 200, recall.text
         assert [m["memory_id"] for m in recall.json()["memories"]] == [kept, dropped]
         assert recall.json()["memories"][0]["text"] == "Backups go to the encrypted NAS."
-        # Review 07 §1 — why each reached the turn, and unchanged so far.
+        # Why each reached the turn, and unchanged so far.
         assert [m["reason"] for m in recall.json()["memories"]] == ["search", "brief"]
         assert recall.json()["memories"][0]["changed_since_turn"] is False
 
@@ -809,7 +809,7 @@ class TestMemoryApi:
 
 
 class TestRememberThisProposal:
-    """Review 07 §2 — "Remember this": scope, Incognito, and near-duplicates."""
+    """"Remember this": scope, Incognito, and near-duplicates."""
 
     def _session(self, service: DashboardService, workspace: Path, session_id: str = "sess_rem") -> str:
         user_id = service.store.principal_user_id(OWNER)

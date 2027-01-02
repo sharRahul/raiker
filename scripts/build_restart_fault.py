@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""BR-D06 — kill a live ``raiker-web`` mid-check, start it again, and read the outcome.
+"""Kill a live ``raiker-web`` mid-check, start it again, and read the outcome.
 
 The fault fixtures in ``tests/test_build_fault_boundaries.py`` inject faults
 into the classifier and the stores. This one injects the fault a person meets:

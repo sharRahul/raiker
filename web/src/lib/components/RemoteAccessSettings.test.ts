@@ -1,4 +1,4 @@
-// BUG-347 / BUG-358 — Settings → Security → Remote access: rows that read the
+// Settings → Security → Remote access: rows that read the
 // running host, a guided change that the server checks and applies with fresh
 // MFA, and a turn-off that is one confirmation away.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";

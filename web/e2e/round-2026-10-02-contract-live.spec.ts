@@ -1,9 +1,9 @@
 /**
  * The 2026-10-02 round: every ordinary route described and called through the
- * generated client (OPT-01/OPT-02 Stage B), and what describing them found.
+ * generated client, and what describing them found.
  *
  * Runs against a workspace reset with `scripts/reset_live_workspace.py`, with
- * Anthropic connected through Models from `RAIKER_LIVE_ANTHROPIC_KEY` — the key
+ * the hosted provider connected through Models from `RAIKER_LIVE_ANTHROPIC_KEY` — the key
  * typed into the Connect dialog, never written here. The last test turns on MFA,
  * so it runs last: an account with MFA asks for a code at every unlock.
  */
@@ -108,7 +108,7 @@ test("Design's Research reaches the turn and answers", async ({ page }) => {
   const composer = page.getByRole("group", { name: "Image composer" });
   await expect(composer).toBeVisible({ timeout: 60_000 });
   await composer.getByRole("textbox").first().fill("a timber footbridge over a narrow river");
-  // FIXED-1400 — Tools is in the composer bar now, not behind a disclosure.
+  // Tools is in the composer bar now, not behind a disclosure.
   await openComposer(page);
   await composer.getByRole("button", { name: "Tools" }).first().click();
   await page.getByRole("menu", { name: "Tools" }).getByRole("menuitem", { name: "Search the web" }).click();

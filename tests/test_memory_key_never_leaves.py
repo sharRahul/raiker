@@ -1,8 +1,8 @@
-"""MEM-KEY-05 — the workspace key is never stored where memory goes.
+"""The workspace key is never stored where memory goes.
 
 The key derives the SQLCipher database key. It must never appear in the memory
-database, an export, a log line, a backup or an adapter payload — the runbook in
-``docs/guide/memory.md`` promises exactly that.
+database, an export, a log line, a backup or an adapter payload — the user guide's
+memory chapter promises exactly that.
 """
 from __future__ import annotations
 

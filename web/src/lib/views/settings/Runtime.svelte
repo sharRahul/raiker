@@ -4,7 +4,7 @@
   /**
    * Runtime configuration.
    *
-   * There is one runtime (FIXED-63): what the agent may do is decided by each
+   * There is one runtime: what the agent may do is decided by each
    * capability's gate, threat-model acknowledgement, human confirmation and
    * registered executor, so this panel states what is running instead of
    * asking. The one runtime-level decision that remains
@@ -35,7 +35,7 @@
     save?: (patch: Record<string, unknown>) => void;
   } = $props();
 
-  // BUG-83 — the readiness observation window is the owner's to move. The
+  // The readiness observation window is the owner's to move. The
   // bounds are the server's: under a minute is a check on every keystroke, over
   // two hours is not a check.
   const readinessTtl = $derived(
@@ -98,7 +98,7 @@
     } catch (error) { notice = { kind: "error", text: failure("The environment save was not confirmed", "Your entries are retained; the saved configuration is unconfirmed.", "Refresh the environment list before saving again.", error) }; }
     finally { busy = false; }
   }
-  // BUG-194 — what a boundary actually does between commands, stated on the
+  // What a boundary actually does between commands, stated on the
   // card. Only capabilities that are true are listed: an environment that does
   // not persist says nothing here rather than showing a greyed-out promise,
   // which is the same rule the absent filtered-network control follows.
@@ -170,7 +170,7 @@
   const BUILT_IN_ENVIRONMENTS = new Set(["native_sandbox", "container_default"]);
   let switching = $state<string | null>(null);
   async function setEnvironmentEnabled(profileId: string, name: string, enabled: boolean) {
-    // DEC-11 step 6 — off stops new work and asks every command running there
+    // Off stops new work and asks every command running there
     // to stop; its runs, receipts and settings are kept.
     if (!enabled && !(await askConfirm({ title: `Turn off ${name}?`, body: "Nothing new will run there, and commands running there now are stopped. Its settings are kept.", confirmLabel: "Turn off" }))) return;
     switching = profileId;
@@ -194,7 +194,7 @@
   }
 
   /**
-   * DEC-11 step 6 — remove a configured target nothing depends on. When it is
+   * Remove a configured target nothing depends on. When it is
    * where work runs by default, the confirm names where work will run instead —
    * the owner's explicit choice, sent with the removal — and the server refuses
    * while commands still run there (turning it off stops them first).
@@ -297,7 +297,7 @@
     {:else}
       <p class="description">New executions are refused. Work already running continues to its next safe boundary.</p>
     {/if}
-    <!-- QUI-G01 — state, when and by whom, as one line: three labelled columns
+    <!-- State, when and by whom, as one line: three labelled columns
          between two rules ran Advanced past its 1.5-screen budget at 1280×800. -->
     <p class="meta" data-testid="runtime-state-line">
       {running ? "Accepting new executions" : "Not accepting new executions"}
@@ -323,7 +323,7 @@
         <article class:selected={environment.selected}>
           <div>
             <strong>{environment.name}</strong>
-            <!-- QUI-L03 — one line per environment, its detail on request:
+            <!-- One line per environment, its detail on request:
                  three environments with every measurement open made this page
                  four screens long. -->
             {#if environment.kind === "native"}
@@ -379,7 +379,7 @@
               <button class="btn btn-ghost btn-sm reprobe" type="button" disabled={probing === environment.profile_id} onclick={() => void reprobe(environment.profile_id)}>{probing === environment.profile_id ? "Checking…" : "Check supervisor"}</button>
               {#if environment.cost}<small>USD {environment.cost.committed_cost.toFixed(2)} committed · {environment.cost.remaining_cost?.toFixed(2) ?? "0.00"} remaining · {environment.cost.reconciliation_status.replaceAll("_", " ")}</small>{/if}
             {/if}
-            <!-- BUG-194 — what this boundary does between commands. Only true
+            <!-- What this boundary does between commands. Only true
                  capabilities appear: an absent line is the honest projection of
                  something this environment does not do, where a disabled one
                  would imply it is a setting away. -->
@@ -443,7 +443,7 @@
 
 <CommandDownloads />
 
-<!-- REM-SET-RUNTIME — the page's first job is the execution target and the
+<!-- The page's first job is the execution target and the
      boundary it runs behind, which is the decision an owner comes here to make.
      The tuning below it is real and stays reachable, but it is an interval and a
      port number: it does not belong above the thing it tunes. Model readiness in
@@ -539,7 +539,7 @@
   .trust-posture.verified { color:var(--text-1) !important; }
   .reprobe { justify-self:start; margin-top:.35rem; min-height:var(--control-min-h); border-color:transparent; background:var(--control-fill); }
   .reprobe:hover:not(:disabled) { background: var(--control-fill-hover); }
-  /* BUG-194 — the capabilities a boundary really has. Same weight as the
+  /* The capabilities a boundary really has. Same weight as the
      measured observations above them, because they are the same kind of claim:
      a statement of what was built, not of what was configured. */
   .capabilities { display:grid; gap:.15rem; margin:.35rem 0 0; padding:0; list-style:none; }
@@ -547,7 +547,8 @@
   .capabilities li :global(svg) { flex:none; color:var(--text-3); }
   .reset-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:.45rem; }
   .reset-actions .danger { color:var(--danger); }
-  details { margin-top:var(--space-4); } summary { cursor:pointer; font-weight:500; } .environment-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3); margin-top:var(--space-3); } .environment-form label { display:grid; gap:.35rem; min-width:0; color:var(--text-2); font-size:var(--text-sm); } /* `minmax(0,1fr)` is only half of it: a grid item's automatic minimum is its content, and a <select> is as wide as its longest option, which overflows a narrow track at 390px (FIXED-416). */ .environment-form input, .environment-form select { min-width:0; max-width:100%; } .environment-form small,.environment-form button, .environment-form .form-advanced { margin-top: var(--space-5); }
+  details { margin-top:var(--space-4); } summary { cursor:pointer; font-weight:500; } .environment-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3); margin-top:var(--space-3); } .environment-form label { display:grid; gap:.35rem; min-width:0; color:var(--text-2); font-size:var(--text-sm); } /* `minmax(0,1fr)` is only half of it: a grid item's automatic minimum is its content, and a <select> is as wide as its longest option, which overflows a narrow track at 390px. */ .environment-form input, .environment-form select { min-width:0; max-width:100%; } .environment-form small,.environment-form button, .environment-form .form-advanced { margin-top: var(--space-5); }
+  .advanced > details { margin-top: 0; }
   .advanced summary { color: var(--text-2); }
   .advanced label { margin-top: var(--space-3); }
   .form-advanced { grid-column: 1 / -1; margin-top: 0; }
@@ -557,4 +558,11 @@
   .meta { margin: var(--space-2) 0 0; color: var(--text-2); font-size: var(--text-sm); }
   .actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-5); }
   .danger-zone { margin-top: var(--space-5); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); } .danger-zone h4 { margin-top: var(--space-4); } .error { color: var(--danger); }
+
+  @media (min-width: 75rem) and (max-height: 56.25rem) {
+    .environment-settings, .danger-zone { margin-top: var(--space-3); }
+    .environment-grid { margin-block: var(--space-2); }
+    .environment-grid article { padding-block: var(--space-2); }
+    .danger-zone h4, details { margin-top: var(--space-2); }
+  }
 </style>

@@ -1,4 +1,4 @@
-// 06 §1 — a routine draft is edited in place, checked, and turned on only after the host agrees.
+// a routine draft is edited in place, checked, and turned on only after the host agrees.
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError } from "../api";

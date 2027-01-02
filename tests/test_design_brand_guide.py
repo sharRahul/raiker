@@ -1,4 +1,4 @@
-"""BUG-348 DW-06 — a brand guide PDF's colours and fonts fill a new design system."""
+"""A brand guide PDF's colours and fonts fill a new design system."""
 
 from __future__ import annotations
 

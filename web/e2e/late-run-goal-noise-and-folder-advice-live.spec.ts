@@ -1,9 +1,9 @@
 /**
  * Small open findings, on a real local Ollama model.
  *
- * RT-LATE-01 — a run started well after its slot says so in its history.
- * RT-GOAL-20 — two throwaway prompts are not offered as a goal.
- * RT-FOLDER-01 — each refused folder names the place that accepts it.
+ * A run started well after its slot says so in its history.
+ * Two throwaway prompts are not offered as a goal.
+ * Each refused folder names the place that accepts it.
  *
  * Needs a fresh `raiker-web`, a running Ollama, RAIKER_LIVE_LOCAL_PROVIDER=ollama
  * and RAIKER_LIVE_LOCAL_MODEL. RAIKER_LIVE_WORKSPACE is the host's data folder.
@@ -26,7 +26,7 @@ test("late runs, throwaway prompts and folder advice", async ({ page }) => {
   await signInAsOwner(page, BASE);
   await useLocalModel(page, BASE);
 
-  // RT-GOAL-20
+  // Two short chats do not suggest a goal.
   for (const prompt of ["Reply with the single word: ready", "Now reply with the single word: done"]) {
     await page.goto(`${BASE}/#/home`);
     await page.goto(`${BASE}/#/chat`);
@@ -41,7 +41,7 @@ test("late runs, throwaway prompts and folder advice", async ({ page }) => {
   await expect(page.getByText(/This looks like an ongoing goal/)).toHaveCount(0);
   await capture(page, join(SHOTS, "rt-goal-20-no-offer.png"));
 
-  // RT-LATE-01
+  // A run that starts late says so.
   const cookie = (await page.context().cookies()).find((c) => c.name === "raiker_csrf");
   const created = await page.request.post(`${BASE}/api/tasks`, {
     headers: cookie ? { "X-Raiker-CSRF": decodeURIComponent(cookie.value) } : {},
@@ -61,7 +61,7 @@ test("late runs, throwaway prompts and folder advice", async ({ page }) => {
   await expect(late).toBeVisible({ timeout: 30_000 });
   await capture(page, join(SHOTS, "rt-late-01-history.png"));
 
-  // RT-FOLDER-01
+  // A folder inside the workspace gets different advice from one outside.
   const inside = join(WORKSPACE, "projects", "inside");
   mkdirSync(inside, { recursive: true });
   await page.goto(`${BASE}/#/projects`);

@@ -1,4 +1,4 @@
-"""TOOL-70 — a turn searches the owner's skills by what they do."""
+"""A turn searches the owner's skills by what they do."""
 
 from __future__ import annotations
 

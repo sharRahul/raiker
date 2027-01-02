@@ -1,4 +1,4 @@
-//! Task isolation for the restricted-account boundary (SB-1).
+//! Task isolation for the restricted-account boundary.
 //!
 //! Three things a standard account keeps between tasks unless Raiker takes
 //! them away, and how each is taken away here:

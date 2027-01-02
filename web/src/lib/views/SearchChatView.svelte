@@ -3,16 +3,16 @@
   import { askConfirm } from "../confirm.svelte";
   import WorkMeta from "../components/WorkMeta.svelte";
   /**
-   * GAP-CHAT C18 — the cross-chat surface.
+   * the cross-chat surface.
    *
    * This page could search titles and message text, which answers *"where did I
    * say that"*. It could not answer *"what am I working on"*: there was no view
    * across projects, and no way to reach — let alone resume — the threads a
    * routine is advancing on its own. Those threads did not exist as threads
-   * until C11 gave each task a conversation; now they do, and this is where an
+   * until each task got a conversation; now they do, and this is where an
    * owner finds them without going through Tasks first.
    *
-   * **NEW-THREAD-01 — the index moved to the server.** The board was one
+   * The index moved to the server.** The board was one
    * unpaginated read of a hundred rows, and both the filters and the results
    * were derived from whatever arrived. Three things followed, and each read as
    * a fact about the workspace rather than about the read: a project whose
@@ -32,7 +32,7 @@
    * has — so it is an explicit action rather than something that happens to the
    * owner mid-keystroke.
    *
-   * **BUG-303 — the library lives here now.** Rename, move to a project, pin,
+   * The library lives here now.** Rename, move to a project, pin,
    * archive and tag were on Sessions, which is the page whose job is *audit*.
    * Organising the conversations you work in is not an audit activity, and the
    * page work is actually resumed from could not express any of it. The four
@@ -74,7 +74,7 @@
   let root = $state<HTMLElement>();
   let lastOpened = $state<string | null>(remembered?.selected ?? null);
 
-  /** REM-THREAD-03 — what a row calls the surface it will open on. */
+  /** What a row calls the surface it will open on. */
   const WORK_MODE_NAMES = { "new-chat": "Chat", build: "Build", design: "Design" } as const;
 
   let page = $state<WorkThreadPage | null>(null);
@@ -92,7 +92,7 @@
   let requestId = 0;
   let messageRequestId = 0;
 
-  // ── BUG-303: the conversation library ──────────────────────────────────
+  // ── The conversation library ──────────────────────────────────
   /** Which archive scope is on screen. A scope, not a filter: the sets are disjoint. */
   let archivedScope = $state(remembered?.archived ?? false);
   /** The thread whose library controls are open, or null. One at a time. */
@@ -227,12 +227,12 @@
     run: () => Promise<unknown>,
     paint?: (thread: WorkThread) => WorkThread | null,
   ): Promise<void> {
-    // BUG-306 — the command says what it is, whether it is confirmed, and how
+    // The command says what it is, whether it is confirmed, and how
     // it reads when it fails. This page renders and calls; it no longer also
     // decides.
     actionError = null;
     busy = sessionId;
-    // FIXED-1432 — QUI-G04: rename, pin and archive paint before the request
+    // Rename, pin and archive paint before the request
     // returns. `paint` gives the row as it will read (or `null` when it leaves
     // this scope); a refusal puts the list back exactly as it was and says so.
     const before = threads;
@@ -266,7 +266,7 @@
   }
 
   /**
-   * BUG-306 — archiving takes a thread off the board it is resumed from, which
+   * Archiving takes a thread off the board it is resumed from, which
    * is the one library command whose effect an owner can lose track of. The
    * command set says it confirms; the question it asks says what is kept.
    */
@@ -372,7 +372,7 @@
     />
   </label>
 
-  <!-- NEW-THREAD-01 — the filters stay while typing. Hiding them was an
+  <!-- The filters stay while typing. Hiding them was an
        implicit scope switch: the owner narrowed by project, started typing, and
        the project quietly stopped applying. -->
   {#if page !== null}
@@ -408,7 +408,7 @@
           Search message text
         </button>
       {/if}
-      <!-- BUG-303 — the way back. Archive only became movable off Sessions once
+      <!-- The way back. Archive only became movable off Sessions once
            an archived thread could be seen and restored from the same page that
            archived it. -->
       {#if archivedScope || (page?.archived_count ?? 0) > 0}
@@ -455,7 +455,7 @@
           <h3>{group.label}</h3>
           <ul>
             {#each group.items as session (session.session_id)}
-              <!-- MEM-08 — a result that knows which exchange matched opens on
+              <!-- A result that knows which exchange matched opens on
                    it. The coordinate was already returned as `match_turn_id`; it
                    had nowhere to go, so verifying a recalled claim meant opening
                    the conversation at the top and scrolling. -->
@@ -492,7 +492,7 @@
       {/if}
     </div>
   {:else if total === 0 && !query.trim() && projectFilter === "" && scope === "all"}
-    <!-- FIXED-1391 — carded like every other Work tab's empty state. -->
+    <!-- Carded like every other Work tab's empty state. -->
     <div class="card">
       <EmptyState
         icon="sessions"
@@ -507,7 +507,7 @@
   {:else if total === 0}
     <EmptyState title="Nothing in this view" body="Widen the filters to see your other chats." />
   {:else}
-    <!-- NEW-THREAD-01 — the count is what matched, and the page says what it is
+    <!-- The count is what matched, and the page says what it is
          showing of it. A window that reads as an inventory is a count nobody
          stated. -->
     <p class="result-count">
@@ -519,13 +519,13 @@
     <ul class="threads">
       {#each threads as thread (thread.session_id)}
         <li class:blocked={thread.waiting_on}>
-          <!-- REM-THREAD-03 — a thread is resumed where it was done: Chat
+          <!-- A thread is resumed where it was done: Chat
                cannot show a Build conversation's repository, pending diffs or
                the approvals over them. -->
           <a href={conversationLink(workModeRoute(thread.origin), thread.session_id)} class:last-opened={lastOpened === thread.session_id} onclick={() => (lastOpened = thread.session_id)}>
             <span class="title">
               {#if thread.kind === "routine"}<Icon name="tasks" size="sm" />{/if}
-              <!-- BUG-303 — a pin that is only an ordering is not readable as a
+              <!-- A pin that is only an ordering is not readable as a
                    pin: the owner cannot tell a pinned thread from the newest
                    one. It says so on the row, with the mark Sessions has always
                    used for the same state. -->
@@ -545,7 +545,7 @@
               activityAt={thread.updated_at}
             />
           </a>
-          <!-- BUG-303 — the tags are part of the row because they are how the
+          <!-- The tags are part of the row because they are how the
                owner finds it again, not a setting hidden behind a menu. -->
           {#if thread.tags.length > 0}
             <ul class="tags" aria-label="Tags">
@@ -563,7 +563,7 @@
               {/each}
             </ul>
           {/if}
-          <!-- REM-THREAD-03 — the other job, kept out of the row's own reading
+          <!-- The other job, kept out of the row's own reading
                order. Chats resumes work; the inspector verifies how it ran,
                and it is a link rather than the destination of the row. -->
           <span class="row-links">
@@ -573,7 +573,7 @@
               >
             {/if}
             <a class="row-link" href={evidenceLink(thread.session_id)}>Session record</a>
-            <!-- BUG-303 — a routine thread belongs to its task, not to the
+            <!-- A routine thread belongs to its task, not to the
                  owner's library, so it is offered none of this. -->
             {#if thread.kind === "chat"}
               <button
@@ -775,7 +775,7 @@
   li {
     border-bottom: 1px solid var(--border);
   }
-  /* QUI-L12 — 64 px rows, the height every Work list shares. */
+  /* 64 px rows, the height every Work list shares. */
   li > a {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -803,7 +803,7 @@
     color: var(--text-2);
     font-size: var(--text-sm);
   }
-  /* REM-THREAD-03 — the secondary destinations sit under the row rather than
+  /* The secondary destinations sit under the row rather than
      inside its link, at one quiet weight: resuming the work is the row, and
      verifying how it ran is a link beside it. */
   /* The row's secondary actions sit at its right edge, centred on the row,
@@ -855,7 +855,7 @@
     white-space: nowrap;
   }
 
-  /* ── BUG-303: the conversation library ──────────────────────────────── */
+  /* ── The conversation library ──────────────────────────────── */
   .action-error {
     color: var(--danger);
     font-size: var(--text-sm);

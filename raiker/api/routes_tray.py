@@ -33,7 +33,7 @@ def arm_tray_bootstrap(app: FastAPI) -> str:
 
 @router.post("/api/tray/session")
 def exchange_tray_session(body: TraySessionRequest, request: Request) -> dict[str, object]:
-    # BUG-358 — the tray is a process on this computer; its one-time secret is
+    # The tray is a process on this computer; its one-time secret is
     # never exchanged from anywhere else, whatever it is.
     from raiker.api.routes_instances import _require_loopback
 

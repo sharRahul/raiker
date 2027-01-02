@@ -181,7 +181,7 @@ export const BOOTSTRAP_ROUTES: Record<string, unknown> = {
 };
 
 /**
- * COMPOSER-02 — driving a composer whose controls are behind its two menus.
+ * Driving a composer whose controls are behind its two menus.
  *
  * Attach, dictation and the project select are reached through the composer's
  * menus. These helpers are that step, in one place, so a spec says *what* it
@@ -389,7 +389,7 @@ export function modelsView(over: Partial<ModelsView> = {}): ModelsView {
 
 const REMOTE_LOCAL_CONFIG = { mode: "local", proxy_kind: "port", proxy_port: null, proxy_socket: null, private_host: null, private_port: null, tls_cert: null, tls_key: null } as const;
 
-/** BUG-358 — a remote-access status as the running host reports it. */
+/** A remote-access status as the running host reports it. */
 export function remoteStatus(overrides: Partial<RemoteAccessStatusView> = {}): RemoteAccessStatusView {
   return {
     state: "disabled",

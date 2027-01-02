@@ -211,6 +211,9 @@ Controls:
 
 ## Security Events
 
+> Part of the design target: a name here that is not in `EVENT_TYPES`
+> (`raiker/contracts/models.py`) is not emitted.
+
 Required events:
 
 - `security_classification_completed`

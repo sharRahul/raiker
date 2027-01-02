@@ -46,7 +46,7 @@ def _move_no_replace(source: Path, target: Path) -> None:
     """Move ``source`` to ``target`` only if ``target`` does not exist, atomically.
 
     A check-then-replace lets a note created between the two steps be
-    overwritten (review 05 §2). A hard link fails with ``FileExistsError``
+    overwritten. A hard link fails with ``FileExistsError``
     when the name is taken, in one filesystem operation, on NTFS and POSIX
     alike; the source name is then removed. Where links are not supported,
     Windows ``rename`` is itself no-replace; elsewhere the move is refused

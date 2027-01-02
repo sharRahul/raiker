@@ -74,6 +74,13 @@ ENVIRONMENT_ROOT_NAMES = frozenset({".cache", ".npm", ".local", ".cargo"})
 #: file per module it imports there. Only this path, as a project may well have
 #: a `Library` folder of its own.
 _HOME_CACHES = PurePosixPath("Library/Caches")
+#: Where Raiker keeps the model engines it runs itself, in its own workspace
+#: only. Gigabytes of weights, and programs the host starts: they are neither
+#: copied for a task (one image model alone passes the copy's size limit, which
+#: refused every file write) nor anything a task may put back.
+_ENGINE_FOLDERS = frozenset({
+    PurePosixPath("runtimes/llama.cpp"), PurePosixPath("runtimes/stable-diffusion.cpp"),
+})
 DEFAULT_MAX_FILES = 200_000
 DEFAULT_MAX_BYTES = 4 * 1024**3
 _CHUNK = 1024 * 1024
@@ -125,7 +132,7 @@ class PromotionResult:
     created: tuple[str, ...]
     modified: tuple[str, ...]
     deleted: tuple[str, ...]
-    #: SB-5 — the journal this Apply can be undone from, when one was kept.
+    #: The journal this Apply can be undone from, when one was kept.
     promotion_id: str = ""
 
 
@@ -149,8 +156,14 @@ def _path_is_link_like(path: Path) -> bool:
     return bool(getattr(info, "st_file_attributes", 0) & _REPARSE_POINT)
 
 
+def _engine_folders(source: Path) -> frozenset[PurePosixPath]:
+    """Raiker's engine folders in ``source``; none when it is an owner's project."""
+    return _ENGINE_FOLDERS if (source / ".raiker" / "raiker.db").is_file() else frozenset()
+
+
 def _walk(
     root: Path, *, pinned: _PromotionPaths | None = None,
+    leave_out: frozenset[PurePosixPath] = frozenset(),
 ) -> Iterator[tuple[str, os.DirEntry[str] | None, str | None]]:
     """Yield ``(relative, entry, problem)`` for every entry under ``root``.
 
@@ -170,7 +183,7 @@ def _walk(
                 if _is_link_like(entry):
                     yield relative.as_posix(), None, "link"
                 elif entry.is_dir(follow_symlinks=False):
-                    if relative != _HOME_CACHES and not _is_environment(
+                    if relative != _HOME_CACHES and relative not in leave_out and not _is_environment(
                         directory, entry.name, top=not prefix.parts
                     ):
                         pending.append((Path(entry.path), relative))
@@ -429,7 +442,7 @@ def create_task_workspace(
     workspace = TaskWorkspace(task_id, source_path, root, {})
     total = 0
     try:
-        for relative, entry, problem in _walk(source_path):
+        for relative, entry, problem in _walk(source_path, leave_out=_engine_folders(source_path)):
             if problem is not None or entry is None or _unsafe_relative(relative) == "protected_path":
                 # A nested repository's `.git` too: a review never accepts it,
                 # so a copied one would read as deleted and block every Apply.
@@ -461,9 +474,13 @@ def diff_workspace(workspace: TaskWorkspace) -> WorkspaceDiff:
     modified: list[str] = []
     rejected: list[tuple[str, str]] = []
     hashes: dict[str, str] = {}
+    engines = _engine_folders(workspace.source)
     for relative, entry, problem in _copy_entries(workspace):
         if problem is not None or entry is None:
             rejected.append((relative, problem or "special_file"))
+            continue
+        if engines.intersection(PurePosixPath(relative).parents):
+            rejected.append((relative, "protected_path"))
             continue
         reason = _unsafe_relative(relative)
         if reason:
@@ -592,7 +609,7 @@ def _conflicts(
 
 
 def promotion_conflicts(workspace: TaskWorkspace, diff: WorkspaceDiff) -> tuple[str, ...]:
-    """Paths the owner changed in the project since the copy was taken (BD-4).
+    """Paths the owner changed in the project since the copy was taken.
 
     A created path that now exists in the project, or a modified or deleted one
     whose original no longer matches the snapshot. Promotion refuses each of
@@ -635,7 +652,7 @@ def promote(
     promotion, as before. An overwritten original is backed up like any other,
     so a failure part-way restores the owner's version too.
 
-    SB-5 — with ``journal_dir``, the originals and a journal are written to
+    With ``journal_dir``, the originals and a journal are written to
     durable storage *before* the project is touched. A host killed part-way
     leaves the journal in ``applying``, and :func:`recover_promotions` rolls
     the project back on the next start; a finished Apply stays ``applied`` and
@@ -767,7 +784,7 @@ def promote(
     return PromotionResult(diff.created, diff.modified, diff.deleted, promotion_id)
 
 
-# ── SB-5 — durable promotion journals: crash recovery and undo ─────────
+# ── Durable promotion journals: crash recovery and undo ─────────
 
 def promotion_journal_dir(workspace_root: str | Path) -> Path:
     """Where Apply journals live: Raiker's own state, never inside a project."""

@@ -82,9 +82,9 @@ ALWAYS_PROJECTED: frozenset[str] = frozenset({
     "note_read",
     "memory_write",
     "conversation_search",
-    # How Raiker itself works (TOOL-46): asked about often, and small.
+    # How Raiker itself works: asked about often, and small.
     "help_read",
-    # The way a turn offers what it cannot reach (TOOL-72).
+    # The way a turn offers what it cannot reach.
     "suggest_connection",
     # The outside world and the work it produces.
     "web_search",
@@ -107,7 +107,7 @@ if _UNKNOWN:  # pragma: no cover - a definition error, not a runtime state
 
 
 #: Model-exposed tools whose schema is fetched rather than carried.
-#: FIXED-1436 — the core a small-context model carries. A local model with an
+#: The core a small-context model carries. A local model with an
 #: 8K or 16K window spent most of it on ~5,500 tokens of schemas before the
 #: owner typed (measured 9,459 prompt tokens for one Chat question). Below
 #: :data:`SMALL_CONTEXT_TOKENS` a turn carries these and names the rest, without
@@ -268,7 +268,7 @@ _GITHUB_PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
 def preselect_for_prompt(prompt: str) -> tuple[str, ...]:
     """Deferred tools the owner's request plainly asks for, revealed up front.
 
-    The embedding follow-up of FIXED-1425 ("rank deferred tool schemas by the
+    Ranking deferred tool schemas by the
     turn") done lexically, so it costs no model call and no data leaves the
     host: a deferred tool is carried from the first request only when the
     request names it: a distinctive word of the tool's *name* (``commit`` in
@@ -356,7 +356,7 @@ def project_specs(
     # Revealed tools come last, in the order they were asked for, and the index
     # below does not depend on them. Everything before them is then the same
     # from one request to the next, which is what lets a local server reuse the
-    # part of the prompt it has already read (FIXED-1706).
+    # part of the prompt it has already read.
     carried = {spec.name for spec in kept}
     found = {spec.name: spec for spec in (*all_specs, *mcp)}
     later = [found[name] for name in dict.fromkeys(revealed) if name in found and name not in carried]
@@ -446,7 +446,7 @@ def search_tools(
             extra={name: spec.description for name, spec in mcp.items()},
         )
     )
-    # ADR-0005 — a tool the turn's persona leaves out is never offered by a
+    # A tool the turn's persona leaves out is never offered by a
     # search either; returning it made a model search for it again and again.
     refused = [name for name in names if name in withheld]
     names = tuple(name for name in names if name not in withheld)

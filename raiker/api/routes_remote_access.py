@@ -1,4 +1,4 @@
-"""Settings → Security → Remote access (BUG-347, BUG-358).
+"""Settings → Security → Remote access.
 
 Who may do what here:
 

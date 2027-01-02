@@ -1,4 +1,4 @@
-"""06 §2 — Save as a skill: drafted from a settled turn, published only on approval."""
+"""Save as a skill: drafted from a settled turn, published only on approval."""
 
 from __future__ import annotations
 

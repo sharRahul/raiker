@@ -25,14 +25,14 @@ describe("quiet UI copy", () => {
 });
 
 /*
- * QUI-G02 — words that do not belong in what an owner reads.
+ * Words that do not belong in what an owner reads.
  *
  * "User-facing" here means what the markup puts on screen or reads aloud: text
  * between tags, and the aria-label, title, placeholder, label, alt and detail
  * attributes, in every component, plus navigation and Settings labels. Code,
  * comments and styles are not scanned.
  *
- * Travel vocabulary and "Observability" are refused everywhere (README, QUI-L11).
+ * Travel vocabulary and "Observability" are refused everywhere (README).
  * "MCP" is the name of a protocol, kept only where MCP servers are added and
  * managed (Connections and its advanced tab). "runtime" is kept in Settings ›
  * Developer & runtime, and in that section's own name where a link points to it.
@@ -123,7 +123,7 @@ describe("quiet UI word list (QUI-G02)", () => {
 });
 
 /*
- * QUI-F10 — one confirmation, one loading style.
+ * One confirmation, one loading style.
  *
  * Every "Are you sure" goes through `askConfirm` and the shell's one dialog.
  * The Settings leave guard is the exception: a navigation guard answers the

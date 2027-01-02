@@ -2,10 +2,10 @@
  * End-to-end verification against a live model.
  *
  * This is not a mocked shell: the runtime holds a real provider credential, the
- * turn below reaches Anthropic, and every screenshot records the shipped product
+ * turn below reaches the hosted provider, and every screenshot records the shipped product
  * answering its own endpoints with a real answer in it.
  *
- * Prerequisites (see docs/plans/TO_BE_FIXED.md for the run recorded from this):
+ * Prerequisites:
  *   1. `python -m raiker.api.serve --workspace <ws> --port 8765 --no-browser`
  *      with the provider connected on the Models page
  *   2. the `hosted_model_runtime` capability enabled and a provider key stored
@@ -25,7 +25,7 @@ const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -65,7 +65,7 @@ test("a real governed turn answers, and the copy action is a glyph", async () =>
   await expect(page.getByRole("button", { name: "Copy response" })).toBeVisible({
     timeout: 120_000,
   });
-  // BUG-23 / composer polish: both copy affordances are glyphs now.
+  // Both copy affordances are glyphs now.
   await expect(page.getByRole("button", { name: "Copy code" })).toBeVisible();
   await capture(page, join(SHOTS, "166-chat-live-turn.png"));
 });
@@ -94,7 +94,7 @@ test("an attached image opens with working zoom, rotate and reset controls", asy
     timeout: 20_000,
   });
 
-  // BUG-26 — the controls exist, are labelled, and actually move the picture.
+  // The controls exist, are labelled, and actually move the picture.
   await expect(page.getByText("100%")).toBeVisible();
   await page.getByRole("button", { name: /zoom in/i }).click();
   await expect(page.getByText("125%")).toBeVisible();
@@ -107,7 +107,7 @@ test("an attached image opens with working zoom, rotate and reset controls", asy
   await expect(page.getByText("100%")).toBeVisible();
   await expect(image).toHaveAttribute("style", /scale\(1\) rotate\(0deg\)/);
 
-  // BUG-28 — Download is offered on the pane, distinct from Preview.
+  // Download is offered on the pane, distinct from Preview.
   await expect(page.getByRole("button", { name: /Download pixel\.png/i })).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: /Download pixel\.png/i }).click();

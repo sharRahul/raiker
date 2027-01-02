@@ -1,4 +1,4 @@
-"""RU-08 — `raiker doctor` prints the local checks with their fixes."""
+"""`raiker doctor` prints the local checks with their fixes."""
 
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ def test_doctor_runs_on_this_machine(tmp_path: Path, capsys: pytest.CaptureFixtu
 def test_doctor_checks_the_apps_data_folder_by_default(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # BUG-363 — not whichever folder the terminal happens to be in.
+    # Not whichever folder the terminal happens to be in.
     seen: list[Path] = []
     monkeypatch.setattr("raiker.app.launcher.default_workspace", lambda: tmp_path / "data")
 

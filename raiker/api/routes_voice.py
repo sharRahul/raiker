@@ -209,7 +209,7 @@ def word_error_rate(expected: str, heard: str) -> float:
 
 @router.post("/api/voice/test")
 def test_voice(request: Request) -> dict[str, Any]:
-    """Spec §6.2 — play a phrase, transcribe it back, and show the accuracy."""
+    """Play a phrase, transcribe it back, and show the accuracy."""
     from raiker.models.speech_runtime import SpeechRuntimeError, SpeechRuntimeSettings, transcribe
 
     _session, owner = _owner(request)

@@ -106,7 +106,7 @@ describe("fullyProven", () => {
 
 describe("posturaLine", () => {
   it("states what the boundary does not do, not only what it does", () => {
-    expect(posturaLine(environment())).toContain("no PTY, background or network grant");
+    expect(posturaLine(environment())).toContain("no network unless you allow downloads");
     expect(posturaLine(environment({ kind: "retired" }))).toContain("nothing runs here");
   });
 });

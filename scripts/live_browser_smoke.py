@@ -59,7 +59,40 @@ def _ready(workspace: Path, host: subprocess.Popen[bytes]) -> str:
     raise RuntimeError(f"Smoke host did not become healthy (exit={host.poll()}): {last_error}")
 
 
-def main() -> int:
+def _simplified_ui(workspace: Path, env: dict[str, str], first_launch: bool) -> int:
+    """Run the provider-free release cases on a single fresh host, in fixture order."""
+    token = secrets.token_urlsafe(24)
+    (workspace / ".approval-fixture").write_text(token)
+    env.update({
+        "PYTHONPATH": str(ROOT),
+        "RAIKER_FIXTURE_TOKEN": token,
+        "RAIKER_LIVE_BASE": env["RAIKER_SMOKE_BASE"],
+        "RAIKER_LIVE_OWNER": "Rahul",
+        "RAIKER_LIVE_PASSWORD": env["RAIKER_SMOKE_PASSWORD"],
+        "RAIKER_LIVE_WORKSPACE": str(workspace),
+        "RAIKER_LIVE_PYTHON": sys.executable,
+        "RAIKER_LIVE_SEED": str(ROOT / "scripts/live_approval_harness.py"),
+        "RAIKER_LIVE_SHOTS": str(workspace / "shots"),
+    })
+    # First launch needs an unregistered workspace. The approval fixtures then
+    # provide real owner sessions for the task-copy review cases.
+    groups = [["first-launch-live"]] if first_launch else [
+        ["all-pages-live", "--grep", "size budgets"],
+        ["quiet-ui-.*-live", "--grep", "RT-QUI-(14|15|17|25|28|61|63|67) |UX-6 — the composer"],
+        ["allow-with-limits-live"],
+        ["beta-release-round-live", "--grep", "RT-BETA-(07|08|12) "],
+    ]
+    for cases in groups:
+        result = subprocess.run(  # noqa: S603, S607 - pinned Playwright CLI
+            ["node", "node_modules/@playwright/test/cli.js", "test", "--project=live", "--workers=1", *cases],
+            cwd=ROOT / "web", env=env, timeout=300, check=False,
+        )
+        if result.returncode:
+            return result.returncode
+    return 0
+
+
+def _run_host(*, first_launch: bool = False) -> int:
     if not (ROOT / "web" / "dist" / "index.html").is_file():
         raise SystemExit("Build the browser app first with npm --prefix web run build.")
     with tempfile.TemporaryDirectory(prefix="raiker-live-smoke-") as directory:
@@ -79,6 +112,9 @@ def main() -> int:
                 "RAIKER_SMOKE_BASE": _ready(workspace, host),
                 "RAIKER_SMOKE_PASSWORD": "Smoke-" + secrets.token_urlsafe(24),
             }
+            if sys.argv[1:] == ["--simplified-ui"]:
+                succeeded = _simplified_ui(workspace.resolve(), env, first_launch) == 0
+                return 0 if succeeded else 1
             result = subprocess.run(  # noqa: S603, S607 - local pinned Playwright CLI via Node
                 ["node", "node_modules/@playwright/test/cli.js", "test", "--project=smoke"],
                 cwd=ROOT / "web",
@@ -98,6 +134,12 @@ def main() -> int:
                 host.wait(timeout=10)
             if not succeeded:
                 print((workspace / "host.log").read_text(encoding="utf-8", errors="replace"), file=sys.stderr)
+
+
+def main() -> int:
+    if sys.argv[1:] == ["--simplified-ui"] and _run_host(first_launch=True):
+        return 1
+    return _run_host()
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 /**
- * QUI-F06 / QUI-F18 — a task form filled in, never a task created.
+ * A task form filled in, never a task created.
  *
  * Two ways in. **Templates** (Work › Tasks): *Morning brief*, *Weekly inbox
  * tidy* and *Watch this page* fill the instruction and the schedule. **Save as
@@ -141,7 +141,7 @@ export function firstRunValue(draft: Pick<TaskDraft, "at" | "weekday">, now: Dat
 }
 
 /**
- * QUI-F18 — the draft *Save as routine* opens: the request that worked, as the
+ * The draft *Save as routine* opens: the request that worked, as the
  * instruction of a daily task, with its title taken from the conversation.
  */
 export function routineFromTurn(prompt: string, conversationTitle: string, steps: readonly string[] = []): TaskDraft {
@@ -153,7 +153,7 @@ export function routineFromTurn(prompt: string, conversationTitle: string, steps
   return { title: title.slice(0, 240), objective, timing: "repeating", every: "daily", at: "09:00" };
 }
 
-/** QUI-F18 — a turn's recorded calls as the steps a routine would repeat. */
+/** A turn's recorded calls as the steps a routine would repeat. */
 export function routineSteps(rows: readonly { label: string; action: string; state: string; toolName: string }[]): string[] {
   return rows
     .filter((row) => row.state === "success" && row.toolName !== "update_plan" && row.toolName !== "tool_search")

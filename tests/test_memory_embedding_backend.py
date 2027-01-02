@@ -1,4 +1,4 @@
-"""MEM-03 — the vector leg names its own embedding space, and never mixes two.
+"""The vector leg names its own embedding space, and never mixes two.
 
 The defect was not that the hashing embedding is bad. It is that it was used
 unconditionally and *silently*: the vector leg embedded the query with
@@ -100,7 +100,7 @@ def test_a_semantic_space_wins_automatically_once_it_holds_vectors(tmp_path: Pat
 def test_the_vector_leg_is_dropped_rather_than_answered_from_the_wrong_space(
     tmp_path: Path,
 ) -> None:
-    """The heart of MEM-03.
+    """The main case.
 
     The stored vector is semantic and no governed embedder is available to embed
     the query in that space. Before this change the query was hashed anyway and
@@ -129,7 +129,7 @@ def test_a_governed_embedder_makes_the_semantic_leg_contribute(tmp_path: Path) -
     """With an embedder for the *same* space, the leg is real again.
 
     The query shares no token with the memory, so the lexical leg cannot find it.
-    Only a vector in the same space can, which is exactly the recall MEM-03 said
+    Only a vector in the same space can, which is exactly the recall an earlier fix said
     was missing.
     """
     store = SQLiteStore(tmp_path)

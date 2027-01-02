@@ -1,5 +1,5 @@
 /**
- * TOOL-131 — `/insights`: what this thread used and cost, from records only.
+ * `/insights`: what this thread used and cost, from records only.
  *
  * The figures come from the turns already on screen (their tool rows) and the
  * conversation's own usage ledger (`GET /api/sessions/{id}/context-usage`).

@@ -1,5 +1,5 @@
 /**
- * BUG-242 — carry the open conversation in the URL so a reload comes back to it.
+ * Carry the open conversation in the URL so a reload comes back to it.
  *
  * Chat and Build both learn their session id from the stream, not from the
  * link that opened them, so until the URL is told, a reload mounted a fresh

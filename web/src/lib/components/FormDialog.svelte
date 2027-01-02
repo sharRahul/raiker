@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-L03 — a form opens in a dialog, not inline. A settings page is a list
+   * A form opens in a dialog, not inline. A settings page is a list
    * of rows (label, current value, one action); the action that needs fields —
    * change a password, set the vault key, create a grant — opens one of these.
    *
@@ -127,7 +127,7 @@
     overscroll-behavior: contain;
   }
   .form-body > :global(*) { min-width: 0; }
-  /* FIXED-1408 — a button is as wide as its words; as a grid child it
+  /* A button is as wide as its words; as a grid child it
      stretched across the dialog (Enroll in MFA, Check breach corpus) while
      every other dialog's actions are compact. */
   .form-body > :global(button) { justify-self: start; }

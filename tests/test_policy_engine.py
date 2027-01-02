@@ -51,7 +51,7 @@ def test_policy_denies_secret_like_memory_write(tmp_path) -> None:  # type: igno
 def test_every_model_exposed_tool_has_a_policy_verdict(tmp_path) -> None:  # type: ignore[no-untyped-def]
     """A tool advertised to the model must not fall through to a hard deny.
 
-    Found while implementing B6/B7: `create_task` and `assign_session_project`
+    Found live: `create_task` and `assign_session_project`
     were both in the model's tool schema and in neither policy set, so every
     call the model made was answered `unknown_or_denied_tool`. The schema and
     the policy are two lists that have to agree, and this is what says so.
@@ -69,7 +69,7 @@ def test_every_model_exposed_tool_has_a_policy_verdict(tmp_path) -> None:  # typ
 
 
 def test_planning_and_delegation_are_read_shaped(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """B6/B7 — neither tool pauses the loop for an approval it does not need."""
+    """Neither tool pauses the loop for an approval it does not need."""
     for name in ("update_plan", "spawn_subagent"):
         decision = _engine(tmp_path).review(
             ToolAction(new_id("act_"), name, {}, "medium", False)
@@ -99,7 +99,7 @@ def test_local_organisation_tools_take_the_approval_path(tmp_path) -> None:  # t
 
 
 def test_static_policy_has_one_live_verdict_per_configured_action(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """BUG-51: policy configuration must not advertise an ignored deny list."""
+    """Policy configuration must not advertise an ignored deny list."""
     config = StaticPolicyConfig(tmp_path)
 
     assert "denied_actions" not in {item.name for item in fields(config)}

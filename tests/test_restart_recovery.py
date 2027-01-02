@@ -60,7 +60,7 @@ def test_a_claimed_action_is_settled_unknown_and_not_replayed(tmp_path: Path) ->
 
 
 def test_a_turn_cut_off_in_a_live_host_is_settled_once(tmp_path: Path) -> None:
-    """E2E-3 — out of memory in a host that lives on leaves no turn reading as running."""
+    """Out of memory in a host that lives on leaves no turn reading as running."""
     from raiker.runtime.restart_recovery import settle_unfinished_turn
 
     store = _store(tmp_path)

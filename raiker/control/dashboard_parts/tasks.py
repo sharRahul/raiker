@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Tasks and their detail and history (GCR-43).
+"""Tasks and their detail and history.
 
 One part of :class:`raiker.control.dashboard.DashboardService`, which inherits it. Every method
 is typed against the whole store (``self: DashboardService``), so a call into another
@@ -49,7 +49,7 @@ class TaskService:
         # turn also spawns an internal governance task (``parent_turn_id`` set);
         # those are surfaced in Sessions/Audit, not here, so they no longer
         # inflate the open/scheduled/finished counters or appear as selectable
-        # "Parent work" (FIX-06). Interrupts operate on the raw store list, so a
+        # "Parent work". Interrupts operate on the raw store list, so a
         # running chat turn can still be stopped.
         rows = [
             t
@@ -58,7 +58,7 @@ class TaskService:
             )
             if not getattr(t, "parent_turn_id", None)
         ]
-        # C11 — one query for the whole list. A card links to its task's own
+        # One query for the whole list. A card links to its task's own
         # conversation, and whether that thread has anything in it yet is the
         # difference between a link worth pressing and an empty page.
         turns = self.store.count_turns_by_session(
@@ -81,7 +81,7 @@ class TaskService:
     ) -> TaskDetailView | None:
         """One task's attempts, in order, or ``None`` when it is not visible.
 
-        BUG-299. Read entirely from records the task's lifecycle already wrote:
+        Read entirely from records the task's lifecycle already wrote:
         the governed events indexed against this ``task_id``, grouped into the
         runs they describe. Ownership is the store's own visibility rule, so a
         task absent from this account's board is absent from its address too.
@@ -213,7 +213,7 @@ class TaskService:
                 clean_attachments.append({"type": kind, "attachment_id": attachment_id.strip()})
                 continue
             raise ValueError("invalid_attachment")
-        # BUG-64 — creation and execution are separate decisions for a model-
+        # Creation and execution are separate decisions for a model-
         # proposed task. Human use of Tasks keeps the established start-now
         # default; approval execution passes false and parks the new row until
         # the owner explicitly runs it. A model-supplied date does not smuggle
@@ -222,7 +222,7 @@ class TaskService:
             scheduled_at = None
         elif scheduled_at is None:
             scheduled_at = utc_now()
-        # UX-TASK-02 — the schedule's terms, validated before anything is
+        # The schedule's terms, validated before anything is
         # written. A weekday routine anchored on a Saturday first runs on the
         # Monday, so the stored first slot is the one the scheduler will claim.
         terms = schedule_terms(
@@ -256,7 +256,7 @@ class TaskService:
             ):
                 raise ValueError(f"unknown_parent_task:{parent_task_id}")
         inbox_session_id = f"sess_inbox_{principal_id}"
-        # Task origin (BUG-10): the Inbox is a server-owned session that task
+        # Task origin: the Inbox is a server-owned session that task
         # runs execute in, not a conversation the owner had. Tagging it keeps it
         # out of RECENT CHATS while leaving it fully readable in Sessions.
         self.store.create_session(
@@ -267,7 +267,7 @@ class TaskService:
             origin="task",
         )
         self.store.set_session_origin(inbox_session_id, "task")
-        # C11 — this task's own conversation, so "what did the overnight run
+        # This task's own conversation, so "what did the overnight run
         # find?" has a thread to be asked in and routines' cycles never
         # interleave in one transcript.
         #
@@ -319,7 +319,7 @@ class TaskService:
             owner_written=start_immediately,
         )
         if surface == "build":
-            # BR-02 / BR-D03 — the repository this task is for is the one Build
+            # The repository this task is for is the one Build
             # is pointed at now. Its cycles run there or not at all.
             import contextlib
 
@@ -353,7 +353,7 @@ class TaskService:
         *,
         owner_written: bool,
     ) -> None:
-        """TOOL-124 — a prompt saved to run later is scanned for injected instructions.
+        """A prompt saved to run later is scanned for injected instructions.
 
         A scheduled prompt runs when nobody is watching, often pasted from an
         email or a page. The scan is the deterministic one untrusted context
@@ -395,7 +395,7 @@ class TaskService:
         cost_usd: float | None = None,
         set_cost: bool = False,
     ) -> TaskView | None:
-        """DEC-12 step 6 — change one routine's limits; ``None`` restores the default."""
+        """Change one routine's limits; ``None`` restores the default."""
         record = self.store.load_task_for_user(task_id, user_id)
         if record is None:
             return None
@@ -412,7 +412,7 @@ class TaskService:
     def task_doctor(
         self: DashboardService, task_id: str, *, user_id: str | None, owner_principal_id: str
     ) -> RoutineDoctor | None:
-        """DEC-12 step 8 — whether this routine will be able to run, from records only."""
+        """Whether this routine will be able to run, from records only."""
         record = self.store.load_task_for_user(task_id, user_id)
         if record is None:
             return None

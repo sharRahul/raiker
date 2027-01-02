@@ -13,7 +13,7 @@ The response is metadata only — the stored bytes are never echoed back and are
 never logged.
 
 The session-scoped preview routes at the bottom of this module are the read
-side (BUG-07): they show an already-uploaded file back to the person who
+side: they show an already-uploaded file back to the person who
 attached it, and only inside the conversation it was attached to. See
 ``raiker/runtime/attachment_preview.py`` for the authorization rule and the
 safe representations.
@@ -109,7 +109,7 @@ def upload_attachment(
     return serialize_dto(uploaded)
 
 
-# ── Session-scoped file previews (BUG-07: the chat file inspector) ──────────
+# ── Session-scoped file previews (the chat file inspector) ──────────
 #
 # Every one of these routes answers 404 for anything the caller may not see —
 # an unknown id, another account's attachment, or a file that belongs to a
@@ -221,7 +221,7 @@ def get_attachment_provenance(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Which exchange produced this file, and the passage that asked for it (BUG-27).
+    """Which exchange produced this file, and the passage that asked for it.
 
     A generated document arrived in the transcript with no way back to the
     request behind it. The stored reference already names the turn; this
@@ -267,7 +267,7 @@ def download_attachment(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> Response:
-    """Take one authorised file away with you (BUG-28).
+    """Take one authorised file away with you.
 
     A generated document was previewable and nothing else: the only way to get a
     report Raiker wrote onto disk was to select the preview text and paste it
@@ -319,7 +319,7 @@ def download_attachment(
     )
 
 
-# ── Turn sources (C6/C4: what the answer was drawn from) ────────────────────
+# ── Turn sources (what the answer was drawn from) ────────────────────
 #
 # The same 404-for-everything-you-may-not-see rule as the preview routes above,
 # and the same authorization shape: a source row is keyed by the owner
@@ -334,7 +334,7 @@ def list_session_sources(
     turn_id: str = "",
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """What this conversation's turns actually read (C6).
+    """What this conversation's turns actually read.
 
     Labels and locators, never passages: a transcript redraws its provenance
     chips from this, and the material behind a chip is fetched only when the
@@ -360,7 +360,7 @@ def list_session_recall(
     turn_id: str = "",
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """C17 — which approved memories this conversation's turns were given.
+    """Which approved memories this conversation's turns were given.
 
     Recall is ambient: it reaches a turn through the context bundle, not through
     a tool the transcript can cite, so without this the only place an owner
@@ -394,7 +394,7 @@ def get_turn_source_excerpt(
     quote: str = "",
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Open one cited source at the passage the turn used (C4).
+    """Open one cited source at the passage the turn used.
 
     Resolution is re-run now rather than served from what was true at capture
     time: a file that has since changed answers ``source_changed``, an

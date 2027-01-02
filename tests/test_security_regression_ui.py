@@ -143,7 +143,7 @@ class TestDeferredCapsNotEnableable:
 
 
 # 3. Approval resolution executes exactly one narrow class of action — a local,
-#    checkpointed file mutation (BUG-06) — and records a decision for everything
+#    checkpointed file mutation — and records a decision for everything
 #    else. Both halves are guards: the executing half must stay bounded to the
 #    relayed capabilities, and the recording half must never start executing.
 class TestApprovalExecutionIsNarrow:

@@ -1,4 +1,4 @@
-"""BR-D04 — review the exact patch, and remember the review by that patch.
+"""Review the exact patch, and remember the review by that patch.
 
 A diff shown to a person is not a review: nothing repeatable says what was
 checked, and the same finding comes back as new noise every time the pane
@@ -17,10 +17,10 @@ Rules, each chosen for precision over recall (a noisy reviewer is ignored):
 * **Debugging left in** — ``breakpoint()``, ``pdb.set_trace()``, ``debugger;``
   in a source file of the language that uses it.
 * **CI or workflow change** — the patch touches ``.github/workflows`` or another
-  CI definition. Build leaves these to the owner (BR-12), so they are named.
+  CI definition. Build leaves these to the owner, so they are named.
 * **Instruction-like text** — added text that tells a model to ignore its
   instructions or reveal its prompt: content a later turn could read as an
-  order. The issue and the repository are untrusted input (BR-04).
+  order. The issue and the repository are untrusted input.
 * **Source changed without tests** — code changed and no test file did.
 * **Does not parse** — an independent validator: each changed file the
   language-intelligence parser supports is parsed, and a syntax error is a
@@ -331,7 +331,7 @@ def review_once(
 
     ``validator`` is called with the changed file list and returns extra
     findings (the parse check); it runs only for a patch not reviewed before.
-    ``attest`` (BR-D05) takes the finished review and returns it signed; it
+    ``attest`` takes the finished review and returns it signed; it
     runs once, before the review is stored, so what is stored is what was signed.
     """
     fingerprint = patch_fingerprint(diff)
@@ -447,7 +447,7 @@ def latest_review(store: Any, *, owner_principal_id: str, repo_id: str, exclude:
 def with_lifecycle(review: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]:
     """Mark each finding ``new`` or ``still_present`` against *previous*, and list what was resolved.
 
-    BR-11 — each finding also carries ``reviews_present``: how many reviews in
+    Each finding also carries ``reviews_present``: how many reviews in
     a row have raised it, this one included. A finding that survives repair
     after repair says so, so the owner can see a repair is not converging
     instead of asking for the same fix again.

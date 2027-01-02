@@ -1,4 +1,4 @@
-"""Whether a local model runtime actually exists on this machine (BUG-270).
+"""Whether a local model runtime actually exists on this machine.
 
 A brand-new workspace reported ``gemma4:31b-cloud`` as its selected model on a
 host with no ``ollama`` binary and nothing listening on 11434.  The profile that
@@ -12,7 +12,7 @@ This module is the missing detector, and it is deliberately narrow:
 * **Detection is a PATH lookup, never a connection.** ``shutil.which`` answers
   "is this runtime installed on this host". It does not start a process, open a
   socket, or read a credential. That matters because
-  :doc:`FIXED-357 </plans/FIXED_ITEMS>` established that a *status read must not
+  a *status read must not
   perform a connection*, and the cheapest way to honour that rule is for the
   detector to have no way of breaking it.
 * **The result is cached durably.** A status read never runs the detector: it

@@ -2,7 +2,7 @@
  * Build-workspace composer modes: Plan, Edit, Auto.
  *
  * The three modes are not a mood the interface sets on itself — each one is a
- * concrete, server-enforced posture of *this turn* (BUG-70). Invariant: a chip
+ * concrete, server-enforced posture of *this turn*. Invariant: a chip
  * never edits the owner's **standing** permissions, which change only through
  * the Permissions page's step-up (a recorded reason, and a threat-model
  * acknowledgement where the capability demands one). Pressing **Auto** in a
@@ -74,7 +74,7 @@ export const BUILD_MODES: readonly BuildModeSpec[] = [
   },
   {
     id: "edit",
-    // QUI-L13 — the postures are named by what they promise: Plan · Suggest
+    // The postures are named by what they promise: Plan · Suggest
     // changes · Run within limits. The ids stay, so stored choices still read.
     label: "Suggest changes",
     summary: "Propose each change and wait for you.",
@@ -92,7 +92,7 @@ export const BUILD_MODES: readonly BuildModeSpec[] = [
 
 /**
  * Build opens in **Auto**, matching the mode a coding agent is expected to start
- * in. Auto is safe to default to *here* precisely because of BUG-70: it sends no
+ * in. Auto is safe to default to *here* precisely because of an earlier fix: it sends no
  * override and therefore adds no authority. A turn in Auto can only do what the
  * owner already allowed on the Permissions page, so opening in it widens
  * nothing — it stops Build from silently tightening below the owner's own
@@ -131,7 +131,7 @@ export function turnCapabilityModes(id: BuildMode): Record<string, string> {
  * What the owner's standing permissions mean for the mode they just picked, in
  * one sentence — or null when there is nothing worth saying.
  *
- * This is the honesty half of BUG-70's fix. The chips no longer edit standing
+ * This is the honesty half of the fix. The chips no longer edit standing
  * permissions, which means **Auto** does exactly as much as the owner already
  * allowed and no more. Saying "low-risk changes run unprompted" over a set of
  * capabilities still at Ask would be the same lie the old chip told, just in the
@@ -165,7 +165,7 @@ export function standingPostureNote(
   if (asking > 0 || denied > 0) {
     return `${asking + denied} of ${observed.length} write capabilities are still set to Ask or Deny, so some changes will be proposed rather than run.`;
   }
-  // BUG-218 — Auto gained a second check, and the note that describes Auto has
+  // Auto gained a second check, and the note that describes Auto has
   // to describe it too. It is deterministic and can only withhold, so the
   // sentence promises a pause rather than a judgement.
   return "Work in the sandbox prepares edits and tests in a verified task copy. Applying to the real project and consequential actions still ask. Your approval mode and explicit limits also apply.";
@@ -190,7 +190,7 @@ export function repoPreamble(
 }
 
 /**
- * COMPOSER-15 — what pressing the primary action will actually do, in this mode.
+ * What pressing the primary action will actually do, in this mode.
  *
  * The button said **Send** in all three modes, which is true of the keystroke
  * and useless about the consequence. The three modes are three different
@@ -217,7 +217,7 @@ export function buildPrimaryAction(mode: BuildMode): string {
 }
 
 /**
- * TOOL-09 — leaving Plan is the owner's decision, made on the plan itself.
+ * Leaving Plan is the owner's decision, made on the plan itself.
  *
  * A Plan turn changes nothing, so a plan it wrote is a proposal. When one is
  * on screen with work still to do, the plan card asks whether to go ahead:

@@ -1,5 +1,5 @@
 /*
- * RR-MCP-02 — what a remote MCP server's address actually is, said on the card.
+ * What a remote MCP server's address actually is, said on the card.
  *
  * Both surfaces that show a remote server printed "Remote (HTTPS)" for every
  * `http`-transport entry. That one label covered three different destinations —

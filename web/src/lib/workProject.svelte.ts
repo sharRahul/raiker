@@ -1,7 +1,7 @@
 /**
  * The Project the owner is working in, shared by Chat, Build and Design.
  *
- * COMPOSER-11 — *"switching Chat → Build → Design should retain
+ * *"switching Chat → Build → Design should retain
  * Project identity"*. Before this, each surface answered that question
  * separately: Build kept a stored id, Chat kept whichever project the current
  * conversation happened to be filed under, and Design had none at all. So
@@ -32,6 +32,8 @@
  *   something the owner can see before they press Send — which is exactly what
  *   the old account-level value did not do.
  */
+
+import { carryWorkDraft } from "./workDraft.svelte";
 
 /** The one key. Kept at its original name so an existing preference survives. */
 const WORK_PROJECT_KEY = "raiker.build.project";
@@ -70,8 +72,10 @@ export function setWorkProject(projectId: string): void {
   }
 }
 
-/** Select a project and open Build in it. */
+/** Select a project and open Build in it. A message typed before there was a
+ * project to run it in comes along: making one is what Build asked for. */
 export function startInBuild(projectId: string): void {
+  if (workProject() === "") carryWorkDraft("", projectId, "build");
   setWorkProject(projectId);
   window.location.hash = "#/build";
 }

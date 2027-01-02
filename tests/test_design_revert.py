@@ -1,4 +1,4 @@
-"""DEC-07 step 4 — going back to an earlier picture is a new version.
+"""Going back to an earlier picture is a new version.
 
 Nothing in a picture's history is rewritten or removed by a revert: the new
 version's parent is the head the owner was looking at, it carries the earlier

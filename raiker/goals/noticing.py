@@ -1,4 +1,4 @@
-"""QUI-F03 — goals noticed in conversation.
+"""Goals noticed in conversation.
 
 When the same aim comes up in more than one conversation, Chat offers *This
 looks like an ongoing goal. Track it?* This module decides whether to offer, and
@@ -9,7 +9,7 @@ nothing is created. An aim is the set of content words in what the owner asked;
 two requests share an aim when they share at least :data:`MIN_SHARED` of those
 words and at least :data:`MIN_OVERLAP` of the smaller set. The offer only fills
 the Goals intake form; a goal exists only once the owner saves it there, and
-runs only once they accept and start it (PA-D01).
+runs only once they accept and start it.
 
 An aim is offered once. *Not now* is stored as the aim's keywords, and a later
 aim that overlaps a dismissed one as much as two requests must overlap to
@@ -74,7 +74,7 @@ _VOWELS = frozenset("aeiou")
 
 
 def stem(word: str) -> str:
-    """FIXED-1440 — one form per word, so an aim matches across inflections.
+    """One form per word, so an aim matches across inflections.
 
     "Planning trips to Lisbon" and "plan a trip in Lisbon" are the same aim;
     as raw words they shared only "lisbon". This folds the common English
@@ -143,7 +143,7 @@ def _dismissed(store: SQLiteStore, owner: str) -> list[frozenset[str]]:
         except ValueError:
             continue
         if isinstance(words, list):
-            # A Not now kept before FIXED-1440 holds unfolded words; folding
+            # A Not now kept before this was fixed holds unfolded words; folding
             # them here keeps that aim dismissed under the new matching.
             found.append(frozenset(_fold(str(word)) for word in words))
     return found

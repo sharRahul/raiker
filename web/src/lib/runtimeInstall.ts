@@ -1,7 +1,7 @@
 /**
  * Opening a local runtime's official installer, from one place.
  *
- * BUG-270 gave Raiker a detector for the runtimes a profile depends on, so a
+ * An earlier change gave Raiker a detector for the runtimes a profile depends on, so a
  * provider card can now say "Not installed on this machine". Saying it is only
  * half of an answer: the owner then has to find the install panel further up
  * the page and work out which card corresponds to the row that told them. The

@@ -5,7 +5,7 @@ import { chooseModelForTurn, signInAsOwner, useHostedModel } from "./hosted-prov
 import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL } from "./live";
 
 /**
- * The 2026-09-20 P2 round, live: the eleven §18.3 rows that were still open.
+ * The 2026-09-20 round, live: the eleven rows that were still open.
  *
  * Every one of these is a reading-order change, and a reading order is the one
  * property a unit test is least able to prove — a component rendered on its own
@@ -40,7 +40,7 @@ test("the owner's provider is connected, and a model is ready to answer", async 
 });
 
 /**
- * REM-CHAT-01 — the turn's own evidence, under the turn.
+ * The turn's own evidence, under the turn.
  *
  * The properties only a real turn can show: the inspector is *closed* while the
  * answer is being read, it carries the coordinate the runtime actually issued,
@@ -79,7 +79,7 @@ test("REM-CHAT-01: a settled turn carries its own evidence, closed until asked f
 });
 
 /**
- * REM-SET-GIT — what the credential is for, before the field that asks for it.
+ * What the credential is for, before the field that asks for it.
  */
 test("REM-SET-GIT: the scope is stated above the secret", async ({ page }) => {
   await signInAsOwner(page, BASE);
@@ -103,7 +103,7 @@ test("REM-SET-GIT: the scope is stated above the secret", async ({ page }) => {
 });
 
 /**
- * REM-SET-WEB — deployment configuration as read-only detail that names its remedy.
+ * Deployment configuration as read-only detail that names its remedy.
  */
 test("REM-SET-WEB: what this page cannot change says who can", async ({ page }) => {
   await signInAsOwner(page, BASE);
@@ -129,7 +129,7 @@ test("REM-SET-WEB: what this page cannot change says who can", async ({ page }) 
 });
 
 /**
- * REM-SET-RUNTIME — the execution target above the tuning.
+ * The execution target above the tuning.
  */
 test("REM-SET-RUNTIME: ports and windows sit below what they tune", async ({ page }) => {
   await signInAsOwner(page, BASE);
@@ -151,7 +151,7 @@ test("REM-SET-RUNTIME: ports and windows sit below what they tune", async ({ pag
 });
 
 /**
- * REM-MEM-03 — the engine's controls out of the personal review.
+ * The engine's controls out of the personal review.
  */
 test("REM-MEM-03: Memory keeps the health, Settings keeps the engine", async ({ page }) => {
   await signInAsOwner(page, BASE);
@@ -172,7 +172,7 @@ test("REM-MEM-03: Memory keeps the health, Settings keeps the engine", async ({ 
 });
 
 /**
- * REM-TASK-01 — when it runs, and how it runs, asked as two questions.
+ * When it runs, and how it runs, asked as two questions.
  */
 test("REM-TASK-01: timing and run mode are two controls, and a schedule previews", async ({
   page,
@@ -206,7 +206,7 @@ test("REM-TASK-01: timing and run mode are two controls, and a schedule previews
 });
 
 /**
- * REM-PROJ-02 — the project's sections, and an unsaved edit that says so.
+ * The project's sections, and an unsaved edit that says so.
  */
 test("REM-PROJ-02: a project is five sections, and it opens on Overview", async ({ page }) => {
   await signInAsOwner(page, BASE);
@@ -241,7 +241,7 @@ test("REM-PROJ-02: a project is five sections, and it opens on Overview", async 
 });
 
 /**
- * REM-BUILD-01 — the workbench comes back where it was left.
+ * The workbench comes back where it was left.
  *
  * Only a real reload shows this: the state is written to this browser's own
  * storage, and a component test has no reload to survive.

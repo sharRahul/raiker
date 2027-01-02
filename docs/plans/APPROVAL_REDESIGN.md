@@ -33,9 +33,9 @@ bookkeeping are not re-approved for every step. Unknown effects fail closed.
 ## Decisions and delegation
 
 Cards show the concrete effect, account/destination, exact content/diff,
-limits, and why a decision is needed. Responses are **Approve once**,
-**Allow for this task…** when a bounded grant is applicable, and
-**Don't do this**. Later defers without authorizing or rejecting.
+limits, and why a decision is needed. **Yes** approves once and **No**
+declines. Eligible actions also offer **Allow for this task…** or a scoped
+rule. Leaving a decision unanswered keeps it pending until expiry.
 
 One-time approval is bound to the reviewed payload and target. Task grants
 name operations/resources, have an expiry, remain revocable and end with
@@ -44,7 +44,9 @@ reusable approval. Broad recurring delegation remains an explicit Permissions
 operation. An old Skip/Auto configuration must not silently become a grant.
 Existing explicit denials are retained during migration.
 
-Chat, Build, Design and the inbox render the same approval state and actions.
+Chat, Build and Design share one approval record. The bell opens Approvals.
+A conversation decision links back to the originating turn. Approvals handles
+decisions with no conversation directly.
 An approval is not an execution receipt: Waiting, Approved, Running,
 Succeeded, Failed and Outcome unknown remain distinct. Eligible work resumes
 automatically. Changed payloads, targets, permissions or expired authority
@@ -94,23 +96,36 @@ Files: `raiker/runtime/orchestrator.py`, `raiker/execution/task_tree.py`,
 - [x] Introduce the autonomous sandbox default through the common prompt
   configuration; translate legacy modes conservatively and preserve explicit
   owner denials. No surface-specific authorization exception is permitted.
-- [ ] Verify mixed action turns, cold start, revocation, sandbox loss,
-  scheduled/headless work and continuation through the common gateway.
+- [x] Verify copied writes on all three surfaces, loss of sandbox enforcement
+  after review, and refusal of unattended consequences
+  (`tests/test_approval_authorization.py`).
+- [x] Exercise mixed tool batches and continuation after a decision or refusal
+  (`tests/test_batched_approval_queue.py`, `tests/test_turn_resume_after_approval.py`).
+- [ ] Rehearse a cold start, mid-run revocation and a real scheduled or headless
+  run through the common gateway.
 
 ### A3 — Shared owner decision and lifecycle
 
 Files: `web/src/lib/approvalMode.ts`, shared approval presentation/actions,
-`ApprovalPrompt.svelte`, `ApprovalsView.svelte`, Chat/Build/Design consumers,
+`DecisionChoices.svelte`, `SafetyCard.svelte`, `ApprovalsView.svelte`, Chat/Build/Design consumers,
 matching Vitest suites and API read-model contracts when needed.
 
-- [ ] Add failing tests for the three actions, bounded task grant eligibility,
-  one shared pending decision and separate decision/execution states.
+- [x] Test one-time approval, refusal, bounded grants and expiry in
+  `SafetyCard.test.ts` and `tests/test_grant_limits.py`. RT-LIM-01 follows
+  the same pending record from the bell to the conversation and saves limits.
+- [ ] Verify every decision and execution state across surfaces after a dropped
+  response, including an unknown outcome.
 - [x] Replace conflicting Skip/Auto controls with consistent authority and
   unattended handling. Keep technical details behind disclosure.
 - [x] Use the same presentation/actions for inline cards and the inbox;
   preserve immutable previews, expiry, step-up and automatic continuation.
-- [ ] Test changed-payload refusal, concurrent tabs, lost execution response,
-  restart, keyboard use, 390 px and light/dark views.
+- [x] Refuse changed payloads and unverifiable Build repository bindings
+  before execution (`tests/test_approval_relay_general.py`). Missing or
+  inconsistent Build evidence leaves the request pending.
+- [x] Verify keyboard navigation, 390 px and light/dark disclosure in the
+  [recorded UI checks](#delivery-and-ui-evidence). RT-LIM-06 verifies rule
+  revocation reaches a second tab.
+- [ ] Race two decisions on the same approval and check recovery after restart.
 
 ### A4 — Qualification, documentation and delivery
 

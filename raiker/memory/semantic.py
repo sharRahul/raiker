@@ -13,7 +13,7 @@ def semantic_memory_status(
 ) -> dict[str, object]:
     """What semantic memory is doing right now — for writes *and* for reads.
 
-    MEM-03 — writes and reads are answered separately: semantic writes are off
+    Writes and reads are answered separately: semantic writes are off
     until the owner configures a policy and a backend, while the vector leg of
     hybrid retrieval scores every search, on the hashing embedding if nothing
     else. "Disabled" about both would be false about reads.

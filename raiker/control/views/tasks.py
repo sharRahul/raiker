@@ -30,7 +30,7 @@ TASK_RECURRENCES = _Recurrences({"background", *TASK_REPEATING})
 
 # Task states in which the stored summary *is* the outcome — what the run ended
 # on, or what it is parked against. In those states `current_step` is the step
-# the run last reached, which is not what the owner needs to be told (BUG-09).
+# the run last reached, which is not what the owner needs to be told.
 TASK_OUTCOME_STATES = frozenset({"completed", "failed", "cancelled", "waiting_for_approval"})
 
 
@@ -75,7 +75,7 @@ class TaskView(View):
     # `build`. A delegating parent chooses it per child, so one brief can put
     # the reading half in Chat and the change-and-test half in Build.
     surface: str = "chat"
-    # C11 — this task's own conversation, or None for a task created before
+    # This task's own conversation, or None for a task created before
     # threads existed. The card links to it, and every cycle runs in it, so
     # "what did the overnight run find?" opens a transcript the owner can reply
     # in rather than a status line they can only read.
@@ -85,29 +85,29 @@ class TaskView(View):
     # instead of the owner discovering it.
     thread_turns: int = 0
     attachments: list[PathAttachment | UploadAttachment] = field(default_factory=list)
-    # UX-TASK-02 — the schedule's own terms, so a card can say "weekdays at
+    # The schedule's own terms, so a card can say "weekdays at
     # 09:00 Europe/London, until 31 Dec, skips missed runs" rather than a cadence
     # and a UTC instant. Empty on a task created before they existed.
     schedule_timezone: str | None = None
     schedule_until: str | None = None
     missed_run_policy: str | None = None
-    # DEC-12 step 5 — whether the owner was told it ended, separate from
+    # Whether the owner was told it ended, separate from
     # whether it worked: `delivered`, `failed`, or null when nothing was owed.
     delivery_state: str | None = None
     delivery_detail: str | None = None
-    # DEC-12 step 6 — the longest one run may take, in minutes: the routine's
+    # The longest one run may take, in minutes: the routine's
     # own limit or the default. Never absent, because no run is unbounded.
     max_run_minutes: int = 60
-    # DEC-12 step 6 — the routine's own tool-call limit, or null for none.
+    # The routine's own tool-call limit, or null for none.
     max_tool_calls: int | None = None
-    # DEC-12 step 6 — the routine's own cost limit for one run, in US dollars,
+    # The routine's own cost limit for one run, in US dollars,
     # or null for none.
     max_run_cost_usd: float | None = None
     # The persona every run answers as, or null.
     persona_id: str | None = None
     # Finished runs the owner has not opened yet.
     results_unseen: int = 0
-    # UX-TASK-05 — the published lifecycle phase (`raiker/tasks/lifecycle.py`),
+    # The published lifecycle phase (`raiker/tasks/lifecycle.py`),
     # served rather than re-derived so every surface offers the same actions
     # for the same task.
     phase: str = "queued"
@@ -117,7 +117,7 @@ class TaskView(View):
 class TaskDetailView(View):
     """One task at its own address, with the attempts behind its status.
 
-    BUG-299 / UX-TASK-04. The board says what a task *is* doing; this says what
+    The board says what a task *is* doing; this says what
     it *has* done — every cycle in order, the decision each waited on, the
     continuation that followed and the conversation it produced. It exists
     because two shipped changes promised it: a deduplicated Home row that links

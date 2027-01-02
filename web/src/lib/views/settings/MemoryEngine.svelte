@@ -2,7 +2,7 @@
   import { explain } from "../../explain";
   import { failure } from "../../errorCopy";
   import { askConfirm } from "../../confirm.svelte";
-  // RU-11: recalled facts lead the landing view; engine configuration lives
+  // Recalled facts lead the landing view; engine configuration lives
   // under Memory Controls. Settings deep links forward there.
   import { onMount } from "svelte";
   import { api } from "../../api";
@@ -55,7 +55,7 @@
     } finally { busy = false; }
   }
 
-  // MEM-03 — recall searches exactly one embedding space. Reloading rather than
+  // Recall searches exactly one embedding space. Reloading rather than
   // assuming is what keeps this page from claiming a backend it did not confirm.
   async function chooseBackend(backend: string): Promise<void> {
     busy = true;
@@ -170,7 +170,7 @@
     <div class="card">
       <h3>Build a meaning-based index</h3>
       {#if background}
-        <!-- FIXED-1426 — the background indexer's last pass, so "is recall
+        <!-- The background indexer's last pass, so "is recall
              keeping up?" has an answer here rather than in a log file. -->
         <p class="background {background.tone}" role="status" data-testid="background-index">
           <Icon name={background.tone === "ok" ? "check" : "info"} size="sm" />
@@ -178,7 +178,7 @@
             {#if background.action}<a href={background.action.href}>{background.action.label}</a>{/if}</span>
         </p>
       {/if}
-      <!-- MEM-10 — the select above can only offer spaces that already hold
+      <!-- The select above can only offer spaces that already hold
            vectors, so on a default install it offers the fallback and nothing
            else. This is the way out of that: it builds one. -->
       {#if pending}
@@ -241,7 +241,7 @@
   .field-label { color: var(--text-2); font-size: var(--text-sm); }
   .field select { width: 100%; min-width: 0; max-width: 24rem; }
   /* `min-width: 0` lets the label shrink; a select still claims the width of
-     its longest option unless it is told otherwise (BUG-284). */
+     its longest option unless it is told otherwise. */
   .index-row { display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap; }
   .index-row .field { flex: 1 1 16rem; }
   .note { display: flex; align-items: baseline; gap: 0.4rem; color: var(--text-2);
@@ -253,4 +253,9 @@
   .background.attention :global(svg) { color: var(--warn, var(--text-3)); }
   .background a { margin-left: 0.35rem; }
   .note :global(svg) { flex: none; align-self: center; color: var(--text-3); }
+  @media (min-width: 75rem) {
+    .section-heading { margin-block: 0 var(--space-2); }
+    .section-heading p { margin-bottom: var(--space-2); }
+    .card { padding-block: var(--space-2); margin-bottom: var(--space-2); }
+  }
 </style>

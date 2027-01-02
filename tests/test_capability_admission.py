@@ -1,4 +1,4 @@
-"""The shared capability-admission read (GEP-01 / FIXED-279).
+"""The shared capability-admission read.
 
 Eight modules used to carry their own copy of this lookup. Reading them side by
 side found two disagreements neither was visible from — a scope difference and,
@@ -94,7 +94,7 @@ def test_nothing_persisted_is_off_by_default(store: SQLiteStore) -> None:
 def test_web_fetch_falls_back_to_the_shipped_table_for_any_caller(
     store: SQLiteStore,
 ) -> None:
-    """RAIKER-2021 — an owner who turns web access off writes a row."""
+    """An owner who turns web access off writes a row."""
     assert unset_resolution_for("web_fetch") == UNSET_SHIPPED_DEFAULT
     assert gate_enabled(store, None, "web_fetch") is True
 
@@ -124,7 +124,7 @@ def test_the_resolution_is_a_table_rather_than_a_call_site_decision() -> None:
         "web_fetch",
         "code_map_indexing",
         "image_generation",
-        # B10 — the same three-branch resolution as the code map it sits beside,
+        # The same three-branch resolution as the code map it sits beside,
         # so an owner meets one posture for "read my repository" rather than two.
         "language_intelligence",
         "subagents",
@@ -173,7 +173,7 @@ def test_an_enabled_gate_with_no_deny_is_admitted(store: SQLiteStore) -> None:
 
 
 def test_the_runtime_status_is_carried_and_not_acted_on(store: SQLiteStore) -> None:
-    """GEP-02 is an owner's decision, so the helper answers it and stops there.
+    """This is an owner's decision, so the helper answers it and stops there.
 
     Whether stopping the agent runtime should also stop a read that leaves the
     machine has never been decided. Carrying the answer costs nothing; acting on
@@ -187,8 +187,8 @@ def test_the_runtime_status_is_carried_and_not_acted_on(store: SQLiteStore) -> N
     assert admission.admitted is True
 
 
-# ── What the Permissions page is told (BUG-239) ─────────────────────────────
-# FIXED-279 made the enforcing paths and the model's context bundle read the
+# ── What the Permissions page is told ─────────────────────────────
+# an earlier change made the enforcing paths and the model's context bundle read the
 # same table. It left the surface an owner actually decides from reading its
 # own: on a fresh account Permissions said `web_fetch` was **Off** while the
 # tool would have fetched. The gate view now carries both answers, so the page

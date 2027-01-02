@@ -1,4 +1,4 @@
-"""What each governed call belongs to, for the capability monitor (BUG-77).
+"""What each governed call belongs to, for the capability monitor.
 
 The monitor in :mod:`raiker.security.containment` is deliberately generic: it
 knows how to keep a baseline and raise a finding for *any*
@@ -41,7 +41,7 @@ __all__ = [
 
 # Tools whose result is *outside content* — text the agent read on the owner's
 # behalf rather than text the owner wrote. This is the set the prompt-injection
-# scanner covers (BUG-81): a page, a message, a connector record, a subagent's
+# scanner covers: a page, a message, a connector record, a subagent's
 # digest, and anything an owner-registered MCP server returned.
 UNTRUSTED_CONTENT_TOOLS = frozenset(
     {

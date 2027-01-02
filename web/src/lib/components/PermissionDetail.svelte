@@ -1,11 +1,11 @@
 <script lang="ts">
   /**
-   * QUI-L06 — one permission, in the detail pane beside its category's list.
+   * One permission, in the detail pane beside its category's list.
    *
    * The list row shows the current policy as text; the four-way choice (Ask me,
    * Allow, Automatic, Never) lives here, one control at a time instead of one
    * per row. Every fact comes from the one merged gate the page passes in, so
-   * the row and this pane cannot disagree (NEW-PERM-02).
+   * the row and this pane cannot disagree.
    */
   import ToolControlBoard from "./ToolControlBoard.svelte";
   import type { CapabilityGate } from "../apiTypes";

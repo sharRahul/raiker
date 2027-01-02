@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""When notices may interrupt the owner (DEC-21a), and what quiet hours held."""
+"""When notices may interrupt the owner, and what quiet hours held."""
 
 from __future__ import annotations
 

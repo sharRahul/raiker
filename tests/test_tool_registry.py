@@ -58,7 +58,7 @@ def _fake(**overrides: object) -> ToolDefinition:
 
 
 def test_one_definition_reaches_all_seven_consumers(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The test OPT-01 exists for.
+    """Every tool is declared once, and every table agrees.
 
     A tool declared once must appear in the model's catalogue, the contract's
     known names, the transcript's source kinds, the capability router, the
@@ -211,7 +211,7 @@ def test_a_signal_this_build_does_not_define_is_refused() -> None:
 
 
 def test_what_the_audit_trail_keeps_is_read_from_the_definition() -> None:
-    """OPT-13 — the broker's two audit sets are the registry's, not a third list.
+    """The broker's two audit sets are the registry's, not a third list.
 
     Before, `_CONTENT_RESULT_TOOLS` and `_METADATA_ONLY_TOOLS` were literals in
     the broker, so a new tool that fetched outside content was audited in full

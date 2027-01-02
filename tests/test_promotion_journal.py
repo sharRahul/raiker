@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""SB-5 (beta plan) — an Apply can be undone, and a crash part-way is rolled back.
+"""An Apply can be undone, and a crash part-way is rolled back.
 
 The kill test runs the Apply in a child process that exits hard (``os._exit``:
 no ``finally``, no ``except``, exactly what ``SIGKILL`` or a power cut leaves)

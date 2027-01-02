@@ -1,4 +1,4 @@
-// Review 07 §2 — teaching Raiker on purpose: edit, scope, expiry, and an
+// Teaching Raiker on purpose: edit, scope, expiry, and an
 // honest "Remembered" only once the saved memory's receipt comes back.
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";

@@ -25,8 +25,8 @@ It makes the build sequence explicit enough that a builder agent does not
 implement UI, tools, memory, plugins, channels, or storage lifecycles before the
 contracts and safety rails exist. (It once complemented a
 `docs/foundation/09_IMPLEMENTATION_PLAN.md` that predates this repository and was
-never committed to it; the phase detail it referred to is now in
-[`FULL_PHASE_IMPLEMENTATION_BLUEPRINT.md`](FULL_PHASE_IMPLEMENTATION_BLUEPRINT.md).)
+never committed to it. The phase blueprint and builder guide named below were
+removed on 2026-12-31 and remain in Git history.)
 
 Phase order controls implementation sequencing only. It does not create an interface hierarchy.
 

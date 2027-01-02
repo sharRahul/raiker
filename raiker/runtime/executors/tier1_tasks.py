@@ -1,6 +1,6 @@
 """Executors for the two local planning mutations an approval can carry out.
 
-BUG-62: ``create_task`` and ``assign_session_project`` reached the approval path
+``create_task`` and ``assign_session_project`` reached the approval path
 correctly — the owner was shown a real high-risk decision naming the task — and
 then nothing happened, because neither capability was in
 ``EXECUTABLE_ON_APPROVAL``. The owner approved and got a record. These two
@@ -88,7 +88,7 @@ class TaskManagementExecutor:
                 )
         # `TaskRecord.objective` is a required contract field, so a proposal that
         # carried only a title would fail *after* the owner approved it — the one
-        # outcome BUG-62 exists to remove. A task with no stated instruction is a
+        # outcome described here. A task with no stated instruction is a
         # task to do what its title says, which is what the title is.
         objective = str(action.arguments.get("description", "") or "").strip() or title.strip()
         service = DashboardService(self._workspace_root)

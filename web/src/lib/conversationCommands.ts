@@ -1,5 +1,5 @@
 /**
- * BUG-306 / REM-CHAT-02 — one command set behind every conversation menu.
+ * One command set behind every conversation menu.
  *
  * Rename, archive, pin, move and retry are reachable from more than one place —
  * Chat's own header, Threads' Organise control, the session detail — and none

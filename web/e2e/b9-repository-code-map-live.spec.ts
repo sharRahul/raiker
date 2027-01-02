@@ -1,5 +1,5 @@
 /**
- * B9 against a running `raiker-web` — the repository code map.
+ * A live check against a running `raiker-web` — the repository code map.
  *
  * The gap this closes is that every turn started cold. Build knew the workspace
  * root and nothing about what was in it, so finding where something is defined
@@ -40,7 +40,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -52,7 +52,7 @@ async function signIn(target: Page) {
 }
 
 /**
- * QUI-L06 — permissions are a category rail and a detail pane now; the shared
+ * Permissions are a category rail and a detail pane now; the shared
  * helpers walk the rail. The label is anchored so "Code map" never opens a
  * neighbouring permission whose name starts with it.
  */

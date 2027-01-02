@@ -21,7 +21,7 @@ _LOOPBACK = {"127.0.0.1", "::1", "localhost", "testclient"}
 
 def _require_loopback(request: Request) -> None:
     host = request.client.host if request.client else ""
-    # BUG-347 — a request a proxy forwarded is never from this machine.
+    # A request a proxy forwarded is never from this machine.
     if host not in _LOOPBACK or not is_local_request(request.scope):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -50,7 +50,7 @@ async def create_instance(body: InstanceCreateRequest, request: Request) -> dict
 
     root = Path(request.app.state.workspace_root).resolve()  # type: ignore[attr-defined]
 
-    # GCR-08 — the account is created inside the staged workspace, before the
+    # The account is created inside the staged workspace, before the
     # registry entry and the route exist. A registration that fails takes the
     # staged directory with it, so the retry this route invites is a retry the
     # host can actually carry out rather than `instance_already_exists` about an

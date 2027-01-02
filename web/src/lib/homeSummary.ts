@@ -1,5 +1,5 @@
 /**
- * QUI-H01 — the words at the top of Home, and the week's finished work.
+ * The words at the top of Home, and the week's finished work.
  *
  * Pure functions, so the rules are tested without rendering the page: the
  * greeting follows the owner's clock, the one fact under it appears only when

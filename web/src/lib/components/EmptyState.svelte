@@ -1,9 +1,9 @@
 <script lang="ts">
-  // BUG-37 — the empty state as the first thing a new owner sees, rather than a
+  // The empty state as the first thing a new owner sees, rather than a
   // centred sentence apologising for the absence of data.
   //
   // The icon, short title and next action carry this state. The legacy `serif`
-  // prop selects the larger title style; QUI-V02 uses Inter for both styles.
+  // prop selects the larger title style; both use Inter for both styles.
   import Icon from "./Icon.svelte";
   import type { IconName } from "../icons";
   import type { Snippet } from "svelte";

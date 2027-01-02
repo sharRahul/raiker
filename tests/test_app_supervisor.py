@@ -1,4 +1,4 @@
-"""RU-13 — the Windows host supervisor restarts on Restart and on a crash."""
+"""The Windows host supervisor restarts on Restart and on a crash."""
 
 from __future__ import annotations
 

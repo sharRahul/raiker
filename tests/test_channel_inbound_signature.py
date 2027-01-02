@@ -1,4 +1,4 @@
-"""DEC-14 step 5 — "verify signature, timestamp/nonce, account and pairing before routing."
+""""verify signature, timestamp/nonce, account and pairing before routing."
 
 The reference webhook took a bare shared secret in a header: anyone who saw one
 request could replay it for ever, and the secret itself travelled with every

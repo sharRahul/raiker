@@ -1,472 +1,137 @@
-# BUG-44 — the signed release, as a workflow you start on purpose.
+# The release: numbers itself, builds one installer per platform, drafts it.
 #
-# Everything the release *decides* lives in `raiker/app/release.py` and
-# `raiker/app/desktop_release.py` and is covered by their tests; this file is
-# the part that can only exist here — a machine of each target OS (through
-# `desktop-package.yml`), and the signing identities.
+# Start it from Actions → Release → Run workflow. It
+#   1. works out the version (`scripts/next_version.py`): 0.1.0 first, then
+#      0.1.1, 0.1.2 … for each update; a major change starts 0.2.0;
+#   2. refuses a commit whose required checks did not pass;
+#   3. builds, installs, tests and uninstalls every package on its own
+#      platform (`desktop-package.yml`);
+#   4. creates a draft release with five downloads: Windows x86-64 and Arm,
+#      macOS Apple silicon, Linux x86-64 and Arm.
+# Nothing is public until the owner publishes the draft, which makes the tag.
 #
-# It is `workflow_dispatch` only. A release is a deliberate act, and a pipeline
-# that could publish from a push is a pipeline that will eventually publish
-# something nobody chose to.
-#
-# **Platform certificates are optional** (owner decision, 2026-12-30). A stable
-# or beta release needs no Apple, Windows or Linux signing identity.
-# `signing: skip` is the default: every download is still signed with this
-# repository's GitHub identity and listed with its SHA-256.
-#
-# **The honesty rule.** A `skip` build records `signing.applied = false`, so the
-# installed product says so, and has no update channel. `signing: require`
-# fails a target whose identity secrets are absent, rather than producing an
-# artifact that claims a signature. `signing: require-except-macos` (IN-3,
-# 2026-11-07) signs Windows and Linux and builds macOS without a Developer ID;
-# its notes say which platform is unsigned. The
-# Windows beta certificate is self-signed: Windows checks the file has not
-# changed but names no trusted publisher, and Settings says exactly that.
-# Filenames name the platform only; whether a build was signed is in the
-# build, its manifest and the release notes, not its name.
-#
-# **One download per platform.** A draft release carries exactly five files —
-# Windows x86-64 and Arm, macOS Apple silicon, Linux x86-64 and Arm — chosen by
-# `raiker.app.desktop_release.release_asset_names`. The other installer formats
-# are still built, installed and tested on every run and stay in the workflow
-# artifacts, with the manifests, checksums and the signed channel.
+# Builds carry no Apple, Windows or Linux certificate, and none is needed. Each
+# download is signed with this repository's GitHub identity, so an owner can
+# check that this workflow built it.
 name: Release
 
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: "Release version, exactly X.Y.Z"
-        required: true
-        type: string
-      channel:
-        description: "Update channel the index is published under"
-        default: stable
+      change:
+        description: "update = next 0.1.x; major-change = next series (0.2.0)"
+        default: update
         type: choice
-        options: [stable, beta]
-      signing:
-        description: "skip = no platform certificates; require-except-macos = sign Windows and Linux only; require = sign every platform, and fail without identities"
-        default: skip
-        type: choice
-        options: [skip, require-except-macos, require]
-      publish:
-        description: "Create a draft GitHub release from the installers"
-        default: false
-        type: boolean
+        options: [update, major-change]
       notes:
-        description: "What this release changes (at most 4000 characters); signed into the channel index and shown in Settings, Updates"
+        description: "What changed, for the release page and Raiker's What's new"
         default: ""
         type: string
 
 permissions:
   contents: read
 
-env:
-  PYTHON_VERSION: "3.11"
-  NODE_VERSION: "24"
+# Two runs at once would work out the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  # ── 1. Is this release even coherent, and what does it consist of? ──────
   plan:
-    name: Plan
+    name: Version and checks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       actions: read
-      contents: read
       checks: read
+      # GitHub lists drafts only to a token that may write releases. This job
+      # runs two standard-library scripts and installs nothing.
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
-        # actions/checkout v5.0.1 (Node 24 runtime)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
-      - name: Set up Python
-        # actions/setup-python v6.2.0 (Node 24 runtime)
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: Install package
-        run: python -m pip install -e .
-      - name: Refuse a version the updater could not compare
+          persist-credentials: false
+      - name: Work out the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CHANGE: ${{ inputs.change }}
         run: |
-          python - <<'PY'
-          import os, sys
-          from raiker.app.update import UpdateError, version_key
-          version = os.environ["VERSION"]
-          try:
-              version_key(version)
-          except UpdateError as exc:
-              sys.exit(f"refused: {version!r} is not X.Y.Z ({exc})")
-          print(f"releasing {version}")
-          PY
+          version="$(python3 scripts/next_version.py --change "$CHANGE")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing **$version** from \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Refuse a commit whose required checks did not pass
         env:
-          VERSION: ${{ inputs.version }}
-      - name: Refuse a version tag that names another commit
-        run: scripts/check_release_tag.sh "v$VERSION" "$GITHUB_SHA"
-        env:
-          VERSION: ${{ inputs.version }}
-      # Release gate — a release must be made from a commit that passed the
-      # complete beta-critical suite, not merely the sandbox runner tests.
-      # Each name is a GitHub Actions check from CI, macOS, Data safety or llama.cpp engine CI.
-      # The desktop workflow below rebuilds, installs and validates the signed
-      # candidate itself, so it is deliberately not a prerequisite here. A job
-      # GitHub never gave a runner is set aside; see the script.
-      - name: Refuse a commit whose required verification did not pass
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
-        run: |
-          python scripts/release_gate.py
+        run: python3 scripts/release_gate.py
 
-  # ── 2. The desktop installers, built, installed and tested per target ─
-  # DIST-01/DIST-11 — what an owner downloads is the desktop package: the
-  # window with the host frozen inside it, so the machine needs no Python.
-  # `desktop-package.yml` builds it on each platform's own runner, installs it,
-  # smoke-tests the installed host, completes onboarding in the installed window
-  # and uninstalls it — with the signing identities applied when this release
-  # requires them, and refusing when they are required and absent.
-  #
-  # The venv-based payload installers (`scripts/build_installer.py`) are no
-  # longer published: they need a system Python on the owner's machine
-  # (docs/adr/ADR-0003-desktop-distribution.md).
-  desktop:
-    name: Desktop packages
+  packages:
+    name: Packages
     needs: plan
     uses: ./.github/workflows/desktop-package.yml
     with:
-      version: ${{ inputs.version }}
-      channel: ${{ inputs.channel }}
-      signed: ${{ inputs.signing != 'skip' }}
-      unsigned_os: ${{ inputs.signing == 'require-except-macos' && 'macos' || '' }}
-    secrets: inherit
+      version: ${{ needs.plan.outputs.version }}
 
-  # ── 4. The channel index, signed once over every target ────────────────
-  channel:
-    name: Channel index
-    needs: [plan, desktop]
-    # A run without platform certificates publishes through `unsigned_publish`.
-    # A channel is an updater trust root, so it exists only for signed builds.
-    if: inputs.signing != 'skip'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
-      - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: Install package
-        run: python -m pip install -e .
-      - name: Collect every target's installers
-        # actions/download-artifact v7.0.0, the first release on Node 24 (v5 and v6 run on Node 20)
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0 (Node 24)
-        with:
-          pattern: desktop-*
-          path: collected
-      - name: Flatten into one release directory
-        run: |
-          mkdir -p dist
-          find collected -type f \( -name 'Raiker-*' -o -name 'SHA256SUMS-*.txt' \) -exec cp {} dist/ \;
-          ls -la dist
-      - name: Refuse an incomplete release
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          python - <<'PY'
-          import os, pathlib, sys
-          from raiker.app.desktop_release import DESKTOP_TARGETS, artifact_names
-          version = os.environ["VERSION"]
-          missing = [
-              name
-              for target in DESKTOP_TARGETS
-              for name in artifact_names(version, target.target_id).values()
-              if not (pathlib.Path("dist") / name).is_file()
-              or not (pathlib.Path("dist") / f"{name}.manifest.json.sig").is_file()
-          ]
-          if missing:
-              sys.exit("refused: missing or unsigned: " + ", ".join(missing))
-          print("every target's signed installers are present")
-          PY
-      - name: Build and sign the channel index
-        env:
-          RAIKER_RELEASE_SIGNING_KEY: ${{ secrets.RAIKER_RELEASE_SIGNING_KEY }}
-          # DEC-21 Updates — passed through the environment, never spliced into
-          # the script, so the owner's text cannot become shell.
-          RELEASE_NOTES: ${{ inputs.notes }}
-        run: |
-          if [ -z "$RAIKER_RELEASE_SIGNING_KEY" ]; then
-            echo "refused: RAIKER_RELEASE_SIGNING_KEY is not configured, so the" >&2
-            echo "channel index cannot be signed and an installed Raiker would" >&2
-            echo "have nothing to verify." >&2
-            exit 1
-          fi
-          raiker-release desktop-channel \
-            --version "${{ inputs.version }}" \
-            --channel "${{ inputs.channel }}" \
-            --dir dist \
-            --notes "$RELEASE_NOTES"
-      # DEC-17 step 10 / DEC-24 step 7 — the SBOM is published beside the
-      # artifacts and bound to them, the commit and the lock in a provenance
-      # record signed with the release key. `verify` below checks it.
-      # The SBOM is the union of the per-target inventories each package
-      # build wrote from its own hash-locked environment, so it describes the
-      # installers rather than a fresh install here.
-      - name: Merge the per-target SBOMs for this release
-        run: |
-          shopt -s nullglob
-          parts=(dist/Raiker-${{ inputs.version }}-*.spdx.json)
-          [ ${#parts[@]} -gt 0 ] || { echo "refused: no per-target SBOM was uploaded" >&2; exit 1; }
-          python scripts/licensing_check.py --sbom "dist/raiker-${{ inputs.version }}.spdx.json" --merge "${parts[@]}"
-      - name: Bind the artifacts, commit, lock and SBOM in signed provenance
-        env:
-          RAIKER_RELEASE_SIGNING_KEY: ${{ secrets.RAIKER_RELEASE_SIGNING_KEY }}
-        run: |
-          raiker-release provenance \
-            --version "${{ inputs.version }}" \
-            --channel "${{ inputs.channel }}" \
-            --dir dist \
-            --commit "${{ github.sha }}" \
-            --sbom "dist/raiker-${{ inputs.version }}.spdx.json" \
-            --lock uv.lock \
-            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-      # The same verification an installed Raiker performs, run here, so a
-      # release that its own updater would refuse never leaves this workflow.
-      - name: Verify the release the way the product will
-        env:
-          RAIKER_RELEASE_SIGNING_KEY: ${{ secrets.RAIKER_RELEASE_SIGNING_KEY }}
-        run: raiker-release verify --dir dist --channel "desktop-${{ inputs.channel }}"
-      - name: Publish the release public key alongside it
-        env:
-          RAIKER_RELEASE_SIGNING_KEY: ${{ secrets.RAIKER_RELEASE_SIGNING_KEY }}
-        run: |
-          python - <<'PY' > dist/release-public-key.txt
-          import os
-          from raiker.app.release import public_key_of
-          print(public_key_of(bytes.fromhex(os.environ["RAIKER_RELEASE_SIGNING_KEY"])).hex())
-          PY
-          echo "pin with: raiker-app update --channel-url <url of desktop-${{ inputs.channel }}.json> --channel-key $(cat dist/release-public-key.txt)"
-      # CI-5 — the evidence record, written from this run's own outputs. A
-      # missing SBOM, provenance or channel signature fails the release here.
-      - name: Write RELEASE_EVIDENCE.md
-        env:
-          VERSION: ${{ inputs.version }}
-          CHANNEL: ${{ inputs.channel }}
-          SIGNING: ${{ inputs.signing }}
-        run: |
-          cp desktop/signing/raiker-linux-signing-key.asc dist/
-          python scripts/release_evidence.py --dir dist --version "$VERSION" --channel "$CHANNEL" \
-            --signing "$SIGNING" --out dist/RELEASE_EVIDENCE.md
-          cat dist/RELEASE_EVIDENCE.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload the signed channel
-        # actions/upload-artifact v4
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0 (Node 24)
-        with:
-          name: release-channel
-          path: dist
-          if-no-files-found: error
-          retention-days: 30
-
-  # ── 5. Publishing, only when asked ─────────────────────────────────────
-  publish:
+  draft:
     name: Draft release
-    needs: [plan, channel]
-    if: inputs.publish && inputs.signing != 'skip'
+    needs: [plan, packages]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
       # Keyless signing: the OIDC token names this workflow to Sigstore, and
       # the attestation is stored with the repository.
       id-token: write
       attestations: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - name: Collect the signed channel
-        # actions/download-artifact v7.0.0, the first release on Node 24 (v5 and v6 run on Node 20)
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0 (Node 24)
-        with:
-          name: release-channel
-          path: dist
-      - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.2.0 (Node 24)
         with:
-          path: source
+          python-version: "3.11"
       # The selector imports raiker, whose release module needs cryptography.
       - name: Install package
-        run: python -m pip install -e ./source
-      - name: Choose one installer per platform
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          python source/scripts/select_release_assets.py --version "$VERSION" --from dist --to assets
-          # IN-3 — the Linux downloads carry their detached signatures, and the
-          # public halves owners verify them with travel with the release.
-          for file in assets/*.AppImage; do
-            test -f "dist/$(basename "$file").asc" && cp "dist/$(basename "$file").asc" assets/
-          done
-          cp source/desktop/signing/raiker-linux-signing-key.asc assets/
-          cp source/desktop/signing/release-public-key.txt assets/
-          cp dist/RELEASE_EVIDENCE.md assets/
-      # Keyless signing with this repository's GitHub identity: Sigstore
-      # binds each file's digest to this workflow, commit and run, and the
-      # signature is logged publicly. Owners check a download with
-      # `gh attestation verify <file> --repo sharRahul/Raiker`; the
-      # next step does exactly that before the draft exists.
-      - name: Sign the downloads with the repository's GitHub identity
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: assets/Raiker-*
-      - name: Verify the signatures the way an owner will
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          for file in assets/Raiker-*; do
-            gh attestation verify "$file" --repo "${{ github.repository }}" \
-              --signer-workflow "${{ github.repository }}/.github/workflows/release.yml" \
-              --source-digest "$GITHUB_SHA"
-          done
-      # `gh` ships on the runner, so the draft needs no third-party action.
-      - name: Create the draft
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          SIGNING: ${{ inputs.signing }}
-        run: |
-          cat > notes.md <<'NOTES'
-          ## Download and install
-
-          | Your computer | Download |
-          |---|---|
-          | Windows 10/11 (Intel or AMD) | `Raiker-<version>-windows-x86_64-setup.exe` |
-          | Windows 11 on Arm | `Raiker-<version>-windows-arm64-setup.exe` (the x86-64 program, runs under Windows' built-in emulation) |
-          | Mac with Apple silicon | `Raiker-<version>-macos-arm64.dmg` |
-          | Linux (x86-64) | `Raiker-<version>-linux-x86_64.AppImage` |
-          | Linux (ARM64) | `Raiker-<version>-linux-arm64.AppImage` |
-
-          Run the installer and follow the guided setup. No Python, Node.js or
-          terminal is needed. Each installer was built, installed, smoke-tested and
-          uninstalled on its own platform's runner before this draft was made.
-
-          ## Verifying
-
-          Every download is signed with this repository's GitHub identity
-          (Sigstore build provenance). Check one before installing:
-
-              gh attestation verify <file> --repo sharRahul/Raiker
-
-          Linux downloads also carry a detached GPG signature (`.asc`). Check one
-          with the published key (fingerprint
-          `248B C529 09AA AAFD FA77  EF0D 0BFF AD3B 8A20 24C1`):
-
-              gpg --import raiker-linux-signing-key.asc
-              gpg --verify <file>.AppImage.asc <file>.AppImage
-
-          `SHA256SUMS.txt` lists every download's SHA-256. Check one with
-          `sha256sum --check --ignore-missing SHA256SUMS.txt` on Linux and macOS,
-          or `Get-FileHash <file>` on Windows. The signed update index,
-          per-installer manifests, SBOM and provenance are in this run's
-          `release-channel` workflow artifact, for hosting at the update channel URL.
-          NOTES
-          if [ "$SIGNING" = "require-except-macos" ]; then
-            cat >> notes.md <<'NOTES'
-
-          ## Platform signatures
-
-          - **Windows** is Authenticode-signed with Raiker's own beta certificate
-            (`CN=Raiker (self-signed beta)`, thumbprint
-            `1300BFD1A0894EC033198426144784450AF70C8A`). Windows checks that the
-            installer has not changed since it was signed, but it does not know
-            this publisher, so SmartScreen still shows *Unknown publisher*:
-            choose **More info → Run anyway**. Settings › About & updates says
-            *Signed by Raiker (self-signed)*.
-          - **Linux** packages are signed with the GPG key above.
-          - **macOS** is not signed or notarised yet (no Apple Developer ID).
-            The first time, open it, choose **Done**, then choose
-            **System Settings → Privacy & Security → Open Anyway**.
-          NOTES
-          else
-            echo >> notes.md
-            echo "These builds are also signed with the platform identities." >> notes.md
-          fi
-          {
-            echo
-            echo '## SHA-256'
-            echo
-            echo '```'
-            cat assets/SHA256SUMS.txt
-            echo '```'
-          } >> notes.md
-          # The tag is made at --target when the draft is published. Without it, it
-          # would be made from whatever the default branch holds by then.
-          (cd source && scripts/check_release_tag.sh "v${{ inputs.version }}" "$GITHUB_SHA")
-          gh release create "v${{ inputs.version }}" assets/Raiker-* assets/SHA256SUMS.txt assets/raiker-linux-signing-key.asc assets/release-public-key.txt assets/RELEASE_EVIDENCE.md \
-            --target "$GITHUB_SHA" --draft ${{ inputs.channel == 'beta' && '--prerelease' || '' }} --title "Raiker ${{ inputs.version }}" --notes-file notes.md
-
-  # A release without platform certificates, stable or beta. It never creates a
-  # channel index, so an installed copy cannot silently accept unsigned updates.
-  unsigned_publish:
-    name: Draft release without platform certificates
-    needs: [plan, desktop]
-    if: always() && inputs.publish && inputs.signing == 'skip' && needs.plan.result == 'success' && needs.desktop.result == 'success'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      # Keyless signing: the OIDC token names this workflow to Sigstore, and
-      # the attestation is stored with the repository.
-      id-token: write
-      attestations: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.0 (Node 24)
-      - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: Collect the desktop artifacts
+        run: python -m pip install -e .
+      - name: Collect the packages
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0 (Node 24)
         with:
           pattern: desktop-*
           path: collected
-      # The selector imports raiker, whose release module needs cryptography.
-      - name: Install package
-        run: python -m pip install -e .
+      # Refuses when any of the five is missing.
       - name: Choose one installer per platform
-        env:
-          VERSION: ${{ inputs.version }}
         run: |
           mkdir -p dist
           find collected -type f -name 'Raiker-*' -exec cp {} dist/ \;
           python scripts/select_release_assets.py --version "$VERSION" --from dist --to assets
-      # Keyless signing with this repository's GitHub identity: Sigstore
-      # binds each file's digest to this workflow, commit and run, and the
-      # signature is logged publicly. Owners check a download with
-      # `gh attestation verify <file> --repo sharRahul/Raiker`; the
-      # next step does exactly that before the draft exists.
       - name: Sign the downloads with the repository's GitHub identity
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: assets/Raiker-*
       - name: Verify the signatures the way an owner will
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           for file in assets/Raiker-*; do
-            gh attestation verify "$file" --repo "${{ github.repository }}" \
-              --signer-workflow "${{ github.repository }}/.github/workflows/release.yml" \
+            gh attestation verify "$file" --repo "$GH_REPO" \
+              --signer-workflow "$GH_REPO/.github/workflows/release.yml" \
               --source-digest "$GITHUB_SHA"
           done
       - name: Create the draft
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
+          # Through the environment, so the owner's text cannot become shell.
           RELEASE_NOTES: ${{ inputs.notes }}
-          CHANNEL: ${{ inputs.channel }}
         run: |
-          cat > notes.md <<'NOTES'
+          sed "s/<version>/$VERSION/g" > notes.md <<'NOTES'
           ## Download and install
-
-          One download per platform:
 
           | Your computer | Download |
           |---|---|
@@ -485,10 +150,7 @@ jobs:
           - **Windows:** if SmartScreen appears, choose **More info → Run anyway**.
           - **Linux:** make the AppImage executable, then open it.
 
-          Each download is still signed with this repository's GitHub identity
-          (Sigstore build provenance), which proves it was built by this
-          repository's release workflow from the tagged commit. Check one
-          before installing:
+          To check that this repository built a download:
 
               gh attestation verify <file> --repo sharRahul/Raiker
 
@@ -498,8 +160,8 @@ jobs:
           ## What changed
 
           NOTES
-          printf '%s\n' "$RELEASE_NOTES" >> notes.md
           {
+            printf '%s\n' "${RELEASE_NOTES:-No notes were written for this release.}"
             echo
             echo '## SHA-256'
             echo
@@ -507,13 +169,8 @@ jobs:
             cat assets/SHA256SUMS.txt
             echo '```'
           } >> notes.md
-          title="Raiker ${{ inputs.version }}"
-          # Installed copies look here for new versions; a stable one passes over
-          # a release marked as a prerelease.
-          pre=()
-          if [ "$CHANNEL" = "beta" ]; then title="$title (beta)"; pre=(--prerelease); fi
-          # The tag is made at --target when the draft is published. Without it, it
+          # Publishing the draft makes the tag at --target. Without it, the tag
           # would be made from whatever the default branch holds by then.
-          scripts/check_release_tag.sh "v${{ inputs.version }}" "$GITHUB_SHA"
-          gh release create "v${{ inputs.version }}" assets/Raiker-* assets/SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --draft "${pre[@]}" --title "$title" --notes-file notes.md
+          scripts/check_release_tag.sh "v$VERSION" "$GITHUB_SHA"
+          gh release create "v$VERSION" assets/Raiker-* assets/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --draft --title "Raiker $VERSION" --notes-file notes.md

@@ -1,4 +1,4 @@
-"""ChatGPT-subscription adapter backed by the local Codex App Server."""
+"""Subscription adapter backed by the local subscription app server."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from raiker.models.subscription_limits import LimitWindowSink
 
 
 class AsyncCodexAppServerProvider:
-    """A text-only model provider; Codex retains subscription credentials."""
+    """A text-only model provider; the subscription client retains subscription credentials."""
 
     provider = "chatgpt-codex"
 
@@ -38,7 +38,7 @@ class AsyncCodexAppServerProvider:
         self.model = model
         self.capabilities = capabilities
         self._client_factory = client_factory
-        # BUG-254 — where the limit windows the subscription volunteers with a
+        # Where the limit windows the subscription volunteers with a
         # turn are handed on. Optional: a provider built without one still runs
         # turns, it just has nowhere to report what the subscription said.
         self._on_limit_windows = on_limit_windows
@@ -52,8 +52,8 @@ class AsyncCodexAppServerProvider:
     async def _one_shot(self) -> CodexAppServerClient:
         """A client for a single read, closed by the caller's ``finally``.
 
-        Health and catalogue reads used to leave their Codex process running
-        until the provider itself was closed, one per read (FIXED-1393).
+        Health and catalogue reads used to leave their subscription client process running
+        until the provider itself was closed, one per read.
         """
         return self._client()
 

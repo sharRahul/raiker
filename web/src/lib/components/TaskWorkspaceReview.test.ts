@@ -214,3 +214,14 @@ it("keeps the review row out of the progress meter's style, so its buttons are n
   const apply = await screen.findByRole("button", { name: "Apply to project" });
   expect(apply.closest(".bar")).toBeNull();
 });
+
+it("calls the workspace itself by name rather than a dot", async () => {
+  vi.spyOn(api, "taskWorkspaces").mockResolvedValue({ workspaces: [{ ...copy, source: "." }] });
+  vi.spyOn(api, "promoteTaskWorkspace").mockResolvedValue({
+    ok: true, workspace_id: copy.workspace_id, created: [], modified: copy.modified, deleted: [], promotion_id: "prm_1",
+  });
+  vi.stubGlobal("confirm", () => true);
+  render(TaskWorkspaceReview, { sessionId: copy.session_id });
+  await fireEvent.click(await screen.findByRole("button", { name: "Apply to project" }));
+  expect(await screen.findByText("Applied to your workspace.")).toBeInTheDocument();
+});

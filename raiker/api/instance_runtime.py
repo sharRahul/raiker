@@ -1,6 +1,6 @@
 """Every background service one workspace needs, and whoever owns it starts it.
 
-GCR-07. A second Raiker user on the same host is a second workspace: its own
+A second Raiker user on the same host is a second workspace: its own
 ``create_app()`` result, mounted at ``/instances/<name>`` with a Starlette
 ``Mount``. The background work that workspace needs — the fifteen-second task
 tick, the approval-continuation worker, the model-capacity refresh, the
@@ -41,7 +41,7 @@ _LOG = logging.getLogger(__name__)
 #: How long a host-tick pass waits before sweeping again, in seconds.
 TICK_SECONDS = 15.0
 
-#: BUG-322 — the search-index check runs on the first tick and then every this
+#: The search-index check runs on the first tick and then every this
 #: many ticks (five minutes). It is read-only, but it reads every index.
 INDEX_CHECK_EVERY_TICKS = 20
 
@@ -64,7 +64,7 @@ class InstanceRuntime:
         self.workspace_root = app.state.workspace_root
         self._stop = asyncio.Event()
         self._tasks: list[asyncio.Task[None]] = []
-        #: The scheduled-work pass in flight, if any (DEC-24 step 1).
+        #: The scheduled-work pass in flight, if any.
         self._due_work: asyncio.Task[None] | None = None
         self._continuing: asyncio.Task[None] | None = None
         self._started = False
@@ -75,7 +75,7 @@ class InstanceRuntime:
     async def _contained(self, pass_name: str, work: Awaitable[Any]) -> None:
         """Run one host-tick pass, isolated from the others and *recorded*.
 
-        GCR-38 — the isolation is deliberate: a telemetry collector that is
+        The isolation is deliberate: a telemetry collector that is
         down must not stop due work from starting. Silence is not: a pass
         that throws every fifteen seconds for days while nothing counts it
         reads as a healthy host. So the exception is swallowed — the tick
@@ -106,7 +106,7 @@ class InstanceRuntime:
         scheduler = TaskScheduler(self.workspace_root)
         ticks = 0
         while not self._stop.is_set():
-            # BUG-322 — a damaged search index was named only when somebody
+            # A damaged search index was named only when somebody
             # opened Diagnostics. Checked here, it reaches the attention list
             # and, the first time, the owner.
             if ticks % INDEX_CHECK_EVERY_TICKS == 0:
@@ -116,11 +116,10 @@ class InstanceRuntime:
             # Continuing approved work is a separate pass from starting due
             # work, and it is contained separately: a continuation that
             # throws must not stop the next tick from starting due runs, and
-            # a failed due run must not stop approved work from finishing
-            # (BUG-25).
+            # a failed due run must not stop approved work from finishing.
             self._start_continuations(scheduler)
             await self._contained("model_capacity_refresh", scheduler.refresh_model_capacities())
-            # BUG-276 — the governed record leaves on the cadence its
+            # The governed record leaves on the cadence its
             # destination carries, not only when somebody presses a button.
             # Contained on its own like every pass above it: a collector
             # that is down must not stop due work from starting.
@@ -136,7 +135,7 @@ class InstanceRuntime:
             # A deletion the journal could not take (a full disk) is written as
             # soon as it can be, so a restore cannot undo it.
             await self._contained("deletion_records", asyncio.to_thread(self._journal_deletions))
-            # Voice spec §7 — speech engines stop after the owner's idle
+            # Speech engines stop after the owner's idle
             # timeout, and first of all when memory runs short.
             await self._contained("voice_idle_unload", asyncio.to_thread(self._unload_idle_voice))
             with suppress(TimeoutError):
@@ -154,7 +153,7 @@ class InstanceRuntime:
         engines.tick(engines.idle_seconds, memory_short=free is not None and free < SYSTEM_RESERVE)
 
     def _start_due_work(self, scheduler: TaskScheduler) -> None:
-        """Start the scheduled-work pass beside the tick, never inside it (DEC-24 step 1).
+        """Start the scheduled-work pass beside the tick, never inside it.
 
         A routine's run may last an hour. Awaited here, it held up every other
         pass for as long — approved work did not continue, no index was checked,
@@ -162,7 +161,7 @@ class InstanceRuntime:
         as *not running* on the attention list, while the one thing actually
         running was fine. So the pass runs as its own task, one at a time, and
         while it is busy each tick says it is alive: the run renews its own
-        lease, which is what notices a run that has stopped (DEC-12 step 4).
+        lease, which is what notices a run that has stopped.
         """
         if self._due_work is not None and not self._due_work.done():
             with suppress(Exception):
@@ -243,7 +242,7 @@ class InstanceRuntime:
                 continue
             if self._stop.is_set():
                 return
-            # BUG-64 — the Run now route only records intent atomically;
+            # The Run now route only records intent atomically;
             # this resident worker claims it through the ordinary scheduler.
             with suppress(Exception):
                 await scheduler.run_due()
@@ -253,7 +252,7 @@ class InstanceRuntime:
     def _recover_abandoned_operations(self) -> None:
         """Settle durable rows whose in-process worker a restart took with it.
 
-        GCR-25 — model pulls, conversions and deploys are durable rows driven
+        Model pulls, conversions and deploys are durable rows driven
         by in-process workers. A host that stopped mid-download left the row
         behind and the worker with it, so the product came back showing
         `running` work nothing was advancing and a progress bar that would
@@ -271,7 +270,7 @@ class InstanceRuntime:
                 _LOG.info("recovered %d model operation(s) abandoned by a host restart", recovered)
         except Exception as exc:  # noqa: BLE001 — boot must not depend on this
             _LOG.warning("model-operation recovery failed: %s", type(exc).__name__)
-        # DEC-24 step 3 — a task run is the same kind of row: its worker was
+        # A task run is the same kind of row: its worker was
         # this process, so one left running is settled, never resumed blind.
         try:
             interrupted = TaskScheduler(self.workspace_root).settle_interrupted_runs()
@@ -279,7 +278,7 @@ class InstanceRuntime:
                 _LOG.info("settled %d task run(s) interrupted by a host restart", len(interrupted))
         except Exception as exc:  # noqa: BLE001 — boot must not depend on this
             _LOG.warning("task-run recovery failed: %s", type(exc).__name__)
-        # SB-5 — an Apply this process was in the middle of when it stopped is
+        # An Apply this process was in the middle of when it stopped is
         # rolled back from its journal, so the project is never left half-written.
         try:
             from raiker.execution.workspaces import promotion_journal_dir, recover_promotions
@@ -289,7 +288,7 @@ class InstanceRuntime:
                 _LOG.info("rolled back %d Apply(s) a host restart interrupted", len(rolled_back))
         except Exception as exc:  # noqa: BLE001 — boot must not depend on this
             _LOG.warning("apply recovery failed: %s", type(exc).__name__)
-        # DEC-14 step 7 — a delivery is sent inside the process that queued
+        # A delivery is sent inside the process that queued
         # it, so one still queued now was cut off mid-send. It may have
         # arrived: settled as outcome unknown for the owner, never re-sent.
         try:

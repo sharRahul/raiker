@@ -1,7 +1,7 @@
 """A task's attempts, read back from the events its own lifecycle already wrote.
 
-BUG-299 / UX-TASK-04. A task had a status and a current step, and nothing else.
-When [FIXED-533] gave one run one Stop, Resume and Run-now meaning across Home,
+A task had a status and a current step, and nothing else.
+When one run got one Stop, Resume and Run-now meaning across Home,
 Tasks and Build, it also gained an honest third settlement — ``outcome_unknown``
 — whose remedy is *"refresh to see the run's current state"*. There was nowhere
 to refresh **to**: no per-task address, no attempt list, no record of the
@@ -67,7 +67,7 @@ ATTEMPT_END_EVENTS: dict[str, str] = {
 #: one falls back to the sentence rather than to an empty line, so no row in
 #: this timeline is ever blank.
 #:
-#: ``outcome_summary`` leads because of BUG-302: a completion's ``summary`` now
+#: ``outcome_summary`` leads because of an earlier fix: a completion's ``summary`` now
 #: says what the event did ("Task completed."), and the outcome the owner came
 #: here to read travels under its own key. Reading it first keeps this timeline
 #: exactly as informative as it was while the audit column stopped repeating an
@@ -133,7 +133,7 @@ class TaskAttemptView(View):
     #: The decision this attempt waited on, when the runtime recorded which.
     approval_id: str | None
     events: list[TaskEventView] = field(default_factory=list)
-    #: BR-D03 — the conversation and turn this attempt ran, from its own
+    #: The conversation and turn this attempt ran, from its own
     #: events (the last that named one), so a Build task's attempt can show
     #: what that turn may claim about its change. ``None`` when none named one.
     session_id: str | None = None
@@ -177,7 +177,7 @@ def _settled_outcome(event_type: str, payload: dict[str, Any]) -> str:
     # not the task's. The payload states it; an unrecognised one is reported as
     # recorded rather than guessed into a success or a failure. `skipped` is a
     # slot the host slept through and the routine's missed-run policy declined
-    # to run late (UX-TASK-02): no turn ran, and the history says so.
+    # to run late: no turn ran, and the history says so.
     stated = payload.get("outcome")
     return (
         stated

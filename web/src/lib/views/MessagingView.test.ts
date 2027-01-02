@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("MessagingView", () => {
-  // BUG-225 — the transport was built and had no owner surface, so the tab said
+  // The transport was built and had no owner surface, so the tab said
   // channels did not exist. It has to state the contract *and* the three facts
   // that decide whether anything can actually be delivered.
   const channelsView = (overrides: Record<string, unknown> = {}) => ({
@@ -79,13 +79,13 @@ describe("MessagingView", () => {
   });
 
 
-  /** QUI-L07 — a channel that is not linked is reached through Add channel. */
+  /** A channel that is not linked is reached through Add channel. */
   async function openAddChannel(name = "Webhooks") {
     await fireEvent.click(await screen.findByRole("button", { name: "Add channel" }));
     await fireEvent.click(screen.getByRole("button", { name: new RegExp(name) }));
   }
 
-  // DEC-14 step 1 — what a channel carries is read before it is set up.
+  // What a channel carries is read before it is set up.
   it("says what a channel carries and its reply limit, before setup", async () => {
     const view = channelsView();
     (view.profiles[0] as Record<string, unknown>).capabilities = {
@@ -173,7 +173,7 @@ describe("MessagingView", () => {
     // The webhook profile declares a *signed* callback. Whether a delivery is
     // actually signed is a fact about the bytes, not about the profile.
     expect(within(posture).getByText("Signing").closest("li")).toHaveTextContent("Unsigned");
-    // DEC-14 step 5 — signed inbound messages are accepted, not yet required.
+    // Signed inbound messages are accepted, not yet required.
     expect(within(posture).getByText("Signed messages").closest("li")).toHaveTextContent("Accepted");
   });
 
@@ -216,7 +216,7 @@ describe("MessagingView", () => {
     expect(within(profiles).getByRole("button", { name: "Unpair" })).toBeInTheDocument();
   });
 
-  // §13.2 item 6 — a change carries the revision this page read, and a refusal
+  // A change carries the revision this page read, and a refusal
   // because another tab changed the channel re-reads it and says so.
   it("turning a channel on sends the revision it read and explains a conflict", async () => {
     const linked = {
@@ -255,7 +255,7 @@ describe("MessagingView", () => {
     );
   });
 
-  // DEC-14 step 10 — Pause is offered on a channel that is on, and says what it keeps.
+  // Pause is offered on a channel that is on, and says what it keeps.
   it("pauses an enabled channel and labels it Paused, not On", async () => {
     const on = {
       ...channelsView().profiles[0],
@@ -291,7 +291,7 @@ describe("MessagingView", () => {
     );
   });
 
-  // DEC-14 step 7 — the dead-letter list, and marking one reviewed sends nothing.
+  // The dead-letter list, and marking one reviewed sends nothing.
   it("lists deliveries to review and marks one reviewed without sending it again", async () => {
     const failed = {
       receipt_id: "act_9",
@@ -378,7 +378,7 @@ describe("MessagingView", () => {
     );
   });
 
-  // BUG-315 — a reply held because it carries sensitive information is sent
+  // A reply held because it carries sensitive information is sent
   // only by the owner; Discard sends nothing.
   it("offers Send to chat and Discard for a reply held for sensitive information", async () => {
     const held = {
@@ -517,7 +517,7 @@ describe("MessagingView", () => {
     expect(reads.length).toBeGreaterThanOrEqual(2);
   });
 
-  // UX-MSG-03 — the order is the contract, and the first unfinished step
+  // The order is the contract, and the first unfinished step
   // carries its own control.
   it("walks a paired channel through its setup in order", async () => {
     stubFetch({

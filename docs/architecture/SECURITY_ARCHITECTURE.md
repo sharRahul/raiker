@@ -28,12 +28,13 @@ an acting principal. AI principals cannot hold human-only roles, including
 `RuntimeAuthority` persists and evaluates `runtime_mode_state` and
 `capability_gate_state`; owner recovery is explicit, local, and audited.
 
-Approval resolution executes a narrow allowlist — the fourteen capabilities in
+Approval resolution executes a narrow allowlist — the capabilities in
 `EXECUTABLE_ON_APPROVAL` (`raiker/approvals/execution.py`): local file mutations
 (`file_write_execution`, `patch_apply_execution`), governed local commands
 (`shell_execution`), the git write, fetch and push path (`git_write_execution`,
-`git_fetch_execution`, `git_push_execution`), a GitHub write
-(`connector_github_runtime`), durable memory (`memory_write_execution`,
+`git_fetch_execution`, `git_push_execution`), a GitHub or Outlook write
+(`connector_github_runtime`, `connector_outlook_runtime`), a note write
+(`note_write_execution`), an approved page fetch (`web_fetch`), durable memory (`memory_write_execution`,
 `memory_forget_execution`), a checkpoint restore
 (`checkpoint_restore_execution`), the two local
 planning rows (`task_management_runtime`, `project_assignment_runtime`), and

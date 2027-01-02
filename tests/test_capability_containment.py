@@ -1,4 +1,4 @@
-"""The circuit breaker and the capability-agnostic monitor (BUG-76, BUG-77)."""
+"""The circuit breaker and the capability-agnostic monitor."""
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -220,7 +220,7 @@ def test_a_local_read_is_not_given_a_baseline(tmp_path: Path) -> None:
 
 
 def test_each_capability_family_is_registered_against_the_substrate() -> None:
-    """BUG-77's coverage claim, asserted rather than described."""
+    """The coverage claim, asserted rather than described."""
     def family(tool_name: str, arguments: dict[str, str]) -> str:
         classified = classify_tool(tool_name, arguments)
         assert classified is not None, f"{tool_name} is not registered"

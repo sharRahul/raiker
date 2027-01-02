@@ -33,8 +33,8 @@ export const CHANNELS = {
   titleBar: "raiker:title-bar",
   focus: "raiker:focus",
   quitForUpdate: "raiker:quit-for-update",
-  // Quiet UI 06 — the tray's attention dot and preference (QUI-F11), a place
-  // in its own window (QUI-F13), and closing Quick Entry (QUI-F01).
+  // The tray's attention dot and preference, a place
+  // in its own window, and closing Quick Entry.
   attention: "raiker:attention",
   iconTone: "raiker:icon-tone",
   trayPreference: "raiker:tray-preference",

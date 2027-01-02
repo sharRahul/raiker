@@ -1,8 +1,8 @@
 /**
- * Connecting the round's supplied Anthropic key, through the UI, and reading
+ * Connecting the round's supplied hosted provider key, through the UI, and reading
  * what Raiker says about it.
  *
- * **BUG-291 — this spec used to assert a refusal.** The key supplied for the
+ * This spec used to assert a refusal.** The key supplied for the
  * 2026-09-05 round was *identity-linked*: it authenticated only with the id of
  * the workspace it acts inside, and the spec asserted that the model dialog said
  * so. That was a true and useful thing to check, and it was checking it in the
@@ -19,7 +19,7 @@
  * the UI, the connection saves, and the provider publishes a catalogue Raiker
  * can offer. It passes against a working key. Against an identity-linked one it
  * **says which it is looking at** and stops, rather than failing as though the
- * product were broken — the credential is the limit, and that is BUG-273.
+ * product were broken — the credential is the limit.
  */
 import { expect, test } from "@playwright/test";
 import { capture } from "./capture";
@@ -53,12 +53,12 @@ test("a supplied Anthropic key connects through the UI and publishes its catalog
   await expect(card.getByText("Connection saved")).toBeVisible({ timeout: 30_000 });
 
   // Listing this provider's models is that first call. `openModelDialog` waits
-  // for the catalogue request to finish rather than for the dialog to mount
-  // (BUG-295), so what is on screen below is the provider's real answer.
+  // for the catalogue request to finish rather than for the dialog to mount,
+  // so what is on screen below is the provider's real answer.
   const dialog = await openModelDialog(page, card);
 
   // Whatever the answer is, it is stated in words. A bare status is the defect
-  // FIXED-370 closed, "go and get another key" is the dead end FIXED-372
+  // an earlier change closed, "go and get another key" is the dead end a later change
   // closed, and "Provider unreachable" — about a provider that answered in
   // full — is the one the 2026-09-05 round found in the picker.
   await expect(dialog.getByText(/Provider unreachable/i)).toHaveCount(0);
@@ -72,7 +72,7 @@ test("a supplied Anthropic key connects through the UI and publishes its catalog
   if (identityLinked) {
     // Named, not swallowed. This is the credential's limit rather than the
     // product's, the refusal is classified and carries the field that fixes it,
-    // and a provider turn needs a key that authenticates — BUG-273.
+    // and a provider turn needs a key that authenticates.
     test.skip(
       true,
       "This Anthropic key is identity-linked: it authenticates only with the id " +

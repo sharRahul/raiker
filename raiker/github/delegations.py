@@ -1,22 +1,21 @@
-"""Repository delegations and the risk of each Git and GitHub operation (ADD-27 GH-50…GH-53).
+"""Repository delegations and the risk of each Git and GitHub operation.
 
 A **delegation** is the owner's explicit, stored authority for repository work
 without a per-step approval: one repository, a set of operations, a branch
 pattern, an expiry and an optional budget, tied to the credential selected when
 it was made. It is the only thing that lets a standing decision mode or a
-standing grant cover a push or a GitHub write (specification §12): without one
+standing grant cover a push or a GitHub write: without one
 the router asks.
 
 What this module never allows:
 
 * an agent creating or widening a delegation — creation is a human decision,
-  and narrowing for a child is the only thing an agent may do (GH-53);
+  and narrowing for a child is the only thing an agent may do;
 * a delegation for an operation the matrix marks *not delegable* — merging,
-  deleting a branch, workflows, protected branches, repository settings
-  (§8.2, GH-51);
+  deleting a branch, workflows, protected branches, repository settings;
 * a delegation outliving its credential, account, installation or repository
   identity — :meth:`DelegationService.revalidate` is asked before every
-  consequential step and names what changed (GH-52).
+  consequential step and names what changed.
 """
 
 from __future__ import annotations
@@ -39,7 +38,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class OperationRisk:
-    """One row of the specification's §8.2 matrix."""
+    """One row of the permission matrix."""
 
     operation: str
     label: str
@@ -49,7 +48,7 @@ class OperationRisk:
     capability: str | None
 
 
-#: §8.2 — the twelve operations, their risk, and whether a standing delegation
+#: The twelve operations, their risk, and whether a standing delegation
 #: may cover them. The capability is the switch that governs the operation in
 #: Raiker today; ``None`` means Raiker offers no way to do it.
 OPERATION_RISKS: tuple[OperationRisk, ...] = (
@@ -67,7 +66,7 @@ OPERATION_RISKS: tuple[OperationRisk, ...] = (
     OperationRisk("delete_repository", "Delete a repository", "none", "not_offered", False, None),
 )
 RISK_BY_OPERATION: dict[str, OperationRisk] = {row.operation: row for row in OPERATION_RISKS}
-#: BUG-338 — how long GitHub's clean answer about one delegation's repository
+#: How long GitHub's clean answer about one delegation's repository
 #: is reused, so a burst of delegated steps asks once.
 REMOTE_CHECK_SECONDS = 60.0
 _REMOTE_CHECKS: dict[tuple[str, str], float] = {}
@@ -276,7 +275,7 @@ class DelegationService:
         max_actions: int | None = None,
         task_id: str | None = None,
     ) -> dict[str, Any]:
-        """A child's share of a parent delegation — never more (GH-53).
+        """A child's share of a parent delegation — never more.
 
         Anyone working under the parent may hand a child less of it. Every field
         is checked against the parent: operations a subset, the branch pattern
@@ -372,7 +371,7 @@ class DelegationService:
         )
         return True
 
-    # ── revalidation (GH-52) ────────────────────────────────────────────
+    # ── Revalidation ────────────────────────────────────────────
     def revalidate(
         self, row: dict[str, Any], *, http: GitHubHttp | None = None, reuse_recent: bool = False
     ) -> list[str]:
@@ -425,7 +424,7 @@ class DelegationService:
     ) -> list[str]:
         """GitHub's own answer about the repository, asked at most once a minute per delegation.
 
-        BUG-338 — a burst of delegated steps asks once; an answer that found
+        A burst of delegated steps asks once; an answer that found
         something wrong is not kept, so the next step asks again. Only a clean
         answer is reused, and only for this short window: the local checks above
         (revoked, expired, credential switched) run on every step regardless.
@@ -498,7 +497,7 @@ class DelegationService:
 
 
 def risk_table() -> list[dict[str, Any]]:
-    """§8.2 as a surface renders it."""
+    """The permission matrix as a surface renders it."""
     return [
         {
             "operation": row.operation, "label": row.label, "risk": row.risk,

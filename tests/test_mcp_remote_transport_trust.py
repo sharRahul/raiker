@@ -1,4 +1,4 @@
-"""RR-MCP-02 — the boundary is at the socket, not at the form.
+"""The boundary is at the socket, not at the form.
 
 Classifying an endpoint when the owner types it is worth doing and proves
 nothing: a server answers, and then moves the session. These cover what happens
@@ -216,7 +216,7 @@ def test_the_real_transport_does_not_follow_a_redirect_itself() -> None:
         def do_POST(self) -> None:  # noqa: N802 - the name the base class dispatches on
             # Read the request first, as a real server does. Closing a socket
             # with unread data makes Windows send RST, and the client then saw
-            # a reset (`mcp_remote_unreachable`) instead of the 307 (BUG-330).
+            # a reset (`mcp_remote_unreachable`) instead of the 307.
             self.rfile.read(int(self.headers.get("Content-Length") or 0))
             self.send_response(307)
             self.send_header("Location", "http://169.254.169.254/latest/meta-data/")
@@ -243,7 +243,7 @@ def test_the_real_transport_does_not_follow_a_redirect_itself() -> None:
 def test_a_proxied_host_reaches_mcp_through_the_proxy_and_a_direct_one_pins(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """BUG-353 — the route is decided before the opener: proxy unpinned, or pinned direct."""
+    """The route is decided before the opener: proxy unpinned, or pinned direct."""
     from urllib.request import ProxyHandler
 
     from raiker.runtime.mcp_endpoint_policy import EndpointTrust

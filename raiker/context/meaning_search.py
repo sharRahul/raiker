@@ -1,10 +1,10 @@
 """Conversation search by meaning, beside search by words.
 
-FIXED-1425 left "thread and Library search by meaning" as a separate change.
+An earlier change left "thread and Library search by meaning" as a separate change.
 Search by words (`conversation_fts`) finds a chat that used the same words; an
 owner who remembers *what it was about* — "the Japan holiday" for a chat about
 "Kyoto flights" — finds nothing. This adds the meaning half, on exactly the
-terms goal noticing already uses (FIXED-1481):
+terms goal noticing already uses:
 
 * It runs only where the owner's embedding model may run: the embedder is the
   governed one memory recall uses, and it is ``None`` otherwise, so a hosted

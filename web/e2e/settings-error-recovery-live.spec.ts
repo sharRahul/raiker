@@ -1,4 +1,4 @@
-/** QUI-G06: real host with injected 503 responses; no release install is attempted. */
+/** Real host with injected 503 responses; no release install is attempted. */
 import { expect, test } from "@playwright/test";
 import { signInAsOwner } from "./hosted-provider";
 import { LIVE_BASE as BASE } from "./live";

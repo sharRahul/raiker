@@ -48,7 +48,7 @@ def test_builtin_config_resolves_to_the_packaged_resource(
 def test_a_config_directory_in_the_cwd_does_not_win(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """GCR-45 — the working directory is not a configuration boundary.
+    """The working directory is not a configuration boundary.
 
     Raiker used to resolve `config/model-profiles.json` against the current
     working directory before the packaged registry. Launching the installed
@@ -113,14 +113,14 @@ def test_the_builtin_config_has_exactly_one_copy() -> None:
     This used to compare the two byte for byte, because `config/` and
     `raiker/config/` held the same JSON and `_config_path` preferred the
     repository copy — so an edit applied to only one of them appeared to do
-    nothing, with no error and no warning (FIXED-59). Keeping them in step was a
+    nothing, with no error and no warning. Keeping them in step was a
     guard against a duplication that did not need to exist: the packaged
     resource is what ships, resolves from any working directory, and is what a
     non-editable install has ever used.
 
     The duplicate is gone, so the invariant is stronger and simpler — the copy
     must not come back. A workspace-local `config/` is no longer an override at
-    all (GCR-45); `RAIKER_CONFIG_DIR` is, and it is covered above.
+    all; `RAIKER_CONFIG_DIR` is, and it is covered above.
     """
     package_config = resources.files("raiker.config")
     for name in ("model-profiles.json", "channel-connectors.json"):

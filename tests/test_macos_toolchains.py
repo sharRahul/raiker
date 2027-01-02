@@ -48,3 +48,23 @@ def test_no_users_home_is_opened(prefix: str) -> None:
 
 def test_a_program_that_is_not_an_interpreter_opens_nothing(tmp_path: Path) -> None:
     assert native.toolchain_mounts(tmp_path / "bin" / "psql", tmp_path / "copy") == []
+
+
+def test_every_mac_run_reaches_homebrew_programs_and_only_its_public_tls_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    brew = tmp_path.resolve() / "homebrew"
+    for part in ("bin", "var", "etc/openssl@4/private", "etc/openssl@4/certs"):
+        (brew / part).mkdir(parents=True)
+    (brew / "etc/openssl@4/openssl.cnf").write_text("")
+    monkeypatch.setattr(native, "_HOMEBREW", (brew,))
+    assert set(native.shared_program_mounts()) == {
+        str(brew / "bin"), str(brew / "etc/openssl@4/openssl.cnf"), str(brew / "etc/openssl@4/certs"),
+    }
+
+
+def test_the_path_keeps_only_folders_the_sandbox_can_open(tmp_path: Path) -> None:
+    copy = tmp_path.resolve() / "copy"
+    (copy / "bin").mkdir(parents=True)
+    search = f"/Users/someone/.local/bin:/opt/tools/bin:/usr/bin:/secret/bin:/bin:{copy}/bin:relative"
+    assert native.reachable_path(search, ["/opt/tools"], copy) == f"/opt/tools/bin:/usr/bin:/bin:{copy}/bin"

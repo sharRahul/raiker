@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * DIST-05/06 — an owner installs Raiker and completes first-run setup in the
+ * An owner installs Raiker and completes first-run setup in the
  * installed window, with no terminal, browser or developer tool. The Setup
  * window checks the computer and verifies the installation first, so the
  * in-app setup conversation asks only what an owner decides: a name, where
@@ -49,7 +49,7 @@ test("an owner completes first-run setup in the installed window", async () => {
     await page.getByLabel("Confirm password").fill(password);
     await page.getByRole("button", { name: "Create a User Account" }).click();
 
-    // QUI-W02 — first run is a setup conversation. It opens on Hello, and the
+    // First run is a setup conversation. It opens on Hello, and the
     // installer already checked this computer, so the device step is absent.
     const title = page.locator("#setup-title");
     await expect(title).toHaveText(/^Hi, I'm Raiker/, { timeout: 60_000 });
@@ -61,7 +61,7 @@ test("an owner completes first-run setup in the installed window", async () => {
     await expect(displayName).toHaveValue("Owner");
     await page.getByRole("button", { name: "Continue", exact: true }).click();
 
-    // B3 — Account, then Model; voice is in Settings, not a setup screen.
+    // Account, then Model; voice is in Settings, not a setup screen.
     await expect(title).toHaveText("Where should I think?", { timeout: 60_000 });
     await page.getByRole("button", { name: /^Decide later/ }).click();
 

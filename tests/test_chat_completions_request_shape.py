@@ -1,4 +1,4 @@
-"""OpenAI's current models accept Raiker's request (found with the owner's key).
+"""The chat-completions provider's current models accept Raiker's request (found with the owner's key).
 
 GPT-5 refused `max_tokens` and `temperature: 0.2` with a 400, and a one-token
 readiness probe with another, so every GPT-5 model read as "cannot execute".
@@ -7,7 +7,7 @@ readiness probe with another, so every GPT-5 model read as "cannot execute".
 from __future__ import annotations
 
 from raiker.models.contracts import ModelCapabilities, ModelMessage, ModelRequest
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 from raiker.models.router import PROBE_OUTPUT_TOKENS
 
 

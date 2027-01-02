@@ -1,7 +1,7 @@
 /**
  * Which Raiker this page is, and which Raiker is answering it.
  *
- * GCR-16 — there were four independent version numbers: the Python package's
+ * There were four independent version numbers: the Python package's
  * `0.0.0`, the FastAPI application's `0.1.0`, the `0.0.0` every recorded turn
  * carried as its client version, and this package's own `0.0.0`. A support
  * question as ordinary as *what are you running* had four answers, and which

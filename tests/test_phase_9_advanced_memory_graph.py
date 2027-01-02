@@ -33,7 +33,7 @@ def store(workspace: Path) -> SQLiteStore:
     return SQLiteStore(workspace)
 
 
-# ── RAIKER-9001: Vector Index ──
+# ── Vector Index ──
 
 
 def test_vector_index_upsert_and_search() -> None:
@@ -88,7 +88,7 @@ def test_vector_record_sqlite_crud(store: SQLiteStore) -> None:
     assert records[0]["dimensions"] == 384
 
 
-# ── RAIKER-9101: Graph Index (AST Extraction) ──
+# ── Graph Index (AST Extraction) ──
 
 
 def test_graph_indexer_extracts_symbols(workspace: Path) -> None:
@@ -172,7 +172,7 @@ def test_dependency_edge_sqlite_crud(store: SQLiteStore) -> None:
     assert e.edge_id.startswith("dep_")
 
 
-# ── RAIKER-9201: Project Graph ──
+# ── Project Graph ──
 
 
 def test_project_graph_extractor_module_map(workspace: Path) -> None:
@@ -219,7 +219,7 @@ def test_project_graph_sqlite_crud(store: SQLiteStore) -> None:
     assert graphs[0]["module_count"] == 10
 
 
-# ── RAIKER-9301: Skill Candidates ──
+# ── Skill Candidates ──
 
 
 def test_skill_candidate_store_propose_and_list() -> None:

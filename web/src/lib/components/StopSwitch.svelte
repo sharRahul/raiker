@@ -10,13 +10,14 @@
   // permanent alarm does not become an alarm nobody reads. The dialog opens on a
   // count refreshed at that moment.
   //
-  // **GEP-02 (owner decision, 2026-09-27).** "Stop" means stop *everything*
+  // "Stop" means stop *everything*
   // currently being performed — the answer being written in Chat, a Build turn,
   // a routine, a task, a running command — whether or not it leaves the
   // machine, including the turn the owner is watching, which is not a task. It
   // counts tasks the way every surface does (`isActiveTask` over
   // `GET /api/tasks`) and adds what
-  // `GET /api/work-in-flight` reports — live turns and running commands — and
+  // `GET /api/work-in-flight` reports — live turns, running commands and
+  // images this computer is making — and
   // one press sends one `POST /api/stop-all`, which applies each kind of work's
   // own existing stop at its safe boundary.
   import { leaveSurface } from "../dialogMotion";
@@ -27,27 +28,25 @@
   import { api } from "../api";
   import { humanize } from "../format";
   import { isActiveTask } from "../statusMaps";
-  import type { EventEntry, StopAllResult, TaskView } from "../apiTypes";
+  import type { StopAllResult, TaskView } from "../apiTypes";
 
   type Phase = "checking" | "confirm" | "working" | "done" | "empty" | "error";
-  type Counts = { tasks: number; turns: number; commands: number };
+  type Counts = { tasks: number; turns: number; commands: number; images: number };
 
-  const INTERRUPT_EVENT_TYPES = ["interrupt_received", "safe_boundary_reached", "task_cancelled"];
   /** How often the idle badge re-reads. The same cadence the work surfaces use. */
   const POLL_MS = 15_000;
 
   let open = $state(false);
   let phase = $state<Phase>("confirm");
-  let counts = $state<Counts>({ tasks: 0, turns: 0, commands: 0 });
+  let counts = $state<Counts>({ tasks: 0, turns: 0, commands: 0, images: 0 });
   let result = $state<StopAllResult | null>(null);
-  let resultEvents = $state<EventEntry[]>([]);
   let errorText = $state<string | null>(null);
-  // FIXED-1428 — the count alone was a number with nothing behind it: after a
+  // The count alone was a number with nothing behind it: after a
   // finished answer the control read STOP 1 while Chat showed nothing running,
   // because the one active item was a background task. The dialog names each
   // task it would reach, so the owner can see what the 1 is before stopping it.
   let runningTasks = $state<Pick<TaskView, "task_id" | "title" | "status" | "surface">[]>([]);
-  const activeCount = $derived(counts.tasks + counts.turns + counts.commands);
+  const activeCount = $derived(counts.tasks + counts.turns + counts.commands + counts.images);
   const live = $derived(activeCount > 0);
 
   /** The status as a word an owner reads ("waiting for approval", not `awaiting_approval`). */
@@ -65,6 +64,7 @@
       c.turns ? plural(c.turns, "answer being written", "answers being written") : "",
       c.tasks ? plural(c.tasks, "task", "tasks") : "",
       c.commands ? plural(c.commands, "command", "commands") : "",
+      c.images ? plural(c.images, "image being made", "images being made") : "",
     ].filter(Boolean);
     if (parts.length <= 1) return parts[0] ?? "";
     return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
@@ -89,6 +89,7 @@
     runningTasks = tasks.value.map(({ task_id, title, status, surface }) => ({ task_id, title, status, surface }));
     if (inFlight.status === "fulfilled") {
       next.turns = inFlight.value.turns;
+      next.images = inFlight.value.images;
       if (inFlight.value.commands !== null) next.commands = inFlight.value.commands;
     }
     return next;
@@ -122,7 +123,6 @@
   async function show() {
     phase = "checking";
     result = null;
-    resultEvents = [];
     errorText = null;
     open = true;
     try {
@@ -144,13 +144,6 @@
     errorText = null;
     try {
       result = await api.stopAll();
-      const sessions = [
-        ...new Set([
-          ...result.turns.map((t) => t.session_id),
-          ...(await activeTasks().catch(() => [] as TaskView[])).map((t) => t.session_id),
-        ]),
-      ];
-      resultEvents = await loadInterruptEvents(sessions);
       phase = "done";
       void refreshCount();
     } catch (e) {
@@ -158,20 +151,6 @@
         failure("Stop was not sent", "Running work has not been stopped.", "Press STOP again.", e);
       phase = "error";
     }
-  }
-
-  async function loadInterruptEvents(sessions: string[]): Promise<EventEntry[]> {
-    const collected: EventEntry[] = [];
-    for (const sessionId of sessions) {
-      try {
-        const evs = await api.events({ session_id: sessionId, limit: 50 });
-        collected.push(...evs.filter((e) => INTERRUPT_EVENT_TYPES.includes(e.event_type)));
-      } catch {
-        // The stop already happened; a failed evidence read must not undo the
-        // "done" the owner is owed.
-      }
-    }
-    return collected;
   }
 </script>
 
@@ -209,19 +188,19 @@
       use:dialogKeyboard={close}
     >
       <h2 id="stop-title">
-        {phase === "empty" ? "Nothing is running" : "Stop all work in progress?"}
+        {phase === "empty" ? "Nothing is running" : phase === "done" ? "Stop sent" : "Stop all work in progress?"}
       </h2>
 
       {#if phase === "checking"}
-        <p role="status">Reading what is running…</p>
+        <p role="status">Reading what is running… You can stop everything now.</p>
       {:else if phase === "confirm"}
         <p>
           {#if activeCount > 0}
             This stops <strong>{describe(counts)}</strong> — every answer being written, task,
-            routine and command, whether or not it reaches outside this machine — at the next
+            routine, command and image made here, whether or not it reaches outside this machine — at the next
           {:else}
-            This stops every answer being written, task, routine and command, whether or not it
-            reaches outside this machine, at the next
+            This stops every answer being written, task, routine, command and image made here,
+            whether or not it reaches outside this machine, at the next
           {/if}
           <strong>safe boundary</strong>. It is governed and audited — not a force-kill.
         </p>
@@ -245,8 +224,8 @@
         <!-- Reached from the count taken when this opened, so it costs the owner
              a press rather than a press plus a confirmation plus an interrupt. -->
         <p role="status">
-          No answer is being written, and no task, routine or command is queued, running, paused
-          or waiting for approval.
+          No answer is being written, no image is being made here, and no task, routine or command
+          is queued, running, paused or waiting for approval.
         </p>
         <div class="actions">
           <button type="button" class="btn" onclick={() => void show()}>Check again</button>
@@ -259,6 +238,7 @@
               tasks: result.tasks.length,
               turns: result.turns.length,
               commands: result.commands.length,
+              images: result.images,
             }) || "nothing — it had already finished"}.
           {/if}
         </p>
@@ -268,13 +248,10 @@
             {result.failed.map((f) => humanize(f.reason_code)).join(", ")}.
           </p>
         {/if}
-        {#if resultEvents.length > 0}
-          <ul class="events">
-            {#each resultEvents as ev (ev.event_id)}
-              <li><strong>{humanize(ev.event_type)}</strong> {ev.summary ?? ""}</li>
-            {/each}
-          </ul>
-        {/if}
+        <!-- The sentence above is this press's own result. The events behind
+             it include the turn's internal task and any earlier stop, so they
+             are read in the log, not repeated here. -->
+        <p><a href="#/diagnostics?tab=activity" onclick={close}>Open the audit log</a></p>
         <div class="actions">
           <button type="button" class="btn" onclick={close}>Close</button>
         </div>
@@ -376,12 +353,6 @@
     gap: 0.6rem;
     justify-content: flex-end;
     margin-top: var(--space-4);
-  }
-  .events {
-    font-size: var(--text-sm);
-    color: var(--text-2);
-    padding-left: 1.1rem;
-    margin: 0.4rem 0 0;
   }
   .ok-line {
     color: var(--ok);

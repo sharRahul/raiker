@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Code workspace repositories and the repository code map (GCR-43).
+"""Code workspace repositories and the repository code map.
 
 One part of :class:`raiker.control.dashboard.DashboardService`, which inherits it. Every method
 is typed against the whole store (``self: DashboardService``), so a call into another
@@ -190,7 +190,7 @@ class CodeService:
         owner_principal_id: str,
         user_id: str | None = None,
     ) -> ControlResult:
-        """BR-03 — a task worktree on a new ``raiker/<name>`` branch, connected as its own repository.
+        """A task worktree on a new ``raiker/<name>`` branch, connected as its own repository.
 
         Selection does not move: the owner's current repository stays current,
         and choosing the worktree is their next, deliberate step.
@@ -280,7 +280,7 @@ class CodeService:
             if row is None:
                 return ControlResult(ok=False, reason_code="unknown_repo")
         self.store.select_code_repo(owner_principal_id, repo_id)
-        # B9 — selecting a repository that was connected before the code map
+        # Selecting a repository that was connected before the code map
         # existed (or before the owner turned it on) is the other moment the map
         # should be built. Already-indexed repositories are left alone: selecting
         # is not a request to re-scan.

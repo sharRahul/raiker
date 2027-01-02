@@ -1,4 +1,4 @@
-"""BUG-347 / BUG-358 — how other devices reach this Raiker.
+"""How other devices reach this Raiker.
 
 Owner's decisions (2026-10-26):
 
@@ -170,7 +170,7 @@ class Check:
     message: str
     field: str | None = None
     severity: Literal["error", "warning", "info"] = "error"
-    #: BUG-359 — the file or folder the message is about, kept out of the
+    #: The file or folder the message is about, kept out of the
     #: sentence. Free text gets the redactor's strict scan, which read a path
     #: under a token-shaped temporary folder as a secret; a ``path`` field is a
     #: locator and keeps every credential rule without that false match.

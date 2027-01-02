@@ -1,5 +1,5 @@
 /**
- * QUI-P02 — how much Raiker does without asking, for one conversation.
+ * How much Raiker does without asking, for one conversation.
  *
  * Decided 2026-10-22: the chip is per conversation and only ever **narrows**
  * the owner's own settings.
@@ -8,12 +8,12 @@
  *   override at all.
  * * **Careful** — every capability that changes something waits for the
  *   owner, including ones Permissions allows. It is sent as the turn-scoped
- *   `capability_modes` map the runtime already enforces for Build's Edit mode
- *   (BUG-70): `ask` for each such capability, applied to that turn only. The
+ *   `capability_modes` map the runtime already enforces for Build's Edit mode:
+ *   `ask` for each such capability, applied to that turn only. The
  *   runtime accepts only `ask` and `deny` there, so the chip cannot widen
  *   anything, and an `ask` it names also overrides an automatic approval mode.
  * * **Within limits** — Standard plus the owner's Allow-with-limits rules for a
- *   project or for future work (QUI-P03, 2026-11-08). The runtime reads the
+ *   project or for future work. The runtime reads the
  *   profile from the conversation itself, so it sends no override either; a
  *   rule made for one conversation applies there under Standard too.
  *

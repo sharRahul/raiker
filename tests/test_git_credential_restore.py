@@ -1,4 +1,4 @@
-"""ADD-27 GH-16 — authority the owner took back does not come back with a restore.
+"""Authority the owner took back does not come back with a restore.
 
 A backup is a snapshot of the database, and the vault's encrypted GitHub token
 and the grant rows are in it. Removing the token, or withdrawing a grant, after

@@ -1,6 +1,6 @@
 """A local model that only thinks is asked once more with thinking off.
 
-2026-12-20 live finding (RU-07 on the owner's PC): with Raiker's tools offered,
+2026-12-20 live finding (on the owner's PC): with Raiker's tools offered,
 Qwen 3.5 9B on Ollama answered a tool result by thinking ("Let me report what
 I found.") and stopping with no answer, in 3 of 3 replays of the captured
 request. The same request with ``think: false`` answered in 2 of 2 replays.
@@ -17,9 +17,15 @@ from typing import Any
 
 import httpx
 
-from raiker.models.contracts import ModelCapabilities, ModelMessage, ModelRequest, ToolSpec
+from raiker.models.contracts import (
+    UNREADABLE_CALL,
+    ModelCapabilities,
+    ModelMessage,
+    ModelRequest,
+    ToolSpec,
+)
 from raiker.models.providers import ollama_native
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 
 THOUGHT = "The tool returned an empty output. Let me report what I found."
 ANSWER = "The repository is clean on main."
@@ -111,3 +117,18 @@ def test_think_is_sent_only_when_chosen() -> None:
 
     assert "think" not in body()
     assert body(think=False)["think"] is False
+
+
+def test_a_call_the_server_could_not_read_is_not_a_lost_connection() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path != "/api/chat":
+            return httpx.Response(200, json={})
+        lines = [
+            {"message": {"content": "", "thinking": THOUGHT}, "done": False},
+            {"error": "XML syntax error on line 12: unexpected EOF"},
+        ]
+        return httpx.Response(200, text="\n".join(json.dumps(line) for line in lines) + "\n")
+
+    events = asyncio.run(_collect(_provider(handler).stream_chat(_request())))
+    assert events[-1].event_type == "finish" and events[-1].finish_reason == UNREADABLE_CALL
+    assert not any(event.event_type == "tool_call_delta" for event in events)

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * BR-12 — the pull requests Raiker opened on this repository, as GitHub
+   * The pull requests Raiker opened on this repository, as GitHub
    * confirmed them.
    *
    * After a pull request is created, Raiker reads it back from GitHub with the

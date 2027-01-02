@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Fail a change that commits a credential (DEC-24 step 7, CI-02).
+"""Fail a change that commits a credential.
 
 Scans every git-tracked file for the shapes real provider credentials take —
 not for "anything long", which would bury the one real key under thousands of
@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXCEPTIONS = ROOT / ".github" / "secret-scan-exceptions.json"
 
 # The shapes and the fingerprint live in the package, so the push preview
-# (TOOL-30) refuses exactly what this check fails.
+# refuses exactly what this check fails.
 from raiker.security.secret_shapes import (  # noqa: E402
     RULES,
     SKIP_NAMES,

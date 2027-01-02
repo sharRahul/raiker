@@ -2,7 +2,7 @@
 
 A webhook needs a public HTTPS address, which a desktop has not got. Each of
 these platforms can instead be *asked* by the bot whether anything has arrived,
-so a channel works from a laptop behind a router with nothing exposed (ADR-0007).
+so a channel works from a laptop behind a router with nothing exposed.
 
 Like :mod:`raiker.channels.signal_bridge`, this module is only a pump. It turns
 what the platform returns into an :class:`InboundMessage` with that channel's

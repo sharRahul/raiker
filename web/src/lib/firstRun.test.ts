@@ -88,7 +88,7 @@ describe("the stages first launch shows", () => {
     expect(visibleStage("permissions", stagesFor("desktop"))).toBe("finish");
     expect(visibleStage(null, stagesFor("desktop"))).toBe("welcome");
     expect(stagesFor("desktop").map((stage) => SETUP_STAGE_LABELS[stage])).toEqual(["Name", "Model", "Privacy", "Start"]);
-    // RU-09 — the progress line groups those screens into two steps (B3).
+    // The progress line groups those screens into two steps.
     expect(stepsFor(stagesFor("desktop")).map((step) => step.label)).toEqual(["Account", "Model"]);
     expect(stepsFor(stagesFor("payload")).find((step) => step.label === "Model")?.stages).toEqual(["model", "privacy", "finish"]);
   });
@@ -126,7 +126,7 @@ describe("what the model stage recommends", () => {
   });
 
   /**
-   * BUG-340 — a running Ollama listed a cloud model, and setup said its models
+   * A running Ollama listed a cloud model, and setup said its models
    * never leave this device. The device claim is earned from the service's own
    * per-model answer.
    */
@@ -176,7 +176,7 @@ describe("what the model stage recommends", () => {
   });
 
   /**
-   * REM-MODEL-01 — the recommendation passes through the one reachability
+   * The recommendation passes through the one reachability
    * answer, so "the cheapest path to a working model" cannot name a backend
    * whose last check said it does not work.
    */
@@ -232,7 +232,7 @@ describe("what the model stage recommends", () => {
 describe("what first launch says about privacy and permissions", () => {
   it("states where content travels, not an authority", () => {
     expect(PRIVACY_STATEMENT.detail.toLowerCase()).not.toContain("permission");
-    // BUG-345 — nothing enforced *Local only*, so it is not offered.
+    // Nothing enforced *Local only*, so it is not offered.
     expect(PRIVACY_STATEMENT.detail).not.toMatch(/Local only/);
     expect(PRIVACY_STATEMENT.detail).toMatch(/choose a model that runs here/);
   });

@@ -1,5 +1,5 @@
 /*
- * UX-MEM-02, UX-MEM-03 and UX-MEM-06 — one memory lifecycle, read one way.
+ * One memory lifecycle, read one way.
  *
  * Forget, archive, expiry and permanent deletion were four controls whose
  * meanings sat close together and were said in four places in four ways. This
@@ -115,7 +115,7 @@ export interface RetentionSummary {
   archived: number;
 }
 
-/** UX-MEM-03 — the policy-level reading of what the records say one by one. */
+/** The policy-level reading of what the records say one by one. */
 export function retentionSummary(
   memories: MemoryControlView[],
   now: number = Date.now(),
@@ -219,7 +219,7 @@ export function retentionRows(summary: RetentionSummary): RetentionRow[] {
   ];
 }
 
-/** UX-MEM-06 — one stage of the pipeline every memory passes through. */
+/** One stage of the pipeline every memory passes through. */
 export interface PipelineStage {
   id: "observed" | "suggested" | "approved" | "recalled" | "lapsed";
   label: string;
@@ -290,7 +290,7 @@ export function memoryPipeline(inputs: PipelineInputs, now: number = Date.now())
 }
 
 /**
- * DEC-13 step 3 — each review reason in the owner's words. The server names the
+ * Each review reason in the owner's words. The server names the
  * reasons and sums their weights; this only says them.
  */
 export const REVIEW_REASON_LABELS: Record<string, string> = {

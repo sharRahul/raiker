@@ -1,8 +1,8 @@
 /**
- * Projects §3.12 — the pure half of a project's lifecycle on the Projects page.
+ * the pure half of a project's lifecycle on the Projects page.
  *
- * Which folders a project may move into (UX-PROJ-06), what a delete removes in
- * words (UX-PROJ-07), and how a size reads. Kept out of the view so each rule is
+ * Which folders a project may move into, what a delete removes in
+ * words, and how a size reads. Kept out of the view so each rule is
  * tested on its own rather than through a rendered page.
  */
 import type { ProjectDeletionPreview, ProjectView } from "./apiTypes";
@@ -112,7 +112,7 @@ export function describeDeletion(preview: ProjectDeletionPreview): {
 }
 
 /**
- * UX-PROJ-05 — the projects a picker offers: every live one.
+ * The projects a picker offers: every live one.
  *
  * An archived project receives no new work, so it is not offered as a place to
  * start some. The one already chosen stays in the list even if it has since been

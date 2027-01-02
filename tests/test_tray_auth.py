@@ -55,7 +55,7 @@ def test_tray_waits_for_first_run_owner_instead_of_giving_up(
 def test_tray_stops_on_a_consumed_secret_instead_of_polling_forever(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # BUG-362 — a 401 can never turn into a session; the tray must not retry it.
+    # A 401 can never turn into a session; the tray must not retry it.
     attempts = 0
 
     def post(*args: object, **kwargs: object) -> SimpleNamespace:

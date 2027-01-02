@@ -75,7 +75,7 @@ def _deny(result_reason: str | None = None) -> NoReturn:
     raise refusal(status.HTTP_403_FORBIDDEN, result_reason or "denied")
 
 
-#: §13.2 item 6 — a permission change made from a page showing an older value.
+#: A permission change made from a page showing an older value.
 CAPABILITY_CONFLICT = "capability_conflict"
 
 
@@ -122,7 +122,7 @@ def _set_capability_decision_mode(
 
 @router.get("/api/health")
 async def health(request: Request) -> dict[str, Any]:
-    """Liveness *and* whether the encrypted store can be opened (BUG-86).
+    """Liveness *and* whether the encrypted store can be opened.
 
     A probe that answered ``{"status": "ok"}`` without reading anything would let
     the lock screen's status strip call the runtime operational while every
@@ -412,7 +412,7 @@ async def get_runtime_readiness(
     return serialize_dto(readiness)
 
 
-# ── Scoped standing approval grants (Workstream F / F3, ZT-5) ────────────────
+# ── Scoped standing approval grants ────────────────
 
 
 @router.get("/api/standing-grants")
@@ -492,7 +492,7 @@ async def revoke_standing_grant(
     return serialize_dto(revoked)
 
 
-# ── Audit export (BUG-231) ───────────────────────────────────────────────────
+# ── Audit export ───────────────────────────────────────────────────
 # Raiker keeps an append-only, account-scoped audit log and calls it evidence.
 # Evidence that cannot leave the product is evidence that cannot be used in a
 # review, an incident write-up, or a second tool. These three routes are how it
@@ -612,7 +612,7 @@ async def set_telemetry_cadence(
     body: TelemetryCadenceRequest,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """BUG-276 — put this destination on a cadence, or take it off one."""
+    """Put this destination on a cadence, or take it off one."""
     session, _principal = auth_data
     result = _get_service(request).set_telemetry_destination_cadence(
         session.principal_id, destination_id, body.cadence

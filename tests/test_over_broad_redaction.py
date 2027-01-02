@@ -142,7 +142,7 @@ class TestRedactTextStillMatchesKnownShapes:
 
 
 class TestServerIssuedLocatorsSurvive:
-    """BUG-07 — server-issued locators came back as ``[REDACTED_SECRET]``.
+    """Server-issued locators came back as ``[REDACTED_SECRET]``.
 
     The high-entropy fallback matches any 40+ character run of URL/base64
     characters, and ``/`` is one of them, so a path tripped it purely because
@@ -151,7 +151,7 @@ class TestServerIssuedLocatorsSurvive:
     ``checkpoint_path`` and ``root_subpath`` were being destroyed too, leaving
     the client with nothing to fetch, open, or link to.
 
-    The field's *key* is the signal — the same mechanism FIXED-02 used for token
+    The field's *key* is the signal — the same mechanism an earlier fix used for token
     counts. Locator-named fields get a fallback that spares a run whose every
     slash-separated segment is under the threshold; nothing else changes, and
     free-form text keeps the strict scan.
@@ -276,7 +276,7 @@ class TestUnprefixedLocatorFieldsSurvive:
 
 
 class TestServerIssuedIdentifiersSurvive:
-    """FIXED-14 — the same failure, one field family further along.
+    """The same failure, one field family further along.
 
     A record id is long for the same reason a path is: its prefixes were joined.
     ``sess_inbox_principal_user_<16 hex>`` is 42 characters without holding 40
@@ -378,7 +378,7 @@ def test_commit_revisions_and_digests_survive_only_in_named_fields() -> None:
 
 
 class TestAnAuditExportManifestHashSurvives:
-    """BUG-231, found live: the Audit log listed every export as `[REDACTED_SE…`.
+    """The Audit log listed every export as `[REDACTED_SE…`.
 
     An export's `manifest_hash` is 64 hex characters taken over the exact event
     ids and scope, and its entire purpose is to be compared *outside* Raiker. The

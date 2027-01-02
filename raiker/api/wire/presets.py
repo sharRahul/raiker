@@ -1,4 +1,4 @@
-"""06 §5 — project agent presets on the wire."""
+"""Project agent presets on the wire."""
 
 from __future__ import annotations
 

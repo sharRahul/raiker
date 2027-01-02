@@ -1,4 +1,4 @@
-"""MM-4 (beta plan) — the destructive recovery drill, against a real workspace.
+"""The destructive recovery drill, against a real workspace.
 
 Each scenario starts from a workspace with an owner, a conversation's worth of
 data and one verified backup, then breaks it the way a disk, a crash or a

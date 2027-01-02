@@ -139,7 +139,7 @@ it("reports an available update", async () => {
 });
 
 it("rereads the engine when the page does, so a model queued beside it shows up", async () => {
-  // RT-GPU-03: a model served from the GGUF row left this panel naming the
+  // A model served from the GGUF row left this panel naming the
   // previous model, because it read the engine only once.
   const read = vi.spyOn(api, "llamaRuntime").mockResolvedValue(overview());
   vi.spyOn(api, "modelOperations").mockResolvedValue({ items: [] });

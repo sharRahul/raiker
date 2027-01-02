@@ -25,7 +25,7 @@ from raiker.models.exceptions import (
     provider_error_sentence,
 )
 from raiker.models.factory import ModelProviderFactory
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 from raiker.models.readiness import ProbeStage, classify_provider_failure
 from raiker.models.registry import ModelProfileRegistry
 

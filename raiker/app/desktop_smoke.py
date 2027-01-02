@@ -1,6 +1,6 @@
 """Prove a built or installed desktop host works on the machine it is on.
 
-DIST-07. A package that builds is not a package that runs. This drives the
+A package that builds is not a package that runs. This drives the
 frozen host exactly as the desktop window does — ``--no-browser --ready-file``
 — against a fresh, empty profile, and checks what an owner's first minutes
 depend on:

@@ -1,4 +1,4 @@
-"""BUG-12 — a connected MCP server's tools must be callable by the agent.
+"""A connected MCP server's tools must be callable by the agent.
 
 MCP shipped as a management surface: the owner could build a server, connect
 it, watch **Test** report `connected · 2 tool(s)`, and the model could still
@@ -216,7 +216,7 @@ class TestDiscoveryIsFailClosed:
         assert "untrusted external data" in spec.description
 
     def test_a_deny_mode_offers_nothing(self, workspace: Path, store: SQLiteStore) -> None:
-        """B8 — a mode that refuses every call offers no tool at all."""
+        """a mode that refuses every call offers no tool at all."""
         _connected_echo_server(workspace, store)
         ctrl = _enable_gate(workspace, store)
         result = ctrl.set_capability_decision_mode(_CAP, "deny", _OWNER, "test")
@@ -227,7 +227,7 @@ class TestDiscoveryIsFailClosed:
     def test_an_asking_mode_offers_the_tools_and_asks_per_call(
         self, workspace: Path, store: SQLiteStore, mode: str
     ) -> None:
-        """As in Claude: under Ask (and a cautious Auto) the tools are offered
+        """Under Ask (and a cautious Auto) the tools are offered
         and each call stops for the owner, instead of being hidden."""
         _connected_echo_server(workspace, store)
         ctrl = _enable_gate(workspace, store)
@@ -435,7 +435,7 @@ class TestBrokerRoutesProjectedTools:
     def test_a_brokered_call_carries_its_conversation_to_the_server(
         self, workspace: Path, store: SQLiteStore, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """FIXED-1673 — a call made in a conversation names that conversation.
+        """A call made in a conversation names that conversation.
 
         Without it the executor offers a remote server no way to ask the owner
         anything, so questions never reached Chat or Build. A live run with a
@@ -467,7 +467,7 @@ class TestBrokerRoutesProjectedTools:
     def test_a_call_under_ask_stops_for_the_owner(
         self, workspace: Path, store: SQLiteStore
     ) -> None:
-        """As in Claude: the default Ask asks before the call, rather than
+        """The default Ask asks before the call, rather than
         refusing it or hiding the tool. The arguments are kept with the action
         so the approved call runs what the owner saw; events keep lengths."""
         _connected_echo_server(workspace, store)
@@ -535,7 +535,7 @@ class TestBrokerRoutesProjectedTools:
         assert service.call("mcp__echo__echo", {"text": "x"}, owner_approved=True)["status"] == "success"
 
 
-# ── B8: the owner can see whether the agent can actually reach these tools ────
+# ── The owner can see whether the agent can actually reach these tools ────
 
 
 class TestAgentReachabilityIsVisible:
@@ -592,7 +592,7 @@ class TestAgentReachabilityIsVisible:
 def test_a_tool_the_server_marks_as_needing_approval_always_asks(
     workspace: Path, store: SQLiteStore
 ) -> None:
-    """Claude Code's `_meta["anthropic/requiresUserInteraction"]`: even an
+    """A server's `_meta["anthropic/requiresUserInteraction"]`: even an
     allowing mode, or a server the owner trusts, asks for that tool."""
     from raiker.tools.mcp_schema import encode_declarations, sanitize_declaration
 

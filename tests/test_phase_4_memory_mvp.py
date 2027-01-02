@@ -321,7 +321,7 @@ def test_memory_write_empty_denied(workspace: Path) -> None:
 
 
 def test_a_recalled_memory_names_the_conversation_it_came_from(workspace: Path) -> None:
-    """TOOL-104 — a hit carries its source conversation, when one exists."""
+    """A hit carries its source conversation, when one exists."""
     from raiker.storage.sqlite import SQLiteStore
 
     # `_memory_write_action` names `sess_test_memory` as the memory's source.

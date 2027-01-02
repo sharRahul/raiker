@@ -1,4 +1,4 @@
-"""Scoped standing approval grants (User-Centric Zero Trust, ZT-5 / F3).
+"""Scoped standing approval grants (User-Centric Zero Trust).
 
 A standing grant is the actual "frictionless" mechanism: instead of answering an
 identical approval prompt over and over, a human answers a *class* of prompt once
@@ -6,7 +6,7 @@ by creating a scoped, expiry-bound grant. A later AI-proposed action whose shape
 matches an active grant — same action type, in-scope, at or below the grant's
 risk ceiling — runs without a fresh prompt. Every use is logged with the grant id.
 
-The grant model is one shape shared by Workstreams A/C/E:
+The grant model is one shape shared by every kind of grant:
 ``(principal, action shape, scope pattern, risk ceiling, expires_at)``.
 
 Invariants enforced here (never relaxed):
@@ -19,7 +19,7 @@ Invariants enforced here (never relaxed):
   actions are floored to a live human decision regardless of any grant.
 * **Expiry.** Every grant has an ``expires_at`` (default 7 days); an expired
   grant matches nothing. The one exception is a grant *until revoked*, which
-  Claude Code's own allow rules are: allowed only at the ``low`` ceiling and
+  another assistant's own allow rules are: allowed only at the ``low`` ceiling and
   only for an action whose effect stays on this machine and can be undone
   (the router checks the effect class), and still listed and revocable — or
   for a grant naming one exact command prefix or one site

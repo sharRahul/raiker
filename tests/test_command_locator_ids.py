@@ -1,4 +1,4 @@
-"""An ID-shaped number in a command's folder is not secret material (found by BD-5).
+"""An ID-shaped number in a command's folder is not secret material.
 
 Build's test run in `bd5-stats-1794142515/` was refused as
 `command_secret_pattern_rejected` because the folder name looks like a phone

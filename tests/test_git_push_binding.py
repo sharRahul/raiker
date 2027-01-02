@@ -1,13 +1,13 @@
-"""BUG-334, BUG-335 and BUG-336 — the push path, held to what the owner decided.
+"""The push path, held to what the owner decided.
 
-Three defects found reviewing the code for DEC-21b's amendment:
+Three defects found reviewing the code for the amendment:
 
-- **BUG-334.** The proposal read only ``RAIKER_GITHUB_TOKEN``, so with the token
+- The proposal read only ``RAIKER_GITHUB_TOKEN``, so with the token
   stored where Settings puts it every proposed push was refused as
   ``push_credential_unset``.
-- **BUG-335.** A *for this session* grant made in Settings named no session, and
+- A *for this session* grant made in Settings named no session, and
   the push asked with none, so it lent to every chat and routine for its hour.
-- **BUG-336.** The approval showed a head and its commits; the push sent
+- The approval showed a head and its commits; the push sent
   whatever the branch held when it ran.
 """
 
@@ -124,7 +124,7 @@ def _approved_push(approval_id: str, session_id: str) -> Any:
 
 
 def test_a_token_stored_in_settings_carries_a_proposed_push(repo: Path) -> None:
-    """BUG-334 — the proposal asks the broker, so the vault's token counts."""
+    """The proposal asks the broker, so the vault's token counts."""
     result = _propose(repo, "sess_a")
     assert result.status == "approval_required", result.error
     assert result.output["proposal_preview"]["remote"] == "origin"
@@ -138,7 +138,7 @@ def test_with_no_credential_the_refusal_names_settings(repo: Path) -> None:
 
 
 def test_the_approval_records_the_commit_it_showed(repo: Path) -> None:
-    """BUG-336 — the binding is written when the owner is asked."""
+    """The binding is written when the owner is asked."""
     _propose(repo, "sess_a")
     binding = SQLiteStore(repo).load_git_push_binding(_approval_id(repo))
     assert binding is not None
@@ -186,7 +186,7 @@ def test_the_push_sends_exactly_the_approved_commit(
 def test_a_grant_for_one_conversation_does_not_lend_to_another(
     repo: Path, pushes: list[dict[str, Any]]
 ) -> None:
-    """BUG-335 — through the executor, with the session the approval carries."""
+    """Through the executor, with the session the approval carries."""
     _propose(repo, "sess_b")
     approval_id = _approval_id(repo)
     store = SQLiteStore(repo)
@@ -216,7 +216,7 @@ def test_a_grant_for_another_repository_does_not_lend(
 def test_the_environment_token_no_longer_skips_the_grant(
     repo: Path, pushes: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """GH-13 — a host exporting the legacy variable pushed with no grant at all."""
+    """A host exporting the legacy variable pushed with no grant at all."""
     store = SQLiteStore(repo)
     GitCredentialBroker(store, OWNER).forget_token()
     monkeypatch.setenv("RAIKER_GITHUB_TOKEN", TOKEN)
@@ -231,7 +231,7 @@ def test_the_environment_token_no_longer_skips_the_grant(
 def test_an_approval_that_recorded_nothing_is_refused(
     repo: Path, pushes: list[dict[str, Any]]
 ) -> None:
-    """One raised before RAIKER-2106 has no binding, and is not run unbound."""
+    """One raised before this was fixed has no binding, and is not run unbound."""
     store = SQLiteStore(repo)
     GitCredentialBroker(store, OWNER).grant("once")
     result = GitPushExecutor(repo, store).execute(_approved_push("apr_old", "sess_a"), human(OWNER, role_ids=()))
@@ -242,7 +242,7 @@ def test_an_approval_that_recorded_nothing_is_refused(
 def test_an_ssh_push_uses_the_selected_key_and_pinned_hosts(
     repo: Path, pushes: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """GH-22 end to end through the executor: the lend's SSH command reaches git."""
+    """An SSH remote, end to end through the executor: the lend's SSH command reaches git."""
     from raiker.github.local_methods import SshKeys
 
     def programs(argv: Any, stdin: Any, env: Any, timeout: float) -> tuple[int, str, str]:
@@ -273,7 +273,7 @@ def test_an_ssh_push_uses_the_selected_key_and_pinned_hosts(
 
 
 def test_a_push_adding_a_credential_is_refused_before_the_owner_is_asked(repo: Path) -> None:
-    """TOOL-30 — outgoing commits are scanned with the shapes CI fails on."""
+    """Outgoing commits are scanned with the shapes CI fails on."""
     fake_key = "AKIA" + "Q" * 16  # built at run time so the source holds no key shape
     (repo / "config.py").write_text(f"KEY = '{fake_key}'\n", encoding="utf-8")
     _git(repo, "add", "config.py")
@@ -350,7 +350,7 @@ def test_apply_to_approved_push_uses_the_reviewed_content(
 def test_an_approved_push_uses_the_owners_delegation_when_there_is_no_grant(
     repo: Path, pushes: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """FIXED-1707 — approving used to end in ``git_grant_required``."""
+    """Approving used to end in ``git_grant_required``."""
     from raiker.github.delegations import DelegationService
 
     monkeypatch.setattr(GitPushExecutor, "_delegation_http", lambda self: None)

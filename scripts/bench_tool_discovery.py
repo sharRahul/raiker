@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Benchmark tool discovery: every schema carried vs. deferred behind `tool_search`.
 
-Runs the same small task set against local OpenAI-compatible endpoints (Ollama,
+Runs the same small task set against local chat-completions endpoints (Ollama,
 LM Studio) under three projections Raiker actually produces:
 
 * ``full``    — ``project_specs(defer=False)``: every model-exposed schema.
 * ``core``    — the default deferral: the core set plus the `tool_search` index.
-* ``compact`` — the small-window core (FIXED-1436): names only in the index.
+* ``compact`` — the small-window core: names only in the index.
 
 A run ends at the first tool call that is not `tool_search`, at a text answer,
 or after ``--max-steps``. A `tool_search` call is answered with the real

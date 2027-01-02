@@ -120,7 +120,7 @@ MCP_CONNECTOR_GATE = "mcp_connector_runtime"
 def mcp_consented_by_configuration(store: Any, principal_id: str | None) -> bool:
     """True when the owner added an MCP server and never turned MCP off.
 
-    Claude's rule, and Raiker's own for a provider credential: adding a server
+    The same rule as for a provider credential: adding a server
     is the owner's consent to use it. Adding is human-only, every tool the
     server declares is still accepted before the model sees it, each call
     still asks under the default decision mode, and a gate the owner

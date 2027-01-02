@@ -9,14 +9,14 @@
   let items = $state<ModelOperation[]>([]);
   let error = $state<string | null>(null);
   let actionError = $state<string | null>(null);
-  // BUG-75 — deleting bytes from disk is its own decision, so it takes its own
+  // Deleting bytes from disk is its own decision, so it takes its own
   // confirmation and names the exact approved path and size first. `Clear
   // record` stays metadata-only and is deliberately not merged into it.
   let deleting = $state<{ operationId: string; summary: PartialFiles } | null>(null);
   let deleteError = $state<string | null>(null);
   const terminal = (state: string) =>
     ["complete", "failed", "cancelled"].includes(state);
-  // GCR-21 — the states a retry may really start from: a terminal, retryable
+  // The states a retry may really start from: a terminal, retryable
   // job, and nothing else. The API enforces the same set, so a running job is
   // never started twice and a cancelled one can be started again.
   const retryableNow = (item: ModelOperation) =>
@@ -156,7 +156,7 @@
       <h3 id="delete-partial-title">Delete the files this job left behind?</h3>
       {#if deleting.summary.exists && deleting.summary.paths.length > 0}
         <!--
-          GCR-19 — every path, not "the destination". A conversion writes into
+          Every path, not "the destination". A conversion writes into
           the model-library folder the owner chose, which holds the models
           earlier conversions succeeded at; naming the folder here would have
           been asking them to confirm the deletion of all of it.

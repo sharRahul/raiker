@@ -1,4 +1,4 @@
-"""RU-14 — Pause reaches a goal step that is running, and Resume continues it."""
+"""Pause reaches a goal step that is running, and Resume continues it."""
 
 from __future__ import annotations
 

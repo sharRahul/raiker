@@ -15,10 +15,10 @@
   }: {
     text: string;
     muted?: boolean;
-    // C6 — source ids this answer is allowed to render as chips. Omitted (the
+    // Source ids this answer is allowed to render as chips. Omitted (the
     // usual case) means no marker is ever rewritten.
     citations?: ReadonlySet<string>;
-    // BUG-301 — let `#/…` addresses become anchors. Set by the Guide and by
+    // Let `#/…` addresses become anchors. Set by the Guide and by
     // nothing that renders model output, which is the whole point of it being
     // a prop rather than a renderer default.
     inAppLinks?: boolean;
@@ -82,7 +82,7 @@
   const visible = $derived(streaming && pace ? text.slice(0, shown) : text);
   const blocks = $derived(segmented ? splitStreamingBlocks(visible) : []);
 
-  // BUG-23 — the copy action for rendered code blocks.
+  // The copy action for rendered code blocks.
   //
   // `{@html}` output is inert markup, so the button the renderer emits has no
   // handler of its own. One delegated listener on the wrapper supplies it,
@@ -117,7 +117,7 @@
 
   async function onWrapperClick(event: MouseEvent) {
     const target = event.target as HTMLElement | null;
-    // C6 — a citation chip. Same delegation as code copy, for the same reason:
+    // a citation chip. Same delegation as code copy, for the same reason:
     // `{@html}` output is inert markup, so the button the renderer emitted has
     // no handler of its own and a marker that arrives mid-stream is operable
     // the moment it renders.
@@ -233,7 +233,7 @@
     margin: 0 0 0.6rem;
     white-space: pre-wrap;
   }
-  /* C6 — an inline provenance chip. Sized and raised like a footnote marker so
+  /* An inline provenance chip. Sized and raised like a footnote marker so
      a cited sentence still reads as a sentence, not as a row of buttons. */
   .markdown :global(.md-cite) {
     display: inline-flex;
@@ -320,7 +320,7 @@
     text-decoration: underline;
     text-underline-offset: 2px;
   }
-  /* BUG-301 — a reference to another chapter reads like any other link and
+  /* A reference to another chapter reads like any other link and
      opens in place. It carries no new-tab affordance because it does not open
      one. */
   .markdown :global(a.md-inapp-link) {
@@ -345,7 +345,7 @@
     background: var(--bg);
     overflow: hidden;
   }
-  /* BUG-23 — the block header: what language this is, and how to take it. */
+  /* The block header: what language this is, and how to take it. */
   .markdown :global(.md-code-head) {
     display: flex;
     align-items: center;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * DESK-12 — the packaged application starts its own bundled host.
+ * The packaged application starts its own bundled host.
  *
  * Run against an installed or unpacked package — by hand, or by
  * `.github/workflows/desktop-package.yml` on each platform's own runner after it

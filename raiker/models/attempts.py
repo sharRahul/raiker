@@ -8,7 +8,7 @@ from collections.abc import Iterator
 # exception nobody classified. One immediate re-attempt on the *same* model is
 # the right answer to all of them and to none of the others: an expired key, an
 # empty balance, a missing model and a rejected request are all decisions, and
-# asking again just spends the owner's quota to be told the same thing (BUG-72).
+# asking again just spends the owner's quota to be told the same thing.
 TRANSPORT_FAILURE_CODES = (
     "provider_connection_failed",
     "provider_timeout",

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Mounts one code-split route (BUG-74).
+   * Mounts one code-split route.
    *
    * A route already in the module cache renders on the same tick, so navigating
    * back and forth never flashes. Only the very first visit to a route whose
@@ -83,7 +83,10 @@
     color: var(--text-2);
     font-size: var(--text-sm);
   }
+  /* A page's own area stretches what is in it; this is a message, not a page. */
   .route-error {
+    align-self: start;
+    height: max-content;
     padding: var(--space-5);
     border: 1px solid var(--warn-border);
     border-radius: var(--r-md);
@@ -93,7 +96,7 @@
     margin: 0 0 var(--space-2);
   }
   .route-error p {
-    margin: 0;
+    margin: 0 0 var(--space-4);
     color: var(--text-2);
   }
 </style>

@@ -1,7 +1,7 @@
 /**
- * BUG-245 — a cited past conversation opens the exchange it names.
+ * A cited past conversation opens the exchange it names.
  *
- * FIXED-317 made `conversation_search` a citable source and FIXED-316 made a
+ * `conversation_search` is a citable source and an earlier fix made a
  * turn coordinate openable. The two did not meet: opening a **Past
  * conversations** chip showed each exchange's conversation title and date above
  * its text — which is what made it checkable at all — and the exchanges were

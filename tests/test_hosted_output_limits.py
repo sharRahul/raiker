@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""FIXED-1435 — no shipped hosted profile falls back to a 1,024-token answer.
+"""No shipped hosted profile falls back to a 1,024-token answer.
 
-FIXED-1344 measured five providers with the owner's keys. The rest kept the
+An earlier change measured five providers with the owner's keys. The rest kept the
 router's 1,024 fallback, which cuts a long answer off mid-sentence. Each now
 declares a limit every model its provider currently serves accepts; the
 per-model ceilings are higher, and a live key can raise them later.

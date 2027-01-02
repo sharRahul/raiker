@@ -7,7 +7,7 @@ export type ApprovalMode = "manual" | "sandbox" | "accept_edits" | "dont_ask";
  *
  * One shared preparation default, with explicit asking and unattended refusal.
  *
- * `dont_ask` is the unattended one (BUG-219): anything not already permitted by
+ * `dont_ask` is the unattended one: anything not already permitted by
  * a standing rule is **declined** rather than queued. It is the posture for a
  * scheduled run or a background agent. Verified preparation may proceed; an
  * effect still needing a decision is refused instead of queued.
@@ -32,7 +32,7 @@ export const APPROVAL_MODES: ReadonlyArray<{
     icon: "hand",
   },
   {
-    // As in Claude Code: file changes inside the project run without asking
+    // File changes inside the project run without asking
     // and can be undone from the checkpoint; commands and everything else ask.
     mode: "accept_edits",
     label: "Accept edits",

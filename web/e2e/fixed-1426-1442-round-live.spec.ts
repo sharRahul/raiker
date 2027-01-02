@@ -1,23 +1,23 @@
 /**
- * FIXED-1426 to FIXED-1442 — the third 2026-11-14 round, against a real host.
+ * The third 2026-11-14 round, against a real host.
  *
- * RT-1114C-01  Settings cards are drawn by one rule: no section keeps its own
+ * Settings cards are drawn by one rule: no section keeps its own
  *              copy, and in light theme the card has its edge.
- * RT-1114C-02  Settings › Advanced › Memory engine says what the background
+ * Settings › Advanced › Memory engine says what the background
  *              indexer last did, with a way to change it.
- * RT-1114C-03  Projects are rows: one column, each at least 64 px tall, with
+ * Projects are rows: one column, each at least 64 px tall, with
  *              the actions on the row's right.
- * RT-1114C-04  Memory › Controls fits one screen at 1440×900, its two lists
+ * Memory › Controls fits one screen at 1440×900, its two lists
  *              side by side.
- * RT-1114C-05  A rename in Work › Threads paints at once and stays.
- * RT-1114C-06  A finished Build turn answered by a real model carries Chat's
+ * A rename in Work › Threads paints at once and stays.
+ * A finished Build turn answered by a real model carries Chat's
  *              one quiet line naming the model.
- * RT-1114C-07  A reopened conversation drops "Loading conversation…" as soon as
+ * A reopened conversation drops "Loading conversation…" as soon as
  *              its transcript is on screen.
- * RT-1114C-08  The Stop dialog names what it would stop, or says nothing runs.
+ * The Stop dialog names what it would stop, or says nothing runs.
  *
- * Needs a host with Anthropic connected (RT-1114-01 in
- * `fixed-1389-1393-tasks-chatgpt-live.spec.ts`), so a real Build turn answers.
+ * Needs a host with the hosted provider connected (the first case in
+ * `fixed-1389-1393-tasks-subscription-live.spec.ts`), so a real Build turn answers.
  */
 import { expect, test } from "@playwright/test";
 import { capture } from "./capture";
@@ -110,7 +110,7 @@ test("RT-1114C-05 a thread rename paints at once", async ({ page }) => {
 test("RT-1114C-06 a finished Build turn has Chat's quiet meta line", async ({ page }) => {
   test.setTimeout(300_000);
   await signInAsOwner(page, BASE);
-  // Build works inside a project; RT-1114C-03 left one, and its row starts it.
+  // Build works inside a project; an earlier change left one, and its row starts it.
   await page.goto(`${BASE}/#/work?tab=projects`);
   await page.locator(".project-list article.project").first().getByRole("button", { name: "Start in Build" }).click();
   await chooseModelForTurn(page, /Haiku/, "Build composer");

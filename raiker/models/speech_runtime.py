@@ -1,6 +1,6 @@
 """The owner's local speech-to-text runtime, governed like any other local runtime.
 
-BUG-256. Every other surface in Raiker can be run entirely on the owner's own
+Every other surface in Raiker can be run entirely on the owner's own
 machine — models, embeddings, indexes, storage. Dictation was the exception: the
 microphone button drove the browser's own ``SpeechRecognition``, which on Chrome
 sends the audio to a speech service off the device. That is the one thing a
@@ -11,16 +11,16 @@ owner points Raiker at one, nothing is contacted until they ask, the endpoint is
 subject to the same loopback rule as a local model server, and the audio is
 posted to it and never written anywhere. ``whisper.cpp``'s ``whisper-server`` is
 the reference, and anything speaking either its native ``/inference`` route or
-the OpenAI-compatible ``/v1/audio/transcriptions`` route works unchanged.
+the chat-completions ``/v1/audio/transcriptions`` route works unchanged.
 
 Dictation is unavailable until a local runtime is configured. Browser speech
 recognition that leaves the device is never used as a fallback.
 
 2026-12-14 — cloud transcription, opt-in. A machine too small for a local
-Whisper can send dictation to OpenAI or Groq instead, but only when the owner
+Whisper can send dictation to the chat-completions provider or Groq instead, but only when the owner
 chose that provider here, already connected it as a model provider (its key is
 reused, never asked for again), and has not switched hosted models off. The
-request shape follows the OpenAI-compatible ``/audio/transcriptions`` route the
+request shape follows the chat-completions ``/audio/transcriptions`` route the
 providers share: multipart ``file`` + ``model``, a 60 s timeout, one retry on a
 dropped connection, 25 MB at most, and a model that only one provider serves is
 replaced by the other provider's default rather than sent to fail.
@@ -49,7 +49,7 @@ from raiker.models.wire import SpeechRuntimeView
 #: is one prompt, and far short of anything that could exhaust the host.
 MAX_AUDIO_BYTES: Final = 12 * 1024 * 1024
 
-#: Tried in order. The first is what an OpenAI-compatible transcription server
+#: Tried in order. The first is what a chat-completions transcription server
 #: answers on; the second is ``whisper-server``'s own. A runtime that speaks
 #: either needs no configuration beyond its address.
 TRANSCRIBE_PATHS: Final = ("/v1/audio/transcriptions", "/inference")
@@ -162,7 +162,7 @@ def parse_settings(section: Any) -> SpeechRuntimeSettings:
 def cloud_model_for(profile_id: str, requested: str) -> str:
     """The model to send, corrected across providers the way a careful client does.
 
-    A Groq-only model sent to OpenAI (or the reverse) fails with an opaque 404;
+    A Groq-only model sent to the chat-completions provider (or the reverse) fails with an opaque 404;
     it is replaced by this provider's default instead. Anything else the owner
     typed is sent as-is — a provider adds models faster than a list can.
     """
@@ -385,7 +385,7 @@ def transcribe(
                 raise SpeechRuntimeError("speech_runtime_unreachable") from exc
             if response.status_code in {404, 405}:
                 # Not this runtime's route. Try the other one before giving up:
-                # `whisper-server` and an OpenAI-compatible server disagree about
+                # `whisper-server` and a chat-completions server disagree about
                 # where transcription lives, and the owner should not have to
                 # know which one they installed.
                 last_refusal = "speech_runtime_refused"

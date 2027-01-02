@@ -1,4 +1,4 @@
-"""GEP-02 — the stop switch stops everything in progress, not only the task list.
+"""The stop switch stops everything in progress, not only the task list.
 
 The owner's decision, 2026-09-27: Stop is for *all* the current chat, response,
 Build workflow, routine or task being performed, whether or not it leaves the
@@ -18,8 +18,11 @@ These tests pin:
 """
 from __future__ import annotations
 
+import sys
+import time
 from dataclasses import replace
 from pathlib import Path
+from threading import Thread
 
 import pytest
 from fastapi.testclient import TestClient
@@ -29,6 +32,7 @@ from raiker.api.sessions import ApiSessionStore
 from raiker.cli.principal_resolver import bootstrap_owner
 from raiker.contracts.models import TaskRecord, UserMetadata
 from raiker.models.contracts import ModelResponse
+from raiker.models.providers import stable_diffusion_cpp as local_image
 from raiker.runtime.live_turns import live_turn, live_turns
 from raiker.storage.sqlite import SQLiteStore
 from tests.test_turn_resume_after_approval import _envelope, _event_types, _orchestrator
@@ -155,7 +159,7 @@ class TestStopAll:
         client = TestClient(create_app(workspace))
         headers = _headers(workspace)
         counted = client.get("/api/work-in-flight", headers=headers).json()
-        assert counted == {"tasks": 0, "turns": 0, "commands": 0, "turn_sessions": []}
+        assert counted == {"tasks": 0, "turns": 0, "commands": 0, "images": 0, "turn_sessions": []}
         result = client.post("/api/stop-all", headers=headers).json()
         assert result["tasks"] == result["turns"] == result["commands"] == []
 
@@ -231,3 +235,124 @@ class TestATurnIsOnePieceOfWork:
         # And the governance task was stopped with it — the stream reads it.
         task = store.load_task("task_turn")
         assert task is not None and task.status == "cancelled"
+
+
+    def test_a_tasks_own_answer_is_counted_as_the_task_and_stopped_with_it(self, workspace: Path) -> None:
+        client = TestClient(create_app(workspace))
+        headers = _headers(workspace)
+        store = SQLiteStore(workspace)
+        user_id = store.principal_user_id(_OWNER)
+        store.create_session("sess_inbox", str(workspace), user_id=user_id)
+        store.create_session("sess_run", str(workspace), user_id=user_id)
+        store.insert_task(
+            TaskRecord(
+                task_id="task_run",
+                session_id="sess_inbox",
+                title="Count the lines",
+                objective="Count the lines",
+                status="running",
+                created_at="2027-01-01T00:00:00Z",
+                updated_at="2027-01-01T00:00:00Z",
+                thread_session_id="sess_run",
+            )
+        )
+        with live_turn(workspace, "sess_run", "turn_run", _OWNER):
+            counted = client.get("/api/work-in-flight", headers=headers).json()
+            result = client.post("/api/stop-all", headers=headers).json()
+
+        assert (counted["tasks"], counted["turns"]) == (1, 0)
+        assert counted["turn_sessions"] == ["sess_run"]
+        assert [item["task_id"] for item in result["tasks"]] == ["task_run"]
+        assert result["turns"] == []
+        # Its answer is still told to stop, although it is not listed twice.
+        assert store.take_turn_control("sess_run", _OWNER)["stop_requested"] is True
+
+
+    @pytest.mark.parametrize(
+        ("status", "thread"), [("running", None), ("queued", "sess_shared")]
+    )
+    def test_an_answer_that_is_not_the_tasks_own_is_still_counted(
+        self, workspace: Path, status: str, thread: str | None
+    ) -> None:
+        client = TestClient(create_app(workspace))
+        headers = _headers(workspace)
+        store = SQLiteStore(workspace)
+        user_id = store.principal_user_id(_OWNER)
+        store.create_session("sess_shared", str(workspace), user_id=user_id)
+        store.insert_task(
+            TaskRecord(
+                task_id="task_other",
+                session_id="sess_shared",
+                title="Another piece of work",
+                objective="Another piece of work",
+                status=status,
+                created_at="2027-01-01T00:00:00Z",
+                updated_at="2027-01-01T00:00:00Z",
+                thread_session_id=thread,
+            )
+        )
+        with live_turn(workspace, "sess_shared", "turn_chat", _OWNER):
+            counted = client.get("/api/work-in-flight", headers=headers).json()
+
+        assert (counted["tasks"], counted["turns"]) == (1, 1)
+
+
+class TestAnImageBeingMade:
+    """A local image runs for minutes and is neither a task nor a turn."""
+
+    def _draw(self, workspace: Path, owner: str, code: str, ended: list[str]) -> Thread:
+        def run() -> None:
+            with local_image._live_image(workspace, owner) as image:
+                try:
+                    local_image._run([sys.executable, "-c", code], str(workspace), image)
+                    ended.append("finished")
+                except local_image.LocalImageError as exc:
+                    ended.append(str(exc))
+
+        thread = Thread(target=run)
+        thread.start()
+        deadline = time.monotonic() + 5
+        while not local_image.live_images(workspace) and time.monotonic() < deadline:
+            time.sleep(0.01)
+        return thread
+
+    def test_stop_all_counts_it_and_ends_the_worker(self, workspace: Path) -> None:
+        client = TestClient(create_app(workspace))
+        headers = _headers(workspace)
+        ended: list[str] = []
+        thread = self._draw(workspace, _OWNER, "import time; time.sleep(30)", ended)
+        counted = client.get("/api/work-in-flight", headers=headers).json()
+        result = client.post("/api/stop-all", headers=headers).json()
+        after = client.get("/api/work-in-flight", headers=headers).json()
+        thread.join(timeout=10)
+
+        assert counted["images"] == 1
+        assert after["images"] == 0
+        assert result["images"] == 1
+        assert ended == ["local_image_stopped"]
+        assert local_image.live_images(workspace) == []
+
+    def test_another_owners_image_is_neither_counted_nor_stopped(self, workspace: Path) -> None:
+        client = TestClient(create_app(workspace))
+        headers = _headers(workspace)
+        ended: list[str] = []
+        thread = self._draw(workspace, "principal_stranger", "import time; time.sleep(1)", ended)
+        counted = client.get("/api/work-in-flight", headers=headers).json()
+        result = client.post("/api/stop-all", headers=headers).json()
+        thread.join(timeout=10)
+
+        assert counted["images"] == result["images"] == 0
+        assert ended == ["finished"]
+
+    def test_a_worker_past_its_time_limit_is_ended(
+        self, workspace: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(local_image, "_TIME_LIMIT_SECONDS", 0.2)
+        ended: list[str] = []
+        self._draw(workspace, _OWNER, "import time; time.sleep(30)", ended).join(timeout=10)
+        assert ended == ["local_image_runtime_timed_out"]
+
+    def test_a_worker_that_fails_says_so(self, workspace: Path) -> None:
+        ended: list[str] = []
+        self._draw(workspace, _OWNER, "raise SystemExit(3)", ended).join(timeout=10)
+        assert ended == ["local_image_runtime_failed"]

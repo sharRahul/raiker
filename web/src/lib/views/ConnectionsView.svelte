@@ -1,13 +1,13 @@
 <script lang="ts">
   /**
-   * QUI-L07 — Connections › Services.
+   * Connections › Services.
    *
    * The page lists only what is connected: services you installed and GitHub
    * once an account is signed in. Everything that *could* be connected is the
    * catalogue in **Add connection**, so the page no longer repeats every
    * service as a status row and again as an install card.
    *
-   * Each row opens its detail beside the list (QUI-L02): the four readiness
+   * Each row opens its detail beside the list: the four readiness
    * facts the server reports, what the service may do, its credential, and
    * session access. Nothing here grants anything; a connection stores a
    * credential and the capability gates in Permissions still decide.
@@ -120,7 +120,7 @@
         name: connector.display_name,
         category: connector.category,
         description: connector.description,
-        // PL-5 — the label is visible in the list, before anything is chosen.
+        // The label is visible in the list, before anything is chosen.
         note: connector.support_level === "supported" ? "Supported" : "Experimental",
       })),
   ]);
@@ -174,7 +174,7 @@
       chosen = GITHUB_ID;
       adding = true;
     }
-    // TOOL-72 — a conversation's "Connect Gmail" card links here with `?add=`;
+    // A conversation's "Connect Gmail" card links here with `?add=`;
     // the dialog opens on that service and connecting is still the owner's step.
     const wanted = addFromHash(window.location.hash);
     if (wanted !== null && !adding) {
@@ -202,7 +202,7 @@
   }
 
   async function install(connector: StoreConnector) {
-    // PL-5 — an experimental connection asks once more, saying what has not
+    // An experimental connection asks once more, saying what has not
     // been verified, before anything is stored.
     if (
       connector.support_level !== "supported" &&
@@ -309,7 +309,7 @@
 <div class="services-head">
   <GuideLink route="connections" />
   <div class="head-actions">
-    <!-- FIXED-1391 — "Refresh", like every other page toolbar; the
+    <!-- "Refresh", like every other page toolbar; the
          accessible name still says what it refreshes. -->
     <button type="button" class="btn btn-ghost btn-sm icon-only" onclick={load} disabled={busy} aria-label="Refresh connections" title="Refresh connections"><Icon name="refresh" size="sm" /></button>
     {#if services.length > 0 && !onAnotherDevice()}
@@ -357,7 +357,7 @@
       </span>
     {/snippet}
     {#snippet empty()}
-      <!-- FIXED-1410 — the shared carded empty state. -->
+      <!-- The shared carded empty state. -->
       <div class="card">
         <EmptyState
           icon="connections"
@@ -419,12 +419,12 @@
             </section>
           {/if}
 
-          <!-- QUI-F07 — each account named by the owner, each with its own
+          <!-- Each account named by the owner, each with its own
                credential; a write names the account it uses. -->
           <ConnectorAccounts {connector} onchanged={load} />
 
           <section>
-            <!-- QUI-P04 — what Raiker may do with this service, in words: each
+            <!-- What Raiker may do with this service, in words: each
                  activity says whether it reads, changes or can't be undone,
                  and whether it asks first. The HTTP detail stays one click
                  away for whoever needs it. -->

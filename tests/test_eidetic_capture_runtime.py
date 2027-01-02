@@ -1,8 +1,8 @@
-"""MEM-04 — the runtime really records observations, and really refuses some.
+"""The runtime really records observations, and really refuses some.
 
 The defect this file exists for was not that `raiker.memory.eidetic` was wrong;
 it was that nothing called it. So every test here goes through the broker rather
-than the library, and the assertion that matters most is the count query MEM-04
+than the library, and the assertion that matters most is the count query an earlier fix
 reproduced with: run a turn that reads a file, then look in the table.
 """
 from __future__ import annotations

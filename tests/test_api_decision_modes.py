@@ -171,7 +171,7 @@ class TestAiCannotSetMode:
         assert resp.status_code == 401
 
 
-# §13.2 item 6 — a change made from a page showing an older value is refused,
+# A change made from a page showing an older value is refused,
 # not applied over the newer one.
 
 

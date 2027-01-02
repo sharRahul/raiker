@@ -1,26 +1,26 @@
 /**
- * FIXED-1446 to FIXED-1468 — the first 2026-11-15 round, against a real host.
+ * The first 2026-11-15 round, against a real host.
  *
- * RT-1115-01  Settings › Security: every card's values share one column, and
+ * Settings › Security: every card's values share one column, and
  *             the workspace key sits under Encryption with its fingerprint.
- * RT-1115-02  Rotating the workspace key from Settings (password step-up)
+ * Rotating the workspace key from Settings (password step-up)
  *             re-keys the store: the fingerprint changes, the backup taken
  *             first is listed as made with a retired key, and Raiker keeps
  *             answering on the new key.
- * RT-1115-03  An execution profile bounds Chat: with Private local active, a
- *             turn on hosted Anthropic is not sent and names the profile; with
+ * An execution profile bounds Chat: with Private local active, a
+ *             turn on the hosted provider is not sent and names the profile; with
  *             Cloud-first active the same turn answers.
- * RT-1115-04  A finished Build turn offers Make this a goal, which opens the
+ * A finished Build turn offers Make this a goal, which opens the
  *             Goals form filled with the request.
- * RT-1115-05  Attaching a folder to a project asks in Raiker's own dialog, not
+ * Attaching a folder to a project asks in Raiker's own dialog, not
  *             the browser's prompt.
- * RT-1115-06  Diagnostics lists background indexing (a waiting issue, or a
+ * Diagnostics lists background indexing (a waiting issue, or a
  *             row under What is working).
- * RT-1115-07  Tasks' counts share the toolbar; Notifications fits its budget
+ * Tasks' counts share the toolbar; Notifications fits its budget
  *             at 1280×800 with the categories in columns.
  *
- * Needs a host with Anthropic connected (RT-1114-01 in
- * `fixed-1389-1393-tasks-chatgpt-live.spec.ts`). No key, token or workspace ID
+ * Needs a host with the hosted provider connected (the first case in
+ * `fixed-1389-1393-tasks-subscription-live.spec.ts`). No key, token or workspace ID
  * is written here; the owner password is the harness's own test owner.
  */
 import { expect, test, type Page } from "@playwright/test";

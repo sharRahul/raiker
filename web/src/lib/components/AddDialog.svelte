@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-L04 — layout D, the Add dialog.
+   * Layout D, the Add dialog.
    *
    * A page shows what you have; adding something new happens here. A 640 px
    * centred dialog: search, categories, one card per option, then the chosen
@@ -16,6 +16,7 @@
    * code — which then drew *underneath* it and could not be used. It sits at
    * `--z-panel`, below the scrim layer those windows use.
    */
+  import { byTouch } from "../phone.svelte";
   import { leaveSurface, onDialogLeave, returnFocusTo } from "../dialogMotion";
   import { onMount, untrack, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
@@ -64,8 +65,6 @@
     }),
   );
   const chosenOption = $derived(options.find((option) => option.id === chosen) ?? null);
-
-  const byTouch = () => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches === true;
 
   // Each source is a new short task. Preserve form state, but start its view
   // at the heading instead of inheriting another source's scroll position.

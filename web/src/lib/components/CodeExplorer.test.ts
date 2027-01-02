@@ -1,4 +1,4 @@
-// B13 — the repository, on screen, in Build.
+// The repository, on screen, in Build.
 //
 // Three properties are worth defending, and each of them is a property the
 // explorer would be worse without rather than a rendering detail:
@@ -110,7 +110,7 @@ describe("CodeExplorer", () => {
     expect(document.querySelectorAll("pre.code .tok-keyword").length).toBeGreaterThan(0);
   });
 
-  // B10 — the workspace could show a file and not say that it no longer parses.
+  // The workspace could show a file and not say that it no longer parses.
   //
   // The third case is the one worth defending hardest: a language this runtime
   // has no parser for must read as *not checked*, never as *no problems*. A

@@ -20,7 +20,7 @@ import type { MemoryRecallMode } from "./memoryRecallMode";
 import { restoreSession } from "./api/auth";
 import { rememberServedModelNames } from "./modelPresentation";
 import { call, request, requestBlob } from "./api/core";
-// OPT-02 — every ordinary JSON operation's wrapper is generated
+// Every ordinary JSON operation's wrapper is generated
 // (scripts/api_contract.py); streams, downloads and the few calls that shape a
 // body stay written here.
 import { contract } from "./generated/apiContract";
@@ -58,7 +58,7 @@ const SET_DECISION_MODE = {
 } as const;
 
 /**
- * This tab's name for itself when it sends a control command (DEC-22).
+ * This tab's name for itself when it sends a control command.
  * `getRandomValues`, not `randomUUID`: the latter exists only in a secure
  * context, and Raiker is also opened over plain http on a LAN address.
  */
@@ -74,7 +74,7 @@ export function nextControlSequence(): { client_id: string; client_sequence: num
 }
 
 /**
- * QUI-P02 acceptance — a permission written here is announced once the server
+ * A permission written here is announced once the server
  * has kept it, so every surface showing it re-reads without a reload
  * (`permissionSync.ts`). A refused write announces nothing.
  */
@@ -86,7 +86,7 @@ async function announcing<T>(kind: PermissionChange, write: Promise<T>): Promise
 
 export const api = {
   restoreSession,
-  // DEC-01 — the signed-in owner as they are shown: a display name, not an id.
+  // The signed-in owner as they are shown: a display name, not an id.
   whoami: () => contract.whoami(),
   // ── The user guide, served from the install rather than a repository ──
   guide: () => contract.guideIndex(),
@@ -122,7 +122,7 @@ export const api = {
       { body: content === undefined ? { action } : { action, content } },
     ),
 
-  // ── Dictation's runtime (BUG-256) ──
+  // ── Dictation's runtime ──
   // Reading contacts nothing. Probing contacts only the address the owner
   // typed. Transcribing sends one clip and gets one transcript back; the audio
   // is never written anywhere on either side of the call.
@@ -164,7 +164,7 @@ export const api = {
 
   // ── Read-only governed views ──
   sessionContextUsage: (sessionId: string) => contract.getSessionContextUsage(sessionId),
-  // B6 — the agent's standing plan for one conversation, so a reload or a
+  // The agent's standing plan for one conversation, so a reload or a
   // second tab picks the checklist back up instead of starting blank.
   sessionPlan: (sessionId: string) => contract.getSessionPlan(sessionId),
   capabilityGates: () => contract.listCapabilityGates(),
@@ -178,12 +178,12 @@ export const api = {
   environment: () => contract.getEnvironment(),
   capabilityGate: (capability: string) => contract.getCapabilityGate(capability),
   runtimeMode: () => contract.getRuntimeMode(),
-  // ── Host lifecycle (BUG-40) ──
+  // ── Host lifecycle ──
   // The menu-bar control's contract: what state the host is in, what background
   // work is in flight, and the four actions the distribution design requires.
   // Quit and Restart report waiting work first and only stop once confirmed.
   host: () => contract.getHost(),
-  // BUG-347 / BUG-358 — Settings → Security → Remote access. The status is the
+  // Settings → Security → Remote access. The status is the
   // running host's own account of what is open; check, apply and roll back are
   // this computer's, with fresh MFA; turning it off works from anywhere.
   remoteAccess: () => contract.getRemoteAccess(),
@@ -192,7 +192,7 @@ export const api = {
     contract.applyRemoteAccess({ config, confirm }),
   rollbackRemoteAccess: () => contract.rollbackRemoteAccess(),
   disableRemoteAccess: () => contract.disableRemoteAccess(),
-  // BUG-251 — the host lists directory *names* so a field can offer Browse…
+  // The host lists directory *names* so a field can offer Browse…
   // instead of asking the owner to spell an absolute path. Names only; nothing
   // here reads a file, and every approval path still governs what happens next.
   hostPaths: (path: string, files = false) =>
@@ -202,7 +202,7 @@ export const api = {
   quitHost: (confirm = false) => contract.quitHost({ confirm }),
   restartHost: (confirm = false) => contract.restartHost({ confirm }),
   setHostService: (action: "install" | "uninstall") => contract.setHostService({ action }),
-  // ── Install provenance and the signed update channel (BUG-44) ──
+  // ── Install provenance and the signed update channel ──
   // The read is local only: opening the panel must never be a way to cause an
   // outbound request. The check asks now; the notice asks at most once a day,
   // and only while the owner leaves it on.
@@ -213,12 +213,12 @@ export const api = {
   applyHostUpdate: (confirm = false) => contract.applyUpdate({ confirm }),
   runtimeReadiness: () => contract.getRuntimeReadiness(),
   diagnostics: () => contract.getDiagnostics(),
-  // MEM-09 — the memory integrity report, and its one stated repair. The scan
+  // The memory integrity report, and its one stated repair. The scan
   // is read-only and starts when the owner asks for it; the rebuild is a
   // separate, named action over a projection that can lose nothing.
   memoryIntegrity: () => contract.memoryIntegrity(),
   rebuildConversationIndex: () => contract.rebuildConversationIndex(),
-  // DEC-24 step 6 — every text index at once: the repair for one SQLite reports
+  // Every text index at once: the repair for one SQLite reports
   // as damaged, where a drifted count only needed the conversation rebuild.
   rebuildTextIndexes: () => contract.rebuildTextIndexes(),
   removeDamagedVectors: () => contract.removeDamagedVectors(),
@@ -236,7 +236,7 @@ export const api = {
   modelReadiness: () => contract.listModelReadiness(),
   checkModelReadiness: (profile_id: string, model: string) =>
     contract.checkModelReadiness({ profile_id, model }),
-  // BUG-270 — which local model runtimes are installed on this machine.
+  // Which local model runtimes are installed on this machine.
   // Detection is a PATH lookup cached in a row, so the read is free and this
   // POST is the owner saying "I just installed one, look again".
   detectLocalRuntimes: () => contract.detectLocalRuntimes(),
@@ -274,12 +274,12 @@ export const api = {
     body: Omit<SetupState, "owner_principal_id" | "privacy_acknowledged_at" | "backup_verified_at" | "created_at" | "updated_at">,
   ) => contract.updateSetup(body),
   createSetupBackup: (target: string) => contract.createSetupBackup({ target }),
-  // DIST-05/06 — what this device can do, and whether this installation works.
+  // What this device can do, and whether this installation works.
   // Both are local reads from inside the host; neither contacts a provider.
   setupSystem: () => contract.getSetupSystem(),
-  // A6 — models Codex or Claude Code here are set to use; never a key's value.
+  // Models another coding assistant here are set to use; never a key's value.
   importableModels: () => contract.getImportableModels(),
-  // RU-08 / BUG-364 — first run's facts, computed once on the host.
+  // First run's facts, computed once on the host.
   healthFacts: () => contract.getHealthFacts(),
   verifySetup: () => contract.verifySetup(),
   modelLibrary: () => contract.getModelLibrary(),
@@ -320,7 +320,7 @@ export const api = {
     contract.deletePartialFiles(operationId, { confirmed: true }),
   cleanupModelOperation: (operationId: string) => contract.cleanupModelOperation(operationId),
   saveHuggingFaceCredential: (token: string) => contract.saveHuggingFaceCredential({ token }),
-  // BUG-296 — this probe answers 200 even when the Hub is unreachable, and
+  // This probe answers 200 even when the Hub is unreachable, and
   // names the reason in the body. A 503 here was an uncaught console error on
   // every Models visit for a host with no route to huggingface.co, which is the
   // budget that exists to catch real ones.
@@ -395,38 +395,38 @@ export const api = {
   // Owner-scoped. Create and test-connect run through the governed capability
   // (a disabled gate returns 403 disabled_by_capability_gate); rename and
   // delete are human-only owner-scoped operations.
-  // ── Channels (BUG-225) ──────────────────────────────────────────────────
+  // ── Channels ──────────────────────────────────────────────────
   // Read-only listing plus the owner's pairing controls. A test delivery goes
   // through the governed `external_channel_runtime` capability, so a closed gate
   // refuses it exactly as it would refuse a real one.
   channels: () => contract.listChannels(),
   pairChannel: (connector_id: string, display_name: string, senders: string[]) =>
     contract.pairChannel({ connector_id, display_name, senders }),
-  // §13.2 item 6 — every channel change carries the pairing revision the page
+  // Every channel change carries the pairing revision the page
   // read; one changed elsewhere since is refused 409 `channel_conflict`.
   setChannelEnabled: (pairingId: string, enabled: boolean, revision?: string | null) =>
     contract.setChannelEnabled(pairingId, { enabled, expected_revision: revision ?? null }),
-  // DEC-14 step 10 — paused keeps receiving and recording; it starts and sends nothing.
+  // Paused keeps receiving and recording; it starts and sends nothing.
   setChannelPaused: (pairingId: string, paused: boolean, revision?: string | null) =>
     contract.setChannelPaused(pairingId, { paused, expected_revision: revision ?? null }),
   setChannelSenders: (pairingId: string, senders: string[], revision?: string | null) =>
     contract.setChannelSenders(pairingId, { senders, expected_revision: revision ?? null }),
   unpairChannel: (pairingId: string, revision?: string | null) =>
     contract.unpairChannel(pairingId, revision ? { expected_revision: revision } : {}),
-  // UX-MSG-04 — a test names no destination; it goes where the channel delivers.
+  // A test names no destination; it goes where the channel delivers.
   deliverChannelTest: (connector_id: string, text: string) =>
     contract.deliverChannelTest({ connector_id, text }),
-  // DEC-14 step 7 — take a failed or unknown delivery off the review list.
+  // Take a failed or unknown delivery off the review list.
   // Nothing is sent again; what happened to it is unchanged.
   markChannelDeliveryReviewed: (receiptId: string) => contract.markChannelDeliveryReviewed(receiptId),
   // Messages Raiker could not handle, kept until the owner decides.
   retryFailedChannelMessage: (failedId: string) => contract.retryFailedChannelMessage(failedId),
   discardFailedChannelMessage: (failedId: string) => contract.discardFailedChannelMessage(failedId),
-  // BUG-315 — the owner sends a reply held because it carries sensitive information.
+  // The owner sends a reply held because it carries sensitive information.
   sendHeldChannelReply: (receiptId: string) => contract.sendHeldChannelReply(receiptId),
   setChannelDestination: (pairingId: string, delivery_url: string | null, revision?: string | null) =>
     contract.setChannelDestination(pairingId, { delivery_url, expected_revision: revision ?? null }),
-  // ADR-0007 — a channel's bot token. The value goes in; only where it is kept comes back.
+  // A channel's bot token. The value goes in; only where it is kept comes back.
   setChannelSecret: (connectorId: string, name: string, value: string) =>
     contract.setChannelSecret(connectorId, name, { value }),
   // Linking Signal: what is left to do, and the one-time code while there is one.
@@ -435,18 +435,18 @@ export const api = {
   cancelSignalLink: () => contract.cancelSignalLink(),
   removeChannelSecret: (connectorId: string, name: string) =>
     contract.removeChannelSecret(connectorId, name),
-  // DEC-02 — everything waiting on the owner, read from each subsystem's record.
+  // Everything waiting on the owner, read from each subsystem's record.
   attention: () => contract.getAttention(),
   mcpServers: () => contract.listMcpServers(),
-  // DEC-15 step 2 — a secret for one local server. Values go in; names come back.
+  // A secret for one local server. Values go in; names come back.
   setMcpServerSecret: (serverId: string, name: string, value: string) =>
     contract.setMcpServerSecret(serverId, name, { value }),
   removeMcpServerSecret: (serverId: string, name: string) => contract.removeMcpServerSecret(serverId, name),
-  // BUG-221 — servers installed plugins *offer*. An offer is a description, not
+  // Servers installed plugins *offer*. An offer is a description, not
   // a connection: adding one posts to the ordinary create routes above, so the
   // capability gate and the audit event apply exactly as they would by hand.
   mcpOffers: () => contract.listMcpOffers(),
-  // Official remote MCP servers, as Claude's connector directory lists them.
+  // Official remote MCP servers.
   mcpDirectory: () => contract.listMcpDirectory(),
   // Whether a connected server's tools can actually be called in a turn. The
   // handshake and the agent's reach are separate facts, so the page states both.
@@ -460,13 +460,13 @@ export const api = {
     contract.readMcpResource({ server, uri }).then((body) => body.text),
   createMcpServer: (name: string, template: string) => contract.createMcpServer({ name, template }),
   connectMcpServer: (serverId: string) => contract.connectMcpServer(serverId),
-  // §13.2 item 6 — `expectedName` is the name the page showed; a profile
+  // `expectedName` is the name the page showed; a profile
   // renamed elsewhere since is refused 409 `mcp_server_conflict`.
   renameMcpServer: (serverId: string, name: string, expectedName?: string) =>
     contract.renameMcpServer(serverId, expectedName === undefined ? { name } : { name, expected_name: expectedName }),
   deleteMcpServer: (serverId: string, expectedName?: string) =>
     contract.deleteMcpServer(serverId, expectedName === undefined ? {} : { expected_name: expectedName }),
-  // MCP-HOST — a local server by its command; it runs as the owner.
+  // a local server by its command; it runs as the owner.
   createLocalMcpServer: (name: string, command: string, args: string[], env: Record<string, string>) =>
     contract.createLocalMcpServer({ name, command, args, env }),
   createRemoteMcpServer: (
@@ -489,11 +489,11 @@ export const api = {
   mcpSessions: (serverId: string) => contract.listMcpSessions(serverId),
   mcpFindings: (serverId: string) => contract.listMcpFindings(serverId),
   pauseMcpServer: (serverId: string) => contract.pauseMcpServer(serverId),
-  // MCP-HOST — this server's accepted tools: ask (follow the decision mode) or allow.
+  // This server's accepted tools: ask (follow the decision mode) or allow.
   setMcpServerCallMode: (serverId: string, mode: "ask" | "allow") =>
     contract.setMcpServerCallMode(serverId, { mode }),
   resumeMcpServer: (serverId: string) => contract.resumeMcpServer(serverId),
-  // §13.2 item 6 — `shown` is each declaration's fingerprint as the page
+  // `shown` is each declaration's fingerprint as the page
   // rendered it; a tool reworded since is refused 409 `mcp_tool_changed`.
   approveMcpTools: (serverId: string, tools: string[], shown?: Record<string, string>) =>
     contract.approveMcpTools(serverId, shown ? { tools, fingerprints: shown } : { tools }),
@@ -501,13 +501,13 @@ export const api = {
   markNotificationRead: (id: string) => contract.markNotificationRead(id),
   notificationDelivery: () => contract.notificationDelivery(),
   backups: () => contract.listBackups(),
-  // DEC-24 step 3 — how each subsystem recovers; static and content-free.
+  // How each subsystem recovers; static and content-free.
   recoveryMatrix: () => contract.getRecoveryMatrix(),
   createBackup: () => contract.createBackup(),
   verifyBackup: (backupId: string) => contract.verifyBackup(backupId),
   restoreBackup: (backupId: string) => contract.restoreBackup(backupId),
   deleteBackup: (backupId: string) => contract.deleteBackup(backupId),
-  // BUG-354 — both need an elevated session (see withFreshMfa).
+  // Both need an elevated session (see withFreshMfa).
   rotateWorkspaceKey: () => contract.rotateWorkspaceKey(),
   discardRetiredKey: (fingerprint: string) => contract.discardRetiredKey(fingerprint),
   acknowledgeHeldNotifications: (notificationIds: string[]) =>
@@ -561,13 +561,13 @@ export const api = {
   refreshProviderCatalogues: (profile_ids?: string[]) =>
     contract.refreshConnectedProviderCatalogues(profile_ids ? { profile_ids } : {}),
   codexSubscriptionStatus: () => contract.getChatgptCodexStatus(),
-  // FIXED-1390 — the answer carries the sign-in page (and a device code) for
+  // The answer carries the sign-in page (and a device code) for
   // the owner's own browser; the server no longer opens one nobody can see.
   startCodexSubscriptionLogin: (method?: "browser" | "device_code") =>
     contract.startChatgptCodexLogin(method ? { method } : null),
   cancelCodexSubscriptionLogin: () => contract.cancelChatgptCodexLogin(),
-  // BUG-259 — adopting the subscription is its own act. Reading the status no
-  // longer connects anything, so this is the only way a ChatGPT account becomes
+  // Adopting the subscription is its own act. Reading the status no
+  // longer connects anything, so this is the only way a subscription account becomes
   // one of this owner's providers.
   connectCodexSubscription: () => contract.connectChatgptCodex(),
   disconnectCodexSubscription: () => contract.disconnectChatgptCodex(),
@@ -579,7 +579,7 @@ export const api = {
   // server-side; placeholder profiles require a concrete model).
   selectModel: (profile_id: string, model?: string) =>
     contract.setModelSelection({ profile_id, model: model || null }),
-  // `workspaceId` names where an identity-linked key acts (BUG-274). It is not
+  // `workspaceId` names where an identity-linked key acts. It is not
   // a credential and is sent as an ordinary field; the server refuses a value
   // that could not safely become a header before it stores anything.
   saveModelConnection: (
@@ -604,7 +604,7 @@ export const api = {
       // Authorize the key already in this provider's environment variable; the
       // value never crosses the browser. Sent only when chosen.
       ...(useEnvironmentCredential ? { use_environment_credential: true } : {}),
-      // BUG-349 — dial a link-local answer for this connection. Sent only when
+      // Dial a link-local answer for this connection. Sent only when
       // chosen; a cloud metadata address is refused whatever this says.
       ...(allowLinkLocal ? { allow_link_local: true } : {}),
     }),
@@ -636,7 +636,7 @@ export const api = {
   // The preview is authorized by the session that carried the attachment, so
   // these paths 404 for a file this conversation never had. Nothing here
   // uploads, mutates, or downloads.
-  // ── BUG-22: conversation transcript export ──
+  // ── Conversation transcript export ──
   // The manifest is read first so the owner reviews exactly what will leave the
   // machine — which messages, which files, and the redaction policy — before a
   // format is chosen. The export itself returns the document; scope comes from
@@ -662,7 +662,7 @@ export const api = {
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url));
   },
-  // QUI-F15 — a Library item's file, fetched with the session credential (a
+  // A Library item's file, fetched with the session credential (a
   // bare <a download> cannot send one). The path is the one the Library read
   // named, so it is a route this owner can already read.
   downloadLibraryItem: async (path: string, filename: string): Promise<void> => {
@@ -674,7 +674,7 @@ export const api = {
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url));
   },
-  // ── BUG-231: the audit log, taken out of the product ──
+  // ── The audit log, taken out of the product ──
   // Asking for an export is a governed action: it passes the `audit_export`
   // gate, the policy review and the posture check, and appears in the log it
   // exported. Scope is the signed-in account, resolved server-side; the browser
@@ -704,7 +704,7 @@ export const api = {
   deleteTelemetryDestination: (destinationId: string) =>
     contract.deleteTelemetryDestination(destinationId),
   runTelemetryExport: (destinationId: string) => contract.runTelemetryExport(destinationId),
-  // BUG-276 — put a destination on a cadence the host runs, or take it off one.
+  // Put a destination on a cadence the host runs, or take it off one.
   setTelemetryCadence: (destinationId: string, cadence: string) =>
     contract.setTelemetryCadence(destinationId, { cadence }),
   // ── The Design surface ──
@@ -714,18 +714,18 @@ export const api = {
   generateImage: (body: GenerateImageRequest) => contract.generateImage(body),
   imageBytesUrl: (generationId: string) =>
     `/api/images/${encodeURIComponent(generationId)}/bytes`,
-  // UX-DESIGN-01 — the same owner-scoped bytes, as a named file to save.
+  // The same owner-scoped bytes, as a named file to save.
   imageDownloadUrl: (generationId: string) =>
     `/api/images/${encodeURIComponent(generationId)}/bytes?download=1`,
   deleteImage: (generationId: string) => contract.deleteImage(generationId),
   restoreImage: (generationId: string) => contract.restoreImage(generationId),
   purgeImage: (generationId: string) => contract.purgeImage(generationId),
-  // DEC-07 step 4 — an earlier version back as a new version on top of `head`.
+  // An earlier version back as a new version on top of `head`.
   revertImage: (headId: string, to: string) => contract.revertImage(headId, { to }),
-  // DW-11 — an export's bytes, fetched with the bearer token to be saved.
+  // An export's bytes, fetched with the bearer token to be saved.
   designExportBlob: (exportId: string): Promise<Blob> =>
     requestBlob(`/api/design/exports/${encodeURIComponent(exportId)}/bytes`),
-  // ── BUG-21: the normalised price registry ──
+  // ── The normalised price registry ──
   modelPricing: () => contract.getModelPricing(),
   refreshModelPricing: () => contract.refreshModelPricing(),
   setModelPrice: (profileId: string, body: ModelPriceRequest) =>
@@ -741,7 +741,7 @@ export const api = {
     const blob = await requestBlob(bytesPath);
     return URL.createObjectURL(blob);
   },
-  // BUG-28 — the bytes of one authorised file, for saving rather than reading.
+  // The bytes of one authorised file, for saving rather than reading.
   // Fetched with the bearer token for the same reason previews are: a bare
   // <a download> cannot send one. The server always answers
   // application/octet-stream, so nothing downloaded is ever handed to the
@@ -753,25 +753,25 @@ export const api = {
     requestBlob(
       `/api/sessions/${encodeURIComponent(sessionId)}/attachments/${encodeURIComponent(attachmentId)}/download`,
     ),
-  // BUG-27 — which exchange produced a generated file, resolved the same way
+  // Which exchange produced a generated file, resolved the same way
   // memory provenance is, so both surfaces give the same honest answers.
   attachmentProvenance: (sessionId: string, attachmentId: string) =>
     contract.getAttachmentProvenance(sessionId, attachmentId),
-  // C6 — what the turns in this conversation actually read. Labels and
+  // What the turns in this conversation actually read. Labels and
   // locators only; the material behind a chip is fetched when it is opened.
   sessionSources: (sessionId: string) => contract.listSessionSources(sessionId),
-  // C17 — which approved memories this conversation's turns were given.
+  // Which approved memories this conversation's turns were given.
   // Read live, so a memory corrected or forgotten since the turn ran reads as
   // it is now rather than as a stale copy.
   sessionRecall: (sessionId: string) => contract.listSessionRecall(sessionId),
-  // C4 — one cited source, opened at the passage the turn used. Resolution is
+  // One cited source, opened at the passage the turn used. Resolution is
   // re-run now, so a changed or unreadable source says so instead of showing a
   // passage that is no longer there.
   // `quote` is the answer sentence an inline marker terminated, when there is
   // one: it locates the run inside a source the turn read whole.
   turnSourceExcerpt: (sessionId: string, turnId: string, sourceId: string, quote = "") =>
     contract.getTurnSourceExcerpt(sessionId, turnId, sourceId, quote === "" ? {} : { quote }),
-  // BUG-27 — the passage a memory was drawn from. Every non-resolvable case
+  // The passage a memory was drawn from. Every non-resolvable case
   // comes back as a named status rather than an error.
   memorySource: (memoryId: string) => contract.getMemorySource(memoryId),
   events: (
@@ -779,7 +779,7 @@ export const api = {
   ) => contract.listEvents(params),
   brain: () => contract.getBrain(),
   /**
-   * BUG-305 — everything Raiker may read, both kinds, from one route. The two
+   * Everything Raiker may read, both kinds, from one route. The two
    * controllers stay two; the owner's question has one answer.
    */
   knowledgeSources: () => contract.listKnowledgeSources(),
@@ -817,7 +817,7 @@ export const api = {
     enabled: boolean;
   }) => contract.configureExecutionEnvironment(body),
   probeExecutionEnvironment: (profile_id: string) => contract.probeExecutionEnvironment(profile_id),
-  // BUG-194 — a boundary that persists needs a way back to a known state, or
+  // A boundary that persists needs a way back to a known state, or
   // it is worse than one that never persisted. Refused by name on a profile
   // that rebuilds itself around every command.
   resetExecutionEnvironment: (
@@ -827,10 +827,10 @@ export const api = {
   ) => contract.resetExecutionEnvironment(profile_id, { session_id, recreate }),
   selectExecutionEnvironment: (profile_id: string) =>
     contract.selectExecutionEnvironment({ profile_id }),
-  // DEC-11 step 6 — off stops what runs there and keeps the settings.
+  // Off stops what runs there and keeps the settings.
   setExecutionEnvironmentEnabled: (profile_id: string, enabled: boolean) =>
     contract.setExecutionEnvironmentEnabled(profile_id, { enabled }),
-  // DEC-11 step 6 — remove a configured target; `move_to` is required when it is the default.
+  // Remove a configured target; `move_to` is required when it is the default.
   removeExecutionEnvironment: (profile_id: string, move_to: string | null) =>
     contract.removeExecutionEnvironment(profile_id, move_to ? { move_to } : {}),
   commandRuns: (sessionId?: string) =>
@@ -852,7 +852,7 @@ export const api = {
     reviewed: { created: string[]; modified: string[]; deleted: string[]; review_revision: string; overwrite?: string[] },
   ) => contract.promoteTaskWorkspace(workspaceId, { overwrite: [], ...reviewed }),
   discardTaskWorkspace: (workspaceId: string) => contract.discardTaskWorkspace(workspaceId),
-  // SB-5 — put the project back as it was before an Apply.
+  // Put the project back as it was before an Apply.
   undoTaskWorkspacePromotion: (promotionId: string) => contract.undoTaskWorkspacePromotion(promotionId),
   // Allow-listed downloads for sandboxed commands (off until the owner turns it on).
   commandEgress: () => contract.getCommandEgress(),
@@ -861,7 +861,7 @@ export const api = {
   commandSandbox: () => contract.getCommandSandbox(),
   setCommandSandbox: (windowsBackend: "account" | "wsl" | "mxc") =>
     contract.putCommandSandbox({ windows_backend: windowsBackend }),
-  // RU-05 — measure Microsoft's MXC ProcessContainer on this PC (Windows).
+  // Measure Microsoft's MXC ProcessContainer on this PC (Windows).
   probeCommandSandboxMxc: () => contract.probeCommandSandboxMxc(),
   setupCommandSandboxWsl: (rootfsPath?: string) =>
     contract.setupCommandSandboxWsl(rootfsPath === undefined ? {} : { rootfs_path: rootfsPath }),
@@ -872,11 +872,11 @@ export const api = {
   // Preflight only. Reading a plan performs no restore; executing one still
   // goes through the governed approval path.
   checkpointRestorePlan: (id: string) => contract.getCheckpointRestorePlan(id),
-  // BUG-230 — the rewind. This asks for it; it never performs one. The server
+  // The rewind. This asks for it; it never performs one. The server
   // recomputes the preflight, records the proposal and returns an approval id,
   // and the workspace changes only when a human approves it in Approvals.
   requestCheckpointRestore: (id: string) => contract.requestCheckpointRestore(id),
-  // ── Branch from here (GAP-CHAT C14) ──────────────────────────────────
+  // ── Branch from here ──────────────────────────────────
   // A branch is a *second* conversation seeded from a checkpoint's state summary
   // and memory candidates. It rewrites nothing: the original conversation keeps
   // every turn it had, which is why — unlike a restore — it writes no workspace
@@ -908,7 +908,7 @@ export const api = {
     contract.buildSkill({ name, description, body, command_trigger: command_trigger || null }),
   renameSkill: (id: string, name: string) => contract.renameSkill(id, { name }),
   setSkillActive: (id: string, active: boolean) => contract.setSkillActive(id, { active }),
-  // 06 §3 — exact sender bindings, and where one sender's message would land.
+  // Exact sender bindings, and where one sender's message would land.
   setChannelSenderRoutes: (pairingId: string, routes: { sender_id: string; project_id: string; session_id?: string | null }[], revision?: string | null) =>
     contract.setChannelSenderRoutes(pairingId, { routes, expected_revision: revision ?? null }),
   // The persona a channel's turns answer as; null for none.
@@ -938,17 +938,17 @@ export const api = {
   diagnosticsExport: () => contract.getDiagnosticsExport(),
   // `origin: "chat"` narrows the list to conversations the owner typed. Task
   // runs live in a server-owned session that is still listed in Sessions; it is
-  // only "recent chats" that must mean chats (BUG-10).
+  // only "recent chats" that must mean chats.
   sessions: (projectId?: string, includeArchived = false, origin?: string) =>
     contract.listSessions({
       project_id: projectId,
       include_archived: includeArchived ? true : undefined,
       origin,
     }),
-  // C18 — what the owner is working on, across chats, projects and routines.
+  // What the owner is working on, across chats, projects and routines.
   // Chat search answers "where did I say that"; this answers the other question.
   workThreads: (limit = 100) => contract.listWorkThreads({ limit }),
-  // NEW-THREAD-01 — the index behind Threads. Filters and paging happen on the
+  // The index behind Threads. Filters and paging happen on the
   // server, because facets computed over one page can only ever offer what is
   // already on screen.
   workThreadPage: (options: {
@@ -957,7 +957,7 @@ export const api = {
     query?: string;
     cursor?: string | null;
     limit?: number;
-    // BUG-303 — a scope, not a filter: the two sets do not overlap and every
+    // A scope, not a filter: the two sets do not overlap and every
     // other filter applies within whichever one is read.
     archived?: boolean;
   } = {}) =>
@@ -971,7 +971,7 @@ export const api = {
     }),
   searchChats: (q: string) => contract.searchChatHistory({ q }),
 
-  // ── Web access (RAIKER-2021) ─────────────────────────────────────────
+  // ── Web access ─────────────────────────────────────────
   // What web reads may not reach. The address guard that refuses private and
   // loopback destinations is not represented here because it is not editable —
   // the read below reports it so the page can say so.
@@ -981,7 +981,7 @@ export const api = {
   addWebBlocklistRule: (rule: string, note = "") => contract.addBlocklistRule({ rule, note }),
   deleteWebBlocklistRule: (ruleId: string) => contract.deleteBlocklistRule(ruleId),
   testWebBlocklist: (host: string) => contract.testBlocklist({ host }),
-  // ── Git credential (RAIKER-2022) ─────────────────────────────────────
+  // ── Git credential ─────────────────────────────────────
   // The token is write-only across this boundary: it goes up, and no read ever
   // returns it.
   gitCredential: (sessionId?: string) =>
@@ -991,7 +991,7 @@ export const api = {
   grantGitCredential: (scope: string, sessionId?: string) =>
     contract.grantGitCredential({ scope, session_id: sessionId ?? null }),
   revokeGitCredential: () => contract.revokeGitCredential(),
-  // ADD-27 — Settings → Connections → GitHub. Nothing here carries a secret back.
+  // Settings → Connections → GitHub. Nothing here carries a secret back.
   github: () => contract.getGithubConnection(),
   githubDiscovery: () => contract.discoverGithubMethods(),
   addGithubCredential: (method: "gh_cli" | "os_helper" | "ssh" | "app_installation", selector: string) =>
@@ -1023,13 +1023,13 @@ export const api = {
   // provenance/scope/sensitivity/confidence/retention + pin; forget reuses
   // the governed forget path (human-only); incognito withholds approved
   // project memory from the turn context.
-  // UX-MEM-02/03 — the Memory page lists archived and expired records too, so
+  // The Memory page lists archived and expired records too, so
   // it can offer Restore and say what is about to lapse. Recall never reads
   // this listing; it changes what is shown, not what a turn is given.
   memories: (scope?: string, includeInactive = false) =>
     contract.listMemories(includeInactive ? { scope, include_inactive: true } : { scope }),
   memoryProposals: () => contract.listMemoryProposals(),
-  // RU-07 — the per-conversation command grant, from a command's approval card.
+  // The per-conversation command grant, from a command's approval card.
   putSessionCommandGrant: contract.putSessionCommandGrant,
   memoryRelationshipProposals: () => contract.getMemoryRelationshipProposals(),
   scanMemoryRelationships: () => contract.postMemoryRelationshipProposalsScan(),
@@ -1063,14 +1063,14 @@ export const api = {
   // Undo of a decision just made; `memory_id` names what an approval kept.
   reopenMemoryProposal: (id: string, body: { expected_decision: "approved" | "rejected"; memory_id?: string | null }) =>
     contract.reopenMemoryProposal(id, body),
-  // QUI-F20 — the owner's correction, filed as a memory proposal.
+  // The owner's correction, filed as a memory proposal.
   proposeCorrectionMemory: (body: {
     text: string;
     session_id: string;
     turn_id?: string | null;
     scope?: "user" | "project";
   }) => contract.proposeMemoryFromCorrection(body),
-  // Review 07 §2 — replace an approved fact with the owner's new wording.
+  // Replace an approved fact with the owner's new wording.
   correctMemory: (id: string, text: string, reason: string) => contract.correctMemory(id, { text, reason }),
   memoryHistory: (id: string) => contract.getMemoryHistory(id),
   changeMemoryScope: (
@@ -1089,10 +1089,10 @@ export const api = {
   setMemoryExpiry: (id: string, expiresAt: string | null) =>
     contract.setMemoryExpiry(id, { expires_at: expiresAt }),
   exportMemories: () => contract.exportMemories(),
-  // BUG-244 — what an import would actually change, before it changes anything.
+  // What an import would actually change, before it changes anything.
   previewMemoryImport: (memories: Array<Partial<MemoryControlView> & { text: string }>) =>
     contract.previewMemoryImport({ memories }),
-  // UX-MEM-08 — the owner's per-record skips travel as indices, and the server
+  // The owner's per-record skips travel as indices, and the server
   // honours them, so the receipt counts what the owner decided.
   importMemories: (
     memories: Array<Partial<MemoryControlView> & { text: string }>,
@@ -1119,7 +1119,7 @@ export const api = {
   // Memory as linked Markdown in a folder (an Obsidian vault); null stops it.
   setMemoryVault: (path: string | null) => contract.setMemoryVault({ path }),
   syncMemoryVault: () => contract.syncMemoryVault(),
-  // Review 07 §4 — a maintenance preview, then only the changes the owner picks.
+  // a maintenance preview, then only the changes the owner picks.
   memoryMaintenancePreview: () => contract.memoryMaintenancePreview(),
   applyMemoryMaintenance: (body: MemoryMaintenanceRequest) => contract.applyMemoryMaintenance(body),
   // Raiker Notes — the owner's linked-Markdown notebook.
@@ -1147,16 +1147,16 @@ export const api = {
     daily: () => contract.openDailyNote(),
     resolve: (target: string, fromPath = "") => contract.resolveNoteLink({ target, from_path: fromPath }),
   },
-  // MEM-MODE-02 — Off, Brief only or Search when relevant. Incognito still
+  // Off, Brief only or Search when relevant. Incognito still
   // wins on the server; this records the owner's choice and nothing more.
   setMemoryRecallMode: (mode: MemoryRecallMode) =>
     contract.setMemoryRecallMode({ recall_mode: mode }),
-  // MEM-03 — "auto" resolves to the best space that actually holds vectors;
+  // "auto" resolves to the best space that actually holds vectors;
   // any other value must name one, or the server refuses rather than silently
   // searching a different corpus.
   setMemoryEmbeddingBackend: (backend: string) =>
     contract.setMemoryEmbeddingBackend({ embedding_backend: backend }),
-  // MEM-10 — build the space rather than only choose between the ones that
+  // Build the space rather than only choose between the ones that
   // happen to exist. The call names the provider and the embedding model and
   // never the memories: which rows are eligible is resolved server-side from
   // the acting principal.
@@ -1164,13 +1164,13 @@ export const api = {
     contract.buildMemoryEmbeddingIndex({ provider, model }),
   enableLocalMeaning: (provider: string, model: string) =>
     contract.enableLocalMeaningSearch({ provider, model }),
-  // MEM-04 — what the runtime captured while it worked. The counts come back
+  // What the runtime captured while it worked. The counts come back
   // with the list because a page that can only count what it received cannot
   // tell an owner whether an empty list means nothing ran or everything was
   // refused on sensitivity.
   observations: () => contract.listObservations(),
   deleteObservations: (ids: string[]) => contract.deleteObservations({ observation_ids: ids }),
-  // MEM-07 — the confirmed retention sweep. The server re-derives what is due
+  // The confirmed retention sweep. The server re-derives what is due
   // and refuses anything the preview did not list, so this is a confirmation
   // rather than an instruction.
   cleanupExpiredObservations: (ids: string[]) =>
@@ -1182,14 +1182,14 @@ export const api = {
   // and performs no network call — its content still reaches a turn through the
   // brokered `github_read` tool under the connector_github_runtime gate.
   codeRepos: () => contract.listCodeRepos(),
-  // DEC-06 step 1 — where a Build turn would run, resolved by the server from
+  // Where a Build turn would run, resolved by the server from
   // the same selections a turn reads. The project is the one proposal sent.
   buildBoundary: (projectId: string | null) =>
     contract.getBuildBoundary(projectId ? { project_id: projectId } : {}),
   // Which file a path means in the selected repository, before a turn runs.
   buildFileTarget: (path: string, projectId: string | null) =>
     contract.getBuildFileTarget({ path, ...(projectId ? { project_id: projectId } : {}) }),
-  // B13 — the connected repository, one directory at a time and one bounded
+  // The connected repository, one directory at a time and one bounded
   // file at a time. Both are reads through the same path authority a turn
   // writes through, so the explorer can never reach further than the agent can.
   // With a session, both read that session's sandbox copy where it holds the
@@ -1207,25 +1207,25 @@ export const api = {
   // With a session, `task_copy` lists its sandbox edits not yet applied.
   readCodeRepoChanges: (repoId: string, sessionId: string | null = null) =>
     contract.readCodeRepoChanges(repoId, sessionId ? { session_id: sessionId } : {}),
-  // BR-D02 — where a Build turn on this repository would run: folder, branch,
+  // Where a Build turn on this repository would run: folder, branch,
   // environment and the fingerprint a turn is bound to. Read-only.
   readCodeRepoTarget: (repoId: string) => contract.readCodeRepoTarget(repoId),
-  // BR-D04 — the stored review of the current patch (null until asked for),
+  // The stored review of the current patch (null until asked for),
   // and the request that reviews it. One review per exact patch.
   readCodeRepoReview: (repoId: string) => contract.readCodeRepoReview(repoId),
-  // BR-12 — what GitHub confirmed about the pull requests Raiker opened here.
+  // What GitHub confirmed about the pull requests Raiker opened here.
   readCodeRepoPullRequests: (repoId: string) => contract.readCodeRepoPullRequests(repoId),
   reviewCodeRepoPatch: (repoId: string) => contract.reviewCodeRepoPatch(repoId),
   modelReviewCodeRepoPatch: (repoId: string, body: { model_profile?: string | null; model?: string | null }) =>
     contract.modelReviewCodeRepoPatch(repoId, body),
-  // BR-D05 — recent commits, and whether each one's Raiker trailers name a
+  // Recent commits, and whether each one's Raiker trailers name a
   // turn this account recorded. Evidence only.
   readCodeRepoProvenance: (repoId: string) => contract.readCodeRepoProvenance(repoId),
-  // BR-03 — a task worktree on a new `raiker/<name>` branch, and its removal
+  // A task worktree on a new `raiker/<name>` branch, and its removal
   // (clean only; the branch and its commits are kept).
   createCodeWorktree: (repoId: string, name: string) => contract.createCodeWorktree(repoId, { name }),
   removeCodeWorktree: (repoId: string) => contract.removeCodeWorktree(repoId),
-  // B10 — what a parser sees in the file the owner just opened.
+  // What a parser sees in the file the owner just opened.
   readCodeRepoDiagnostics: (repoId: string, path: string) =>
     contract.readCodeRepoDiagnostics(repoId, { path }),
   connectLocalRepo: (path: string) => contract.connectCodeRepo({ kind: "local", path }),
@@ -1233,11 +1233,11 @@ export const api = {
     contract.connectCodeRepo({ kind: "github", owner, repo, branch: branch || null }),
   selectCodeRepo: (repo_id: string | null) => contract.selectCodeRepo({ repo_id }),
   disconnectCodeRepo: (repoId: string) => contract.disconnectCodeRepo(repoId),
-  // B9 — the code map over the selected repository. Reading its state is
+  // The code map over the selected repository. Reading its state is
   // metadata only; rebuilding fails closed with a reason when the owner has the
   // `code_map_indexing` capability turned off.
   codeMap: () => contract.getCodeMapStatus(),
-  // B19 — completion behind an `@`-mention in the composer. Paths and languages
+  // Completion behind an `@`-mention in the composer. Paths and languages
   // only, out of the index the owner built, behind the same capability gate.
   codeMapPaths: (fragment: string, limit = 12) => contract.getCodeMapPaths({ q: fragment, limit }),
   // Named toolsets, and the one a conversation is limited to.
@@ -1245,9 +1245,9 @@ export const api = {
   createToolset: (body: ToolsetRequest) => contract.createToolset(body),
   updateToolset: (toolsetId: string, body: ToolsetRequest) => contract.updateToolset(toolsetId, body),
   deleteToolset: (toolsetId: string) => contract.deleteToolset(toolsetId),
-  // ADR-0005 — composer personas.
+  // Composer personas.
   personas: () => contract.listPersonas(),
-  // 06 §5 — project agent presets: versioned, project-bound, granting nothing.
+  // Project agent presets: versioned, project-bound, granting nothing.
   presets: (projectId: string) => contract.listPresets(projectId),
   createPreset: (projectId: string, body: PresetRequest) => contract.createPreset(projectId, body),
   setSessionPreset: (sessionId: string, presetId: string | null) => contract.setSessionPreset(sessionId, { preset_id: presetId }),
@@ -1291,7 +1291,7 @@ export const api = {
   // `attachPath` is the exception and the only path the client ever sends: the
   // owner is naming a folder they already have, which the server validates and
   // records as a grant before it becomes a root.
-  // RU-21 — `createFolder` asks the server to make the project its own folder
+  // `createFolder` asks the server to make the project its own folder
   // under `~/Raiker Projects` (named by the server) and attach it.
   createProject: (
     name: string,
@@ -1321,11 +1321,11 @@ export const api = {
   selectProject: (project_id: string | null) => contract.selectProject({ project_id }),
   deleteProject: (id: string, confirmed = false) =>
     contract.deleteProject(id, confirmed ? id : undefined),
-  // §13.2 item 6 — the editor's context carries the revision it was read at;
+  // The editor's context carries the revision it was read at;
   // one saved elsewhere since is refused 409 `project_conflict`.
-  // BR-D01 — whether a Build turn's change was verified by the project's checks.
+  // Whether a Build turn's change was verified by the project's checks.
   getBuildTurnOutcome: (sessionId: string, turnId: string) => contract.getBuildTurnOutcome(sessionId, turnId),
-  // QUI-F16 — what one turn used, read, changed and sent, from its own records.
+  // What one turn used, read, changed and sent, from its own records.
   turnReceipt: (sessionId: string, turnId: string) => contract.getTurnReceipt(sessionId, turnId),
   saveProjectContext: (id: string, context: ProjectContext) =>
     contract.saveProjectContext(id, {
@@ -1341,9 +1341,9 @@ export const api = {
   moveProject: (id: string, parent_id: string | null, revision?: string) =>
     contract.moveProject(id, { parent_id, expected_revision: revision || null }),
   archiveProject: (id: string) => contract.archiveProject(id),
-  // UX-PROJ-05 — undo an archive: the project and what was archived with it.
+  // Undo an archive: the project and what was archived with it.
   restoreProject: (id: string) => contract.restoreProject(id),
-  // UX-PROJ-07 — what a delete would remove, counted before it is asked for.
+  // What a delete would remove, counted before it is asked for.
   projectDeletionPreview: (id: string) => contract.projectDeletionPreview(id),
   session: (id: string, before?: string) => contract.getSession(id, before ? { before } : {}),
   renameSession: (id: string, title: string) => contract.renameSession(id, { title }),
@@ -1351,7 +1351,7 @@ export const api = {
   unarchiveSession: (id: string) => contract.unarchiveSession(id),
   // Pin (or unpin) a session. Organizing label only — grants nothing.
   setSessionPinned: (id: string, pinned: boolean) => contract.setSessionPinned(id, { pinned }),
-  // QUI-P02 — the conversation's profile, kept on the conversation. A label
+  // The conversation's profile, kept on the conversation. A label
   // the composer sends as a narrowing override; it grants nothing.
   setSessionProfile: (id: string, profile: "careful" | "standard" | "within_limits") =>
     announcing("profile", contract.setSessionProfile(id, { profile })),
@@ -1378,7 +1378,7 @@ export const api = {
   // schedules); omitting it lists every task visible to the account.
   tasks: (params: { session_id?: string; task_status?: string; project_id?: string } = {}) =>
     contract.listTasks(params),
-  // BUG-299 — one task at its own address, with the attempts behind its status.
+  // One task at its own address, with the attempts behind its status.
   // Home's deduplicated rows, Build's task panel and the Stop control's honest
   // "refresh to see the run's current state" all point here.
   taskDetail: (taskId: string) => contract.getTaskDetail(taskId),
@@ -1392,25 +1392,25 @@ export const api = {
     contract.setTaskRunLimit(taskId, {
       max_run_minutes: maxRunMinutes,
       ...(maxToolCalls === undefined ? {} : { max_tool_calls: maxToolCalls }),
-      // DEC-12 step 6 — left out, the stored cost limit is unchanged.
+      // Left out, the stored cost limit is unchanged.
       ...(maxRunCostUsd === undefined ? {} : { max_run_cost_usd: maxRunCostUsd }),
     }),
-  // §13.2 item 6 — a draft's own key: resending the same draft files it once.
+  // A draft's own key: resending the same draft files it once.
   createTask: (body: TaskCreateRequest, idempotencyKey?: string) => contract.createTask(body, idempotencyKey),
-  // BUG-64 — creation alone does not execute model-proposed work. This is the
+  // Creation alone does not execute model-proposed work. This is the
   // owner's separate, explicit intent to make one parked task due now.
   runTask: (taskId: string) => contract.runTask(taskId),
   // The owner opened a task's results, so none of them is new any more.
   markTaskResultsSeen: (taskId: string) => contract.markTaskResultsSeen(taskId),
-  // 06 §1 — a routine saved switched off: edited here, then activated only
+  // a routine saved switched off: edited here, then activated only
   // after the host's checks (schedule, model, destination) pass.
   updateTaskDraft: (taskId: string, body: TaskDraftUpdateRequest) => contract.updateTaskDraft(taskId, body),
   activateTaskDraft: (taskId: string) => contract.activateTaskDraft(taskId),
-  // 06 §2 — a procedure drafted from one settled turn; published only on approval.
+  // a procedure drafted from one settled turn; published only on approval.
   draftSkillFromTurn: (sessionId: string, turnId: string) => contract.draftSkillFromTurn(sessionId, turnId),
   listSkillDrafts: () => contract.listSkillDrafts(),
   decideSkillDraft: (candidateId: string, body: SkillDraftDecisionRequest) => contract.decideSkillDraft(candidateId, body),
-  // BUG-25 — ask the host to continue one parked scheduled run now. The
+  // Ask the host to continue one parked scheduled run now. The
   // scheduler does this on its own tick; this is the owner's retry for when
   // automatic continuation could not proceed, and it runs the same path.
   resumeTask: (taskId: string) => contract.resumeTask(taskId),
@@ -1418,17 +1418,17 @@ export const api = {
   // Non-streaming prompt submit; returns the final governed AgentResponse.
   submitPrompt: (body: PromptRequestBody) => contract.submitPrompt(body),
   // Issue a governed safe-boundary interrupt for one task or all active tasks in a session.
-  // DEC-22 steps 1–2 — every stop and steer this tab sends carries the tab's
+  // Every stop and steer this tab sends carries the tab's
   // id and the next number in its own count, so the server applies them in
   // the order they were sent and a retransmitted one once.
   interrupt: (body: InterruptRequestBody) =>
     contract.interrupts({ ...body, ...nextControlSequence() }),
-  // GEP-02 — what the stop switch would reach beyond the task list: the turns
+  // What the stop switch would reach beyond the task list: the turns
   // writing an answer right now and the commands still running.
   workInFlight: () => contract.workInFlight(),
   stopAll: () => contract.stopAll(),
   // ── Approvals (resolution is metadata-only: records a decision, never executes) ──
-  // QUI-P06 — "pending" means decidable: one past its time limit is left out
+  // "pending" means decidable: one past its time limit is left out
   // here, once, for every surface that counts or offers decisions. History
   // reads those through `lapsedApprovals`.
   approvals: async (statusFilter = "pending") => {
@@ -1442,25 +1442,25 @@ export const api = {
   setAvailableModels: (profileId: string, models: string[]) =>
     contract.setAvailableModels(profileId, { models }),
   approval: (id: string): Promise<ApprovalDetailView> => contract.getApproval(id),
-  // B14 — `accepted_hunks` carries the reviewer's own narrowing: hunk positions
+  // `accepted_hunks` carries the reviewer's own narrowing: hunk positions
   // in the approved diff, validated server-side against that same diff. Omitted
   // means the whole change set, which is what a decision has always meant.
   resolveApproval: (
     id: string,
     body: { approve: boolean; reason: string; accepted_hunks?: string[]; feedback?: string },
   ) => contract.resolveApproval(id, body),
-  // BUG-271 — the reviewer corrected a line rather than narrowing the change.
+  // The reviewer corrected a line rather than narrowing the change.
   // An edit is a *different action*, so this is not a field on the decision: it
   // denies the proposal in front of the owner and raises theirs in its place,
   // with its own preview, its own hash and its own approval. Nothing executes.
   replaceApproval: (id: string, body: { patch?: string; text?: string; reason?: string }) =>
     contract.replaceApprovalWithEdit(id, body),
-  // B2 — non-streaming continuation of a turn that was parked for this approval.
+  // Non-streaming continuation of a turn that was parked for this approval.
   resumeAfterApproval: (id: string) => contract.resumeAfterApproval(id),
-  // BUG-24 — parked turns this account may continue right now, whoever resolved
+  // Parked turns this account may continue right now, whoever resolved
   // the approval and wherever they resolved it. Ids only; polling changes
   // nothing, and the server still enforces exactly-once resumption.
-  /** RU-14 — turns the owner paused in this conversation and has not resumed. */
+  /** Turns the owner paused in this conversation and has not resumed. */
   pausedTurns: (sessionId: string) => contract.listPausedTurns(sessionId),
   resumableTurns: (sessionId?: string) =>
     contract.listResumableTurns(sessionId ? { session_id: sessionId } : {}),
@@ -1474,7 +1474,7 @@ export const api = {
   activateRuntimeMode: (mode_name: string, reason: string) =>
     contract.activateRuntimeMode({ mode_name, reason }),
   disableRuntimeMode: (reason: string) => contract.disableRuntimeMode({ reason }),
-  // §13.2 item 6 — `expected_state` / `expected` is what the page showed; the
+  // `expected_state` / `expected` is what the page showed; the
   // server refuses 409 `capability_conflict` when it no longer holds that.
   setCapabilityState: (
     capability: string,

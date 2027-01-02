@@ -1,4 +1,4 @@
-"""The goal coordinator (PA-D01, PA-D02).
+"""The goal coordinator.
 
 It is deliberately small and model-independent. It decides which step is due,
 reserves budget, files that step as an ordinary governed task, reads the task's
@@ -223,7 +223,7 @@ class GoalCoordinator:
             raise GoalError("goal_action_not_allowed", f"{action}:{goal['status']}")
 
     def accept(self, owner: str, goal_id: str, base_revision: int) -> None:
-        """Draft → ready under the profile Settings binds for this goal (PA-D02)."""
+        """Draft → ready under the profile Settings binds for this goal."""
         goal = self._goal(owner, goal_id)
         self._require_action(goal, "accept")
         if not any(c["mandatory"] for c in goal["criteria"]):
@@ -233,7 +233,7 @@ class GoalCoordinator:
         if not goal.get("model_profile") or not goal.get("model"):
             # A step with no model runs on whatever an empty selection resolves
             # to, which is neither what the owner chose nor what the profile was
-            # asked about (FIXED-1054).
+            # asked about.
             raise GoalError("goal_needs_model")
         if not self.store.is_configured_model(owner, str(goal["model_profile"]), str(goal["model"])):
             raise GoalError("goal_model_not_configured")
@@ -507,7 +507,7 @@ class GoalCoordinator:
           so a step's delegated work stops too and nothing is claimed after.
         * **Pause** parks step tasks that are filed but not yet claimed. A run
           already in flight parks at its next safe boundary as a paused turn,
-          and a command it is running is frozen (RU-14); nothing is abandoned
+          and a command it is running is frozen; nothing is abandoned
           half way (Stop does that).
         * **Resume** makes parked tasks due again, atomically on their status,
           so two presses run each once; a step whose turn parked continues
@@ -538,7 +538,7 @@ class GoalCoordinator:
                         ("Paused with its goal", utc_now(), task.task_id),
                     ).rowcount
             elif action_type == "pause" and task.status in {"running", "continuing"}:
-                # RU-14 — a step in flight parks at its next safe boundary, as
+                # A step in flight parks at its next safe boundary, as
                 # Chat's Pause does, and a command it is running freezes now.
                 self.store.request_turn_pause(task.run_session_id, owner)
                 self._commands().freeze_session(task.run_session_id)
@@ -625,7 +625,7 @@ class GoalCoordinator:
         if current is None or pinned is None or (current.profile_id, current.version) != (
             pinned.profile_id, pinned.version
         ):
-            # PROF-03 — the boundary this work was accepted under is not the
+            # The boundary this work was accepted under is not the
             # one Settings states now. Pause at this safe boundary; Resume
             # revalidates against the new one.
             self.pause(owner, goal_id, None, reason="profile_changed")
@@ -734,7 +734,7 @@ class GoalCoordinator:
         return True
 
     def _build_verified(self, owner: str, steps: list[dict[str, Any]]) -> list[str] | None:
-        """BUG-355 — the turn ids proving every step verified, or ``None``.
+        """The turn ids proving every step verified, or ``None``.
 
         Each step's task ran its Build turn in the task's own conversation; the
         last turn there is judged exactly as Build's outcome line judges it
@@ -769,7 +769,7 @@ class GoalCoordinator:
         return proofs
 
     def _destination_confirmed(self, owner: str, steps: list[dict[str, Any]]) -> list[str] | None:
-        """BUG-355 — the read-back receipts proving every step's write landed, or ``None``.
+        """The read-back receipts proving every step's write landed, or ``None``.
 
         A step counts only when its own conversation holds a destination
         receipt the destination confirmed on read-back (a GitHub pull request
@@ -853,7 +853,7 @@ class GoalCoordinator:
         # but the batch stopped (budget reserve lost a race). Next pass files them.
 
     def _assess(self, owner: str, goal: dict[str, Any], *, from_states: tuple[str, ...]) -> None:
-        """Completed only when every mandatory criterion has evidence (PA-D01)."""
+        """Completed only when every mandatory criterion has evidence."""
         goal = self._goal(owner, str(goal["goal_id"]))
         self._auto_evidence(goal)
         mandatory = [c for c in goal["criteria"] if c["mandatory"]]
@@ -886,7 +886,7 @@ class GoalCoordinator:
         return advanced
 
     def profile_changed(self, owner: str) -> int:
-        """PROF-03 — pause each of the owner's active goals the change moved."""
+        """Pause each of the owner's active goals the change moved."""
         paused = 0
         for active_owner, goal_id in goal_store.active_goals(self.store):
             if active_owner != owner:
@@ -950,7 +950,7 @@ def _provider_in(store: Any, owner: str, profile: ExecutionProfile, provider: st
 
 
 def failed_step_reason(summary: str | None) -> str:
-    """AG-4 — why a step's task failed, as a code the goal page can say.
+    """Why a step's task failed, as a code the goal page can say.
 
     A step whose run did not finish carries its task's reason, so the goal page
     says the host stopped it (and that it was not run again) rather than only

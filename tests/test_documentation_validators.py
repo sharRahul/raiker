@@ -1,6 +1,6 @@
 """The five documentation validators run in the ordinary suite.
 
-``VERIFICATION_PLAN.md`` lists them as required local checks, and until this
+The verification plan lists them as required local checks, and until this
 file only one of them ran in CI — in a workflow of its own, a separate runner
 that checked out the tree and installed Python to grep five documents. Two
 others (documentation truthfulness and the single-user runtime markers) ran

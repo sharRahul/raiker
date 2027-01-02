@@ -36,7 +36,7 @@ def _check(name: str, status: str, reason: str, metadata: dict[str, object] | No
 
 
 class Verifier:
-    """Deterministic Phase 1/2 verifier.
+    """Deterministic verifier.
 
     This is not a semantic-correctness proof. It performs safety and result-shape checks:
     tool-call schema validation, confirmation that denied/approval-required actions did not

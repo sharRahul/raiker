@@ -5,7 +5,7 @@ import { chooseModelForTurn, signInAsOwner, useHostedModel } from "./hosted-prov
 import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL } from "./live";
 
 /**
- * BUG-302 — an event's summary says what that event did.
+ * An event's summary says what that event did.
  *
  * `sessions-reopened-typed-answer.png` is what this replaces: four near-identical
  * rows of `raiker:table {"caption": …` under a rendered table that already said

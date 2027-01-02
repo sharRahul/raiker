@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Models and connections: selection, pricing, capacity, provider catalogues,
-context usage and diagnostics (GCR-43).
+context usage and diagnostics.
 
 One part of :class:`raiker.control.dashboard.DashboardService`, which inherits it. Every method
 is typed against the whole store (``self: DashboardService``), so a call into another
@@ -85,7 +85,7 @@ LOCAL_RUNTIME_PROVIDERS: frozenset[str] = frozenset({"ollama", "llama.cpp", "mlx
 def _declared(raw: Any, key: str) -> bool | None:
     """A capability the profile states, or ``None`` when it says nothing.
 
-    UX-MODEL-04 — the comparison renders ``None`` as Unknown. Collapsing an
+    The comparison renders ``None`` as Unknown. Collapsing an
     absent key to ``False`` would print "No" for a fact nobody established.
     """
     value = (raw or {}).get(key)
@@ -141,7 +141,7 @@ class ModelService:
             ),
             None,
         )
-        # BUG-270 — what this machine actually has. Detection is a PATH lookup
+        # What this machine actually has. Detection is a PATH lookup
         # cached in a row, so this read never contacts anything; `detect` only
         # re-probes a runtime whose row is missing or an hour old.
         from raiker.models import local_presence
@@ -171,7 +171,7 @@ class ModelService:
         )
         deployed_profile_ids = frozenset(profile_id for profile_id, _ in configured_pairs)
         # The implicit native default is adopted only when it names a model this
-        # machine can actually serve. Before BUG-270 a fresh install adopted it
+        # machine can actually serve. Before this was fixed a fresh install adopted it
         # unconditionally, which is how `gemma4:31b-cloud` reached the Global
         # model control and both composer chips on a host with no Ollama. An
         # *explicit* selection is still honoured whatever detection says — the
@@ -192,7 +192,7 @@ class ModelService:
                 else None
             )
         )
-        # The persisted per-profile model override (e.g. an Ollama/OpenAI model
+        # The persisted per-profile model override (e.g. a local or hosted model
         # picked at selection time) is what the runtime actually binds, so the
         # selected profile card shows it instead of the profile's placeholder.
         override = state.model if state is not None and state.model else None
@@ -269,7 +269,7 @@ class ModelService:
             and _runs_on_this_platform(p)
         )
 
-        # E2E-2 (2026-11-29) — a llama.cpp slot is named for the model it
+        # A llama.cpp slot is named for the model it
         # serves ("Qwen3.5-9B"), not only "Local GGUF", wherever a profile is.
         served_names = _served_model_names(self.store, acting_principal_id)
 
@@ -312,7 +312,7 @@ class ModelService:
                 usage_admin_configured=bool(
                     saved_connection and saved_connection.get("admin_api_key")
                 ),
-                # BUG-274 — whether a workspace is named, never which one. The
+                # Whether a workspace is named, never which one. The
                 # card needs to know the field is filled so it can say so and
                 # offer to clear it; the value itself stays in the vault.
                 workspace_configured=bool(
@@ -422,7 +422,7 @@ class ModelService:
             # A slot earns a place here by being deployed, which is what writes
             # its configured model.
             #
-            # BUG-270 — the same reasoning covers a profile that names a
+            # The same reasoning covers a profile that names a
             # *third-party* model the machine may not have. `ollama-local` ships
             # `gemma4:31b-cloud`, which is not a slot alias, so it passed the
             # test above and reached every picker and both composer chips on a
@@ -510,7 +510,7 @@ class ModelService:
     def _advisor_readiness_fields(
         self: DashboardService, readiness_service: Any, acting_principal_id: str | None
     ) -> dict[str, Any]:
-        """Readiness for the exact model a consult would call (BUG-82).
+        """Readiness for the exact model a consult would call.
 
         Resolved through the same per-profile pin the chat chain uses, so a
         hosted advisor chosen in Models → Routing is the model reported on —
@@ -745,7 +745,7 @@ class ModelService:
     def _resolve_facts(self: DashboardService, profile: Any, model: str, principal_id: str | None) -> Any:
         """Merge owner override, cached provider report, and shipped config.
 
-        BUG-21 — the normalised price registry is consulted first, because it is
+        The normalised price registry is consulted first, because it is
         the only source that carries effective dating and the cache-write and
         cache-read components. Its answer is exact-model-id only, so a model the
         registry has never seen falls through to the pre-registry resolution
@@ -810,7 +810,7 @@ class ModelService:
         owner_principal_id: str,
         timing: list[tuple[int, int]] | None = None,
     ) -> dict[str, Any] | None:
-        """QUI-F16 — one turn's receipt, or ``None`` when it is not this owner's.
+        """One turn's receipt, or ``None`` when it is not this owner's.
 
         Read from the turn's audit events. The cost is priced at the rate of the
         model that served the turn, through the same resolution the context
@@ -874,7 +874,7 @@ class ModelService:
             receipt["local"] = bool(getattr(profile, "local_only", False)) and not self._profile_is_billable(profile)
         # Found 2026-11-07 (beta round) — a local runtime's cloud model
         # (`gpt-oss:20b-cloud`) was receipted *no charge · nothing left this
-        # computer* while the composer said *Sent to ollama.com*. BUG-340's rule:
+        # computer* while the composer said *Sent to ollama.com*. The rule:
         # a model whose name says Cloud runs off the device, and its provider
         # may bill for it, so it is neither local nor free.
         cloud_model = bool(model) and str(model).strip().lower().endswith(("-cloud", ":cloud"))
@@ -897,7 +897,7 @@ class ModelService:
     def task_receipt(
         self: DashboardService, task_id: str, *, user_id: str | None, owner_principal_id: str
     ) -> dict[str, Any] | None:
-        """QUI-F16 for a task — every turn of its own conversation, summed.
+        """Every turn of its own conversation, summed.
 
         The same per-turn receipts Chat shows, added up: the models that
         answered, the cost (``unknown`` as soon as one billable turn has no
@@ -1064,7 +1064,7 @@ class ModelService:
             provider_total = _priced_total(matching) if matching else None
 
         price = facts.price if facts is not None else None
-        # BUG-21 — a billable conversation with no exact rate says so. Silence
+        # A billable conversation with no exact rate says so. Silence
         # here reads as "free", which is the one thing it certainly is not.
         price_unknown = bool(billable and price is None)
         registered = None
@@ -1429,7 +1429,7 @@ class ModelService:
         effective_from: str | None = None,
         reason: str | None = None,
     ) -> ControlResult:
-        """Set or clear one model's administrator price override (BUG-21).
+        """Set or clear one model's administrator price override.
 
         Both input and output absent clears the override, returning the model to
         its provider-published or documented rate. An override is administrator
@@ -1632,7 +1632,7 @@ class ModelService:
         except ProviderPolicyError as exc:
             return _remembered("policy_denied", safe_error(str(exc)))
         except ModelProviderError as exc:
-            # BUG-257 — each error class keeps its own reason. A provider that
+            # Each error class keeps its own reason. A provider that
             # answered 401 was reached perfectly well; flattening it to
             # `provider_unreachable` sends the owner to check their network for
             # a key the provider rejected.
@@ -1642,7 +1642,7 @@ class ModelService:
         except Exception as exc:  # noqa: BLE001 — network/parse failures fail closed
             return _remembered("unavailable", safe_error(type(exc).__name__))
         # A successful listing is the one moment Raiker legitimately hears from
-        # the provider, so whatever it published about its models (Anthropic's
+        # the provider, so whatever it published about its models (the hosted provider's
         # context window, OpenRouter's prices) is cached here for the meter and
         # the cost rows to read without a second round trip.
         if acting_principal_id:
@@ -1657,7 +1657,7 @@ class ModelService:
                 ModelFactsStore(self.store).save_provider_facts(
                     acting_principal_id, profile.provider, list(models)
                 )
-            # BUG-21 — the same listing is the provider's own price feed, so it
+            # The same listing is the provider's own price feed, so it
             # also lands in the effective-dated registry. Recording is idempotent:
             # a catalogue whose rates have not moved writes no history row.
             with contextlib.suppress(Exception):
@@ -1790,7 +1790,7 @@ class ModelService:
         try:
             from raiker.models.connections import get_model_connection
 
-            # GCR-02 — the question is whether `effective` would run, so ask it
+            # The question is whether `effective` would run, so ask it
             # without building anything: a built provider is a live client to
             # close.
             ModelProviderFactory(
@@ -2032,7 +2032,7 @@ class ModelService:
         return tuple(gaps)
 
 
-#: DEC-24 step 1 — below these, free space on the workspace's volume is named on
+#: Below these, free space on the workspace's volume is named on
 #: *Needs your attention*. Absolute and relative together: a large volume can be
 #: 4% free and fine, a small one 20% free and nearly full.
 STORAGE_LOW_BYTES = 2 * 1024**3
@@ -2060,7 +2060,7 @@ def storage_space(workspace_root: Any) -> StorageSpace:
     return StorageSpace(state=state, free_bytes=usage.free, total_bytes=usage.total)
 
 
-#: DEC-24 step 1 — below these, memory available to new work is named on *Needs
+#: Below these, memory available to new work is named on *Needs
 #: your attention*. Set low on purpose: an operating system keeps memory busy
 #: with caches it gives back on demand, so only what is *available* counts, and
 #: a machine running at 10% available is ordinary, not an incident.
@@ -2163,7 +2163,7 @@ def _model_locations(profile: Any, services: Mapping[str, Any], model: str) -> d
     llama.cpp or MLX server itself, from a file on this disk, on a loopback
     port, so the model it serves runs here. Before 2026-11-07 the slot fell
     through to *Where it runs is not confirmed* while its receipt said
-    *nothing left this computer* (RT-GPU-02).
+    *nothing left this computer*.
     """
     if not profile.local_only:
         return {}
@@ -2183,7 +2183,7 @@ def _loopback(endpoint: str) -> bool:
 
 
 def _rate_limited_until(readiness: Any) -> str | None:
-    """MD-5 — the stored "ask again after" time, while it is still ahead."""
+    """The stored "ask again after" time, while it is still ahead."""
     from raiker.models.readiness import rate_limited_until
 
     until = rate_limited_until(readiness)
@@ -2196,9 +2196,9 @@ _OFF_MACHINE = frozenset({"remote_hosted", "private_network"})
 
 
 def _effective_endpoint_kind(profile: Any, saved_connection: dict[str, str] | None) -> str:
-    """Where this profile's requests actually go, for this owner (BUG-352).
+    """Where this profile's requests actually go, for this owner.
 
-    A custom OpenAI-compatible card is shipped pointing at ``127.0.0.1``; once
+    A custom chat-completions card is shipped pointing at ``127.0.0.1``; once
     the owner saves an endpoint on their network or the internet, the card's
     posture, route line and off-machine counts must follow that endpoint, not
     the shipped default. Profiles without a saved endpoint keep their shipped

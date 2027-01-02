@@ -1,4 +1,4 @@
-"""BR-D01 — a Build turn claims only what its own records and the owner's checks support."""
+"""A Build turn claims only what its own records and the owner's checks support."""
 
 from __future__ import annotations
 

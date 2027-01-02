@@ -1,4 +1,4 @@
-"""§13.2 item 6 — a creating request sent twice creates once.
+"""A creating request sent twice creates once.
 
 Owner-scoped and payload-bound: the same owner, key and body get the first
 answer again; the same key on a different body is refused; another owner's key

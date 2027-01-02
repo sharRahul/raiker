@@ -29,7 +29,7 @@
   let eventRead = 0;
   let eventScope = "";
 
-  // BUG-254 — a connected subscription states how much of its own window is
+  // A connected subscription states how much of its own window is
   // left as part of a turn. Shown here because this is where an owner comes to
   // ask "what is going on right now", and hitting a limit mid-turn is exactly
   // the thing that page should have warned about. Only providers that actually
@@ -47,7 +47,7 @@
   }
 
   /*
-   * REM-ACTIVITY — the timeline first, the raw forms one press away.
+   * The timeline first, the raw forms one press away.
    *
    * Everyday audit questions arrive here already scoped: a task links to its
    * own events, an approval links to the turn that raised it. The page
@@ -95,7 +95,7 @@
     }
   }
 
-  // ── BUG-231 — the record, taken out of the product ─────────────────────
+  // ── The record, taken out of the product ─────────────────────
   // An audit trail that cannot leave is not usable as evidence in a review, an
   // incident write-up, or a second tool. Asking for an export is itself a
   // governed action and appears in the log it exported; what comes out carries
@@ -292,7 +292,7 @@
       </button>
     </p>
   {/if}
-  <!-- UX-5 — a table wider than the screen scrolls sideways; the region takes
+  <!-- A table wider than the screen scrolls sideways; the region takes
        focus so a keyboard can scroll it too (axe scrollable-region-focusable). -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="card list-card" tabindex="0" role="region" aria-label="Events">
@@ -315,14 +315,14 @@
               <span class="mono">{ev.actor}</span>
               {#if ev.machine_identity}<IdentityChip identity={ev.machine_identity} />{/if}
             </td>
-            <td>
+            <td class="risk-cell" class:none={!ev.risk_level}>
               <span class={`risk ${riskTone(ev.risk_level)}`}>{ev.risk_level ?? "—"}</span>
             </td>
-            <td class="summary-cell">{ev.summary ?? "—"}</td>
+            <td class="summary-cell" class:none={!ev.summary}>{ev.summary ?? "—"}</td>
             <td class="mono ids">
-              {shortId(ev.session_id)}{ev.turn_id ? ` · ${shortId(ev.turn_id)}` : ""}
+              <span>{shortId(ev.session_id)}</span>{#if ev.turn_id}<span class="dot" aria-hidden="true">·</span><span>{shortId(ev.turn_id)}</span>{/if}
             </td>
-            <td title={ev.timestamp}>{relativeTime(ev.timestamp)}</td>
+            <td class="when" title={ev.timestamp}>{relativeTime(ev.timestamp)}</td>
           </tr>
         {/each}
       </tbody>
@@ -331,6 +331,7 @@
 {/if}
 
 <style>
+  .ids .dot { margin: 0 0.35em; }
   .subscriptions {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
@@ -405,7 +406,7 @@
   .apply {
     margin-bottom: 2px;
   }
-  /* REM-ACTIVITY — the scope strip. Never folded, because reading a filtered
+  /* The scope strip. Never folded, because reading a filtered
      timeline as the whole record is the one way this page could mislead. */
   .scope {
     margin: 0 0 var(--space-3);
@@ -434,6 +435,12 @@
     color: var(--text-2);
     white-space: nowrap;
   }
+  /* The turn goes under its session when the row is short of room, so When
+     stays on screen. */
+  @media (min-width: 60.01rem) and (max-width: 90rem) {
+    .ids > span { display: block; }
+    .ids > .dot { display: none; }
+  }
   .risk {
     font-size: var(--text-xs);
     font-weight: 500;
@@ -452,5 +459,23 @@
     border-color: var(--warn-border);
     background: var(--warn-soft);
     color: var(--warn);
+  }
+  /* Too narrow for six columns: each event is a short record, so the summary
+     and the time are read without scrolling sideways. */
+  @media (max-width: 60rem) {
+    .table, .table tbody { display: block; }
+    .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .table tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+    .table tbody tr:last-child { border-bottom: 0; }
+    .table td { padding: 0; border: 0; min-width: 0; }
+    /* Wide enough that only the time fits beside it, so every record has the
+       same lines whatever it holds. */
+    .table .type-cell { flex: 1 0 calc(100% - 7rem); max-width: none; font-weight: 500; }
+    .table .when { order: 1; color: var(--text-3); font-size: var(--text-sm); }
+    .table .summary-cell { order: 2; flex: 1 0 100%; width: auto; overflow-wrap: anywhere; }
+    .table .risk-cell { order: 3; }
+    .table .actor { order: 4; white-space: normal; }
+    .table .ids { order: 5; }
+    .table .none { display: none; }
   }
 </style>

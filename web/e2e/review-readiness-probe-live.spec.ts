@@ -38,7 +38,7 @@ test("Test on a connected provider card resolves the pinned model's readiness", 
     if (r.url().includes("/api/")) calls.push(`← ${r.status()} ${r.url().replace(BASE, "")}`);
   });
 
-  // BUG-248 — the shared sign-in rather than a copy of it.
+  // The shared sign-in rather than a copy of it.
   await signInAsOwner(page, BASE);
 
   // The Models redesign removed the Hosted tab this spec waited for; the

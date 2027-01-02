@@ -1,4 +1,4 @@
-"""ADR-0007 — Telegram, Discord and Slack asked outward, with a token kept in Raiker."""
+"""Telegram, Discord and Slack asked outward, with a token kept in Raiker."""
 
 from __future__ import annotations
 

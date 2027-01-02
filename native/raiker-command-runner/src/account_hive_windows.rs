@@ -1,4 +1,4 @@
-//! Elevated registry-hive reset for the pool accounts (SB-1).
+//! Elevated registry-hive reset for the pool accounts.
 //!
 //! The profile scrub runs as the account and empties every per-user key it
 //! can. One key it cannot: `Software\Microsoft\SystemCertificates\Root\

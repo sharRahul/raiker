@@ -222,7 +222,7 @@ class TestReads:
     def test_models_carry_the_comparison_facts_and_keep_unknown_unknown(
         self, client: TestClient, app: FastAPI
     ) -> None:
-        # UX-MODEL-04 — the comparison table's tools, vision and rate come from
+        # The comparison table's tools, vision and rate come from
         # the profile's own declarations and the price resolution. A profile
         # that says nothing about vision reports null (Unknown), not false.
         store = SQLiteStore(app.state.workspace_root)
@@ -264,7 +264,7 @@ class TestReads:
     def test_a_task_has_an_address_that_shows_its_attempts(
         self, client: TestClient, app: FastAPI, mark_model_ready: Callable[..., None]
     ) -> None:
-        """BUG-299 — the destination Home's rows and the Stop control promised."""
+        """The destination Home's rows and the Stop control promised."""
         mark_model_ready(app.state.workspace_root)
         token = _token(client)
         created = client.post(
@@ -418,7 +418,7 @@ class TestReads:
         # execution has already started.
         assert tracks_edge["is_active"] is False
 
-    # BUG-09 — the live view showed a finished task's last *step*, which is not
+    # The live view showed a finished task's last *step*, which is not
     # what ended it. A terminal task reports its outcome, and a failure that
     # arrived without words still reports the reason the manager recorded.
     def test_brain_reports_a_finished_tasks_outcome_not_its_last_step(
@@ -453,7 +453,7 @@ class TestReads:
     def test_brain_source_is_explicit_and_inside_the_knowledge_boundary(
         self, bootstrapped_workspace: Path, client: TestClient
     ) -> None:
-        """BUG-88 — a source is addressed within a named root, never the workspace.
+        """A source is addressed within a named root, never the workspace.
 
         The workspace at large is not addressable, so a folder sitting beside
         the runtime directory is not something the graph can be pointed at.

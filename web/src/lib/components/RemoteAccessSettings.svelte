@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * BUG-347 / BUG-358 — Settings → Security → Remote access.
+   * Settings → Security → Remote access.
    *
    * Rows first (state, connection, two-step sign-in, HTTPS), one action each.
    * Changing it is a guided dialog: choose how other devices reach Raiker,
@@ -459,13 +459,13 @@
 {/if}
 
 <style>
-  /* FIXED-1404 — card titles at the size every other Settings card uses; they
+  /* Card titles at the size every other Settings card uses; they
      were the browser's h2, larger than the section's own heading above them. */
   .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 600; }
   .setting-row {
     display: grid;
-    /* FIXED-1391 — a fixed action column, so values line up down the page
-       whether a row has one button, two, or none. BUG-359: a max-content
+    /* A fixed action column, so values line up down the page
+       whether a row has one button, two, or none. A max-content
        column grew on the Remote access row (Change and Turn off), so that
        row's coloured state sat left of every other value; the column is now
        fixed wide enough for two small buttons. */
@@ -497,7 +497,7 @@
     font-size: var(--text-sm);
   }
   .choices { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
-  /* FIXED-1407 — the generic `label` rule below made each option a column, so
+  /* The generic `label` rule below made each option a column, so
      its radio sat on a line of its own above the title. */
   .choice {
     display: flex;

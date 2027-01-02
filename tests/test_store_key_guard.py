@@ -1,4 +1,4 @@
-"""DEC-24 step 6 — a missing or wrong key never makes a new, empty workspace.
+"""A missing or wrong key never makes a new, empty workspace.
 
 Before this, ``ensure_app_key`` treated "no key file" as "first use" whatever
 else was in the workspace. A key file that had gone missing beside an existing

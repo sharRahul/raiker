@@ -1,11 +1,10 @@
 /**
- * RU-09 — first run's *This machine* and *Posture* steps, on a workspace
+ * First run's *This machine* and *Posture* steps, on a workspace
  * nothing has touched (its own host, so the main live host is not used up):
  *
  *   raiker-web --workspace <fresh> --port 8767 --no-browser
  *
- * RAIKER_LIVE_FIRST_RUN_BASE names it. Live cases
- * (docs/architecture/WEB_APP_LIVE_TEST.md): RT-FIRSTRUN-01, RT-FIRSTRUN-02.
+ * RAIKER_LIVE_FIRST_RUN_BASE names it.
  */
 import { join } from "node:path";
 
@@ -44,8 +43,8 @@ test("RT-FIRSTRUN-02 — Posture is chosen and applied", async ({ page }) => {
   const modeResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/api/settings/composer-approval-mode" && response.ok());
   await page.getByRole("button", { name: /^Decide later/ }).click();
 
-  // B3 — no device, voice or installation screen: the model step leads to Posture.
-  // RT-FIRSTRUN-02 — Show the host's available default, then apply Read-only.
+  // No device, voice or installation screen: the model step leads to Posture.
+  // Show the host's available default, then apply Read-only.
   await expect(title).toHaveText("Here is how I'll work for you.", { timeout: 30_000 });
   const posture = page.getByTestId("first-run-posture");
   const [sandbox, mode] = await Promise.all([sandboxResponse.then(response => response.json()), modeResponse.then(response => response.json())]);

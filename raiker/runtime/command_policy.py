@@ -258,7 +258,7 @@ _FORBIDDEN: dict[NodeKind, str] = {
 }
 
 
-#: Claude Code always stops for a person on a command this long: nobody reviews
+#: Nobody reviews
 #: ten thousand characters, so a command that size is refused rather than run.
 MAX_COMMAND_CHARS = 10_000
 
@@ -269,7 +269,7 @@ def assert_single_command(source: str) -> list[str]:
     A command that cannot be read one way only — an unterminated quote, a
     trailing escape — is refused as well: what the owner approves must be what
     runs, and an ambiguous line can mean something else to the program reading
-    it. Claude Code treats a command it cannot parse the same way.
+    it.
     """
     if len(source) > MAX_COMMAND_CHARS:
         raise CommandRejected("command_too_long", f"{len(source)} characters")
@@ -292,7 +292,7 @@ def assert_single_command(source: str) -> list[str]:
 #: Constructs still refused inside a compound command. Pipes and the three
 #: list operators are allowed because each part is checked as its own
 #: command; these are not, because what they run or touch cannot be read off
-#: the command line (the same split Claude Code makes).
+#: the command line.
 _COMPOUND_FORBIDDEN: dict[NodeKind, str] = {
     kind: reason for kind, reason in _FORBIDDEN.items()
     if kind not in _SEGMENT_OPERATORS
@@ -544,7 +544,7 @@ _WRITING_FLAGS = ("-o", "--output", "--ext-diff", "--textconv")
 
 
 def is_read_only_command(source: str) -> bool:
-    """True when every part of *source* only reads, as Claude Code's list does.
+    """True when every part of *source* only reads.
 
     A read-only command still passes every other check — the workspace
     boundary, protected paths, per-binary flags — when it runs; this only

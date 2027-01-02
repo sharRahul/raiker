@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Knowledge Map reads and the owner's source and folder grants (GCR-43).
+"""Knowledge Map reads and the owner's source and folder grants.
 
 One part of :class:`raiker.control.dashboard.DashboardService`, which inherits it. Every method
 is typed against the whole store (``self: DashboardService``), so a call into another
@@ -88,7 +88,7 @@ class _SourceReviewWalk:
 def _walk_source_for_review(path: Path, base: Path) -> _SourceReviewWalk:
     """Walk *path* for an indexing plan, under four budgets that actually bind.
 
-    NEW-MAP-03. The previous walk was ``path.rglob("*")`` with a counter that
+    The previous walk was ``path.rglob("*")`` with a counter that
     only advanced on entries it accepted, so everything it skipped was free:
     every directory, every hidden path, every name under ``node_modules``, every
     file it could not ``stat``. A cap of 5,000 therefore bounded the *answer*
@@ -197,10 +197,10 @@ def _walk_source_for_review(path: Path, base: Path) -> _SourceReviewWalk:
     )
 
 
-#: BUG-218 — how a tool is named on the Knowledge Map, where it differs from the
+#: How a tool is named on the Knowledge Map, where it differs from the
 #: transcript. The registry's labels are written for a transcript line ("Check
 #: the weather"); a graph node has room for a noun ("Weather"). Anything unlisted
-#: uses the registry's own label (OPT-13), so a new tool is named once.
+#: uses the registry's own label, so a new tool is named once.
 TOOL_LABELS: dict[str, str] = {
     "read_file": "Read file",
     "write_file": "Write file",
@@ -237,7 +237,7 @@ TOOL_LABELS: dict[str, str] = {
 
 
 #: What a cited source is drawn *as*. A file the answer quoted should look like
-#: a file on the map, not like a generic citation — the whole complaint BUG-218
+#: a file on the map, not like a generic citation — the complaint this
 #: answers is that the map showed runtime bookkeeping where the owner expected
 #: their own material.
 CONTEXT_NODE_TYPES: dict[str, str] = {
@@ -254,7 +254,7 @@ CONTEXT_NODE_TYPES: dict[str, str] = {
 }
 
 
-#: BUG-218 — a Chat and a Build session are different work. `sessions.origin`
+#: A Chat and a Build session are different work. `sessions.origin`
 #: already distinguished them and the map drew both as one green dot.
 SESSION_NODE_TYPES: dict[str, str] = {
     "chat": "conversation",
@@ -640,7 +640,7 @@ class KnowledgeService:
             "examples": [scope_path(root, example) for example in walk.examples],
             "warnings": warnings,
             "review_cap": REVIEW_ACCEPTED_FILE_BUDGET,
-            # NEW-MAP-03 — what the walk actually cost, and why it stopped if it
+            # What the walk actually cost, and why it stopped if it
             # did. A partial answer that does not say it is partial is the
             # defect this replaced, one level up.
             "visited_entries": walk.visited,
@@ -654,7 +654,7 @@ class KnowledgeService:
     def save_brain_preferences(
         self: DashboardService, settings: dict[str, Any], *, owner_principal_id: str
     ) -> BrainPreferencesSaved:
-        # REM-MAP-04 adds `viewMode`: which of the two readings of the
+        # This adds `viewMode`: which of the two readings of the
         # workspace the owner chose. The allowlist is why it has to be named
         # here — a key the server does not know is dropped in silence, so a
         # preference that looks saved and comes back at its default is the
@@ -714,7 +714,7 @@ class KnowledgeService:
         ]
         nodes = [BrainNodeView(f"principal:{principal_id}", "user", "You", "active")]
         edges: list[BrainEdgeView] = []
-        # BUG-218 — projects, which the map never drew even though the colour
+        # Projects, which the map never drew even though the colour
         # for them was already defined. A session belongs to one, and "which
         # work belongs together" is the first question a map of your work is
         # asked.
@@ -727,7 +727,7 @@ class KnowledgeService:
 
         for session in sessions:
             node_id = f"session:{session.session_id}"
-            # BUG-218 — a Chat and a Build session were the same green dot. They
+            # A Chat and a Build session were the same green dot. They
             # are different work and the store already knows which is which;
             # `origin` was simply never read here.
             origin = (getattr(session, "origin", "") or "chat").lower()
@@ -809,7 +809,7 @@ class KnowledgeService:
                     str(agent["status"]) == "running",
                 )
             )
-        # BUG-218 — one node per *tool*, not one per event: most event-index
+        # One node per *tool*, not one per event: most event-index
         # rows typed `tool` are lifecycle bookkeeping, and a map of them hides
         # the chats, context and files underneath.
         #
@@ -838,7 +838,7 @@ class KnowledgeService:
             )
             edges.append(BrainEdgeView(f"session:{session_key}", node_id, "used"))
 
-        # BUG-218 — what the answers actually came from. `turn_sources` is the
+        # What the answers actually came from. `turn_sources` is the
         # citation record and the map never read it, so a map of the owner's
         # work showed no context at all. A source is drawn as the thing it is:
         # a cited file is a file node, a fetched page is a source node.
@@ -859,7 +859,7 @@ class KnowledgeService:
             # drawing the same file twice.
             if node_id not in context_nodes:
                 context_nodes.add(node_id)
-                # MEM-14 — a citation whose file has since been deleted is drawn
+                # A citation whose file has since been deleted is drawn
                 # as `missing` rather than omitted. Note-taking apps keep
                 # unresolved links for the same reason: "this answer rested on
                 # something that is gone" is more useful than a tidier map, and
@@ -883,7 +883,7 @@ class KnowledgeService:
                 )
             edges.append(BrainEdgeView(f"session:{cited['session_id']}", node_id, "grounded_in"))
 
-        # BUG-218 — files the owner attached to a conversation. Metadata only;
+        # Files the owner attached to a conversation. Metadata only;
         # the stored bytes are never read to draw a node.
         for attached in self.store.list_session_attached_files(
             sorted(session_ids), owner_principal_id=principal_id
@@ -913,7 +913,7 @@ class KnowledgeService:
                     node_id, "memory", f"Memory · {memory.scope}", "available", memory.sensitivity
                 )
             )
-            # BUG-218 — a memory whose source event fell outside the event
+            # A memory whose source event fell outside the event
             # window still anchors to the work that produced it: the session is
             # the durable fallback, never an orphaned node.
             if memory.source_event_id in event_ids:
@@ -930,7 +930,7 @@ class KnowledgeService:
                 # Neither reachable: the owner still owns it, and an anchored
                 # node is more honest than a floating one.
                 edges.append(BrainEdgeView(f"principal:{principal_id}", node_id, "remembers"))
-        # MEM-06 — reviewed entity facts are first-class graph records. Every
+        # Reviewed entity facts are first-class graph records. Every
         # relation remains connected to the approved memory that evidenced it;
         # an edge can therefore be inspected instead of trusted as inference.
         entity_nodes: set[str] = set()

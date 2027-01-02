@@ -1,4 +1,4 @@
-"""DW-10 — what can be checked about a design before it is exported, and what cannot.
+"""What can be checked about a design before it is exported, and what cannot.
 
 Each check reports one of four states and never more than it knows:
 

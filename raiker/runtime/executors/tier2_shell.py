@@ -7,7 +7,12 @@ from typing import TYPE_CHECKING, Any
 
 from raiker.execution.code_placement import HOST_NETWORK_CODE_CAPABILITY
 from raiker.execution.commands.missing_module import missing_module_note
-from raiker.execution.commands.service import CommandService, CommandServiceError
+from raiker.execution.commands.service import (
+    BACKGROUND_TIMEOUT_SECONDS,
+    CommandService,
+    CommandServiceError,
+    time_limit_note,
+)
 from raiker.runtime.executors.base import ExecutionResult
 
 if TYPE_CHECKING:
@@ -16,12 +21,19 @@ if TYPE_CHECKING:
 
 
 def _with_module_note(summary: str, result: Mapping[str, Any]) -> str:
-    """A failed run's summary, plus why when it could not import a module the owner has (BD-5)."""
+    """A failed run's summary, plus why when it could not import a module the owner has."""
     if result.get("returncode") == 0:
         return summary
     output = f"{result.get('stderr') or ''}\n{result.get('stdout') or ''}"
     note = missing_module_note(output)
     return f"{summary} {note}" if note else summary
+
+
+def _ended(what: str, returncode: Any, result: Mapping[str, Any], timeout: float) -> tuple[str, str | None]:
+    """How a run ended: the start of its summary, and its reason code when it failed."""
+    if result.get("state") == "timed_out":
+        return f"{what} did not finish. {time_limit_note(timeout)}", "command_timed_out"
+    return f"{what} exit {returncode}", None if returncode == 0 else f"exit_code:{returncode}"
 
 
 UNREACHABLE = "native_sandbox_executable_unreachable"
@@ -98,7 +110,7 @@ class ShellExecutor:
     ) -> None:
         self._workspace_root = Path(workspace_root).resolve()
         self._commands = command_service or CommandService.for_workspace(self._workspace_root)
-        # BUG-308 — true only for the instance `HostNetworkCodeExecutor` holds,
+        # True only for the instance `HostNetworkCodeExecutor` holds,
         # which the router reaches after `host_network_code_execution`'s own
         # switch and decision mode. Anything else that runs code is placed in
         # the sandbox or refused by the command service.
@@ -177,6 +189,15 @@ class ShellExecutor:
                 runs[-1][2].append(part.argv)
             else:
                 runs.append((part.operator, list(part.argv), []))
+        if action.arguments.get("background"):
+            if len(runs) != 1 or runs[0][2] or redirect is not None:
+                return ExecutionResult(
+                    ok=False, capability=self.capability, action_id=action.action_id,
+                    reason_code="command_background_one_program",
+                    summary="Nothing was started: a background command is one program, without `&&`, "
+                    "pipes or output redirection.",
+                )
+            return self._start_in_background(action, principal, runs[0][1], cwd, max_output)
         stdout_all: list[str] = []
         stderr_all: list[str] = []
         run_ids: list[str] = []
@@ -242,7 +263,12 @@ class ShellExecutor:
         assert last is not None
         stdout = "".join(stdout_all)
         stderr = "".join(stderr_all)
-        git_hint = git_in_a_command_hint(stderr) if returncode else None
+        run_hint = git_in_a_command_hint(stderr) if returncode else None
+        if last.get("state") == "timed_out":
+            run_hint = (
+                f"{time_limit_note(timeout)} If it needs longer, such as a server, run it again "
+                "with background set to true."
+            )
         saved_to: str | None = None
         if redirect is not None:
             denied = self._save_output(redirect.path, stdout, append=redirect.append, cwd=cwd)
@@ -256,13 +282,14 @@ class ShellExecutor:
                 )
             saved_to = redirect.path
             stdout = ""
+        ended, reason = _ended("Shell command", returncode, last, timeout)
         return ExecutionResult(
             ok=returncode == 0,
             capability=self.capability,
             action_id=action.action_id,
-            reason_code=None if returncode == 0 else f"exit_code:{returncode}",
+            reason_code=reason,
             summary=_with_module_note(
-                f"Shell command exit {returncode} ({len(stdout.encode())}b out, {len(stderr.encode())}b err).",
+                f"{ended} ({len(stdout.encode())}b out, {len(stderr.encode())}b err).",
                 last,
             ),
             artifacts={
@@ -274,8 +301,48 @@ class ShellExecutor:
                 "run_id": run_ids[-1] if len(run_ids) == 1 else ",".join(run_ids),
                 "receipt_digest": digests[-1] if len(digests) == 1 else (",".join(digests) or None),
                 "truncated": truncated,
-                **({"hint": git_hint} if git_hint else {}),
+                **({"hint": run_hint} if run_hint else {}),
                 **({"saved_to": saved_to} if saved_to else {}),
+            },
+        )
+
+    def _start_in_background(
+        self, action: GovernedAction, principal: Principal, argv: list[str], cwd: str, max_output: int
+    ) -> ExecutionResult:
+        """The same command under the same authority; only the turn does not wait for it."""
+        try:
+            run = self._commands.start(
+                owner_principal_id=_command_owner(self._commands, action, principal),
+                acting_principal_id=principal.principal_id,
+                session_id=action.origin_session_id or action.session_id,
+                turn_id=action.turn_id or "turn_unavailable",
+                action_id=action.action_id,
+                authority_kind=action.authority_kind,
+                authority_id=action.authority_id,
+                command=shlex.join(argv),
+                argv=argv,
+                cwd=cwd,
+                timeout_seconds=BACKGROUND_TIMEOUT_SECONDS,
+                max_output_bytes=max_output,
+                background=True,
+                host_network_code=self._host_network_code,
+            )
+        except CommandServiceError as exc:
+            hint = missing_program_hint(argv[0]) if exc.reason_code == UNREACHABLE else None
+            return ExecutionResult(
+                ok=False, capability=self.capability, action_id=action.action_id,
+                reason_code=exc.reason_code,
+                summary=hint or "Shell execution blocked by governed command lifecycle.",
+                artifacts={"hint": hint} if hint else {},
+            )
+        return ExecutionResult(
+            ok=True, capability=self.capability, action_id=action.action_id,
+            summary="Started in the background.",
+            artifacts={
+                "run_id": run.run_id,
+                "state": run.state.value,
+                "background": True,
+                "next": "It is running. Use background_run with this run_id to poll, log, wait or kill.",
             },
         )
 
@@ -351,13 +418,14 @@ class ProcessExecutor:
                 reason_code=exc.reason_code,
                 summary="Process execution blocked by governed command lifecycle.",
             )
+        ended, reason = _ended("Process", result["returncode"], result, timeout)
         return ExecutionResult(
             ok=result["returncode"] == 0,
             capability=self.capability,
             action_id=action.action_id,
-            reason_code=None if result["returncode"] == 0 else f"exit_code:{result['returncode']}",
+            reason_code=reason,
             summary=_with_module_note(
-                f"Process exit {result['returncode']} ({result['stdout_bytes']}b out, {result['stderr_bytes']}b err).",
+                f"{ended} ({result['stdout_bytes']}b out, {result['stderr_bytes']}b err).",
                 result,
             ),
             artifacts={
@@ -374,7 +442,7 @@ class ProcessExecutor:
 
 
 class HostNetworkCodeExecutor:
-    """Code that runs with this machine's network, once the owner has said so (BUG-308).
+    """Code that runs with this machine's network, once the owner has said so.
 
     The router reclassifies a ``shell`` or ``process`` action whose program runs
     code — ``python``, ``node``, ``npm``, ``npx`` — to

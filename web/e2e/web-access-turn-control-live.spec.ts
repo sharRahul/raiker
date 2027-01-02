@@ -1,18 +1,18 @@
 /**
- * B12/C7 and B17/C13 against a running `raiker-web` — the evidence behind those
+ * A live check against a running `raiker-web` — the evidence behind those
  * four entries.
  *
- * Not a mocked shell: the runtime holds a real Anthropic credential entered
+ * Not a mocked shell: the runtime holds a real hosted provider credential entered
  * through the product's own Models page, the turns below reach the provider, the
  * page the agent reads is fetched from the real internet, and every screenshot
  * is the shipped product running its own endpoints.
  *
- *   B12/C7 — the agent can read a page. The `web_fetch` capability is off, so
+ *   The agent can read a page. The `web_fetch` capability is off, so
  *            the first attempt is *withheld with the reason and the control that
  *            changes it*; once the owner enables the gate and raises the decision
  *            mode, the same request fetches a real page and quotes it back. A
  *            host outside the owner's egress allowlist is still refused.
- *   B17/C13 — the owner can stop and steer a turn that is already running. The
+ *   The owner can stop and steer a turn that is already running. The
  *            composer's Send becomes Stop safely (or Queue) while a turn streams; a
  *            steer reaches the model as the owner's own words at the next safe
  *            boundary, and a stop ends the turn as **stopped**, keeping what it
@@ -46,7 +46,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -242,7 +242,7 @@ test("B17/C13 — the owner stops a running turn, and it ends as stopped", async
   );
   await page.getByRole("button", { name: "Send", exact: true }).click();
 
-  // FIXED-1306 — Send morphs into Stop safely while the turn runs; there is
+  // Send morphs into Stop safely while the turn runs; there is
   // no separate turn-control Stop button any more.
   const composer = page.getByRole("group", { name: "Message composer" });
   const stop = composer.getByRole("button", { name: "Stop safely", exact: true });

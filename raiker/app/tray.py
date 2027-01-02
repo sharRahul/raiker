@@ -229,7 +229,7 @@ def _exchange(base_url: str, secret: str) -> str | None:
     # On a fresh workspace the host answers 409 until the owner completes the
     # setup wizard. This daemon thread lives only as long as the host, so keep
     # waiting instead of silently removing the tray five seconds into first run.
-    # BUG-362 — the secret is one-time: a request the client abandons after the
+    # The secret is one-time: a request the client abandons after the
     # host consumed it can never succeed again. Give a host busy with first run
     # time to answer, and treat 401 as final rather than polling it forever.
     while True:

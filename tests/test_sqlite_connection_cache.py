@@ -25,7 +25,7 @@ def _open_descriptors() -> int | None:
     """This process's open file descriptors, or ``None`` where unobservable.
 
     Linux exposes them as ``/proc/self/fd``. The bound this asserts is the
-    point of BUG-50, so where the count cannot be read the caller falls back to
+    point, so where the count cannot be read the caller falls back to
     the cache size — the thing that was actually unbounded.
     """
     if not sys.platform.startswith("linux"):
@@ -122,7 +122,7 @@ def test_workspace_invalidation_closes_and_rekeys_on_next_read(
 def test_many_workspaces_do_not_grow_the_cache_or_the_descriptor_count(
     tmp_path: Path,
 ) -> None:
-    """BUG-50 — opening far more workspaces than the limit stays bounded.
+    """Opening far more workspaces than the limit stays bounded.
 
     Before the bound, opening 50 workspaces in one process raised its open
     descriptors from 4 to 154 and released none of them.
@@ -151,7 +151,7 @@ def test_many_workspaces_do_not_grow_the_cache_or_the_descriptor_count(
 def test_eviction_keeps_the_warm_workspace_and_drops_the_stalest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """FIXED-91's property survives the bound for a workspace still in use."""
+    """The property survives the bound for a workspace still in use."""
     close_cached_connections()
     monkeypatch.setenv("RAIKER_SQLITE_CONNECTION_CACHE_LIMIT", "2")
 
@@ -190,8 +190,7 @@ def test_a_threadpool_does_not_multiply_the_bound_by_its_worker_count(
 ) -> None:
     """The ceiling is process-wide, not per thread.
 
-    A request threadpool serving many instance workspaces is the case BUG-50
-    names. Each worker only ever evicts its own handles, so the allowance a
+    A request threadpool serving many instance workspaces is the case described here. Each worker only ever evicts its own handles, so the allowance a
     thread gives itself has to shrink as more threads take up the cache.
     """
     close_cached_connections()
@@ -289,7 +288,7 @@ def test_one_thread_never_closes_another_live_thread_handle(
 def test_a_recycled_thread_id_cannot_adopt_an_exited_workers_connection(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """GCR-37 — ownership is a token this module mints, not a platform number.
+    """Ownership is a token this module mints, not a platform number.
 
     Thread identifiers are reused as soon as the thread holding one exits, and
     these connections are opened with ``check_same_thread=False``. Keyed by

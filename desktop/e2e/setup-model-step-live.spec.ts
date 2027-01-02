@@ -2,7 +2,7 @@
 /**
  * The first-run Model step, and Design's composer, in Raiker's desktop window.
  *
- * Owner report, 2026-11-15: with OpenAI, Anthropic and OpenRouter connected and
+ * Owner report, 2026-11-15: with the chat-completions provider, the hosted provider and OpenRouter connected and
  * their models listed, the only action at the foot of the Model step was
  * "Decide later", so nothing said a default still had to be chosen. The step
  * now says "Choose a default model to continue to Privacy" beside a Continue
@@ -126,7 +126,7 @@ test("the Model step saves the selected default before opening device checks", a
   await hint.scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(SHOTS, "setup-model-1-before-choice.png") });
 
-  // Choose Haiku 4.5 from Anthropic's list.
+  // Choose the small hosted model from the hosted provider's list.
   await page.getByRole("group", { name: "Anthropic" }).getByRole("button", { name: "Choose a model" }).click();
   const picker = page.getByRole("dialog", { name: "Anthropic models" });
   await picker.getByRole("button", { name: /^Use / }).first().click();
@@ -143,7 +143,7 @@ test("the Model step saves the selected default before opening device checks", a
     new URL(response.url()).pathname === "/api/setup" && response.request().method() === "PUT" && response.ok(),
   );
   await next.click();
-  // B3 — the model step leads straight to how Raiker asks.
+  // The model step leads straight to how Raiker asks.
   await expect(title).toHaveText("Here is how I'll work for you.", { timeout: 30_000 });
   await page.screenshot({ path: join(SHOTS, "setup-model-3-how-i-ask.png") });
   const choice = {

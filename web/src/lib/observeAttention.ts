@@ -1,5 +1,5 @@
 /**
- * REM-OBSERVE — what, on this overview, is actually an exception.
+ * What, on this overview, is actually an exception.
  *
  * Observability's Overview asked five good operational questions and answered
  * every one of them whether or not there was anything to say. On a working
@@ -15,11 +15,11 @@
  * with rules in it:
  *
  * * **Healthy work is not an exception.** A queued or running task is progress.
- *   REM-HOME-02 settled this for Home when the attention rail counted every
+ *   An earlier change settled this for Home when the attention rail counted every
  *   active task and a healthy nightly routine made the board permanently claim
  *   something needed the owner; the same rule holds here.
  * * **Unknown is not healthy.** A read that failed is reported as unknown, with
- *   what could not be read named. NEW-HOME-01 was the same defect from the
+ *   what could not be read named. This was the same defect from the
  *   other side: a caught diagnostics failure became `0 issues`, and `0 issues`
  *   became "nothing needs you".
  * * **Containment comes first and is never folded away.** A security signal in
@@ -53,7 +53,7 @@ export interface AttentionItem {
   href: string;
   linkLabel: string;
   /**
-   * QUI-L11 — what the runtime itself reported, for the card's *Technical
+   * What the runtime itself reported, for the card's *Technical
    * details*. Absent when the title already is the runtime's own words.
    */
   technical?: string;
@@ -78,7 +78,7 @@ export interface AttentionInputs {
   security: SecurityHealth[] | null | undefined;
   unreadNotifications: number | null;
   /**
-   * FIXED-1426 follow-through — the background indexer's last pass, in the
+   * The background indexer's last pass, in the
    * owner's words (`backgroundIndexCopy`). Optional and never an all-clear on
    * its own: absent means it was not read, and only an `attention` tone is an
    * issue here; Memory › Engine keeps the full status.
@@ -144,7 +144,7 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
         linkLabel: "See which checks failed",
       });
     }
-    // BUG-347 — how this host is reached. A forwarded request refused on the
+    // How this host is reached. A forwarded request refused on the
     // local listener is an owner who pointed a proxy at the wrong place; a
     // proxy listener makes this host public, which is said, not folded away.
     const remote = inputs.diagnostics.remote_access;
@@ -230,7 +230,7 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
         technical: `start ${remote.start_outcome}`,
       });
     }
-    // BUG-322 — a damaged search index fails every search through it. The
+    // A damaged search index fails every search through it. The
     // host checks on its tick and records the answer; reading the record here
     // is what puts it above the fold instead of inside Diagnostics.
     for (const index of (inputs.diagnostics.search_indexes ?? []).filter((row) => row.state === "damaged")) {
@@ -247,7 +247,7 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
         technical: `${index.index_name}: ${index.state}${index.damaged_count ? ` (${index.damaged_count} damaged)` : ""}`,
       });
     }
-    // DEC-24 step 1 — the scheduler's queue. A running host claims due work
+    // The scheduler's queue. A running host claims due work
     // within a tick, so work that has waited five minutes is a scheduler that
     // is not keeping up; while Raiker is paused, waiting is what was asked for.
     const queue = inputs.diagnostics.scheduler_queue;
@@ -274,7 +274,7 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
         });
       }
     }
-    // DEC-24 step 1 — resource pressure. A full disk fails the database, a
+    // Resource pressure. A full disk fails the database, a
     // backup and an update's staging all at once, so it is named while there
     // is still room to act. The host reads the volume when this page asks.
     const space = inputs.diagnostics.storage_space;
@@ -314,7 +314,7 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
         linkLabel: "See runtime health",
       });
     }
-    // DEC-24 step 1 — memory, the other pressure that fails work slowly and
+    // Memory, the other pressure that fails work slowly and
     // without a reason. Only what the system says is *available* counts; memory
     // held by caches is given back on demand and is not pressure.
     const memory = inputs.diagnostics.memory_pressure;
@@ -331,7 +331,7 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
         linkLabel: "See runtime health",
       });
     }
-    // QUI-L11 — one card per unset setting, in the words Home uses and with
+    // One card per unset setting, in the words Home uses and with
     // the fix that settles it; the runtime's own sentence stays in the card's
     // technical details.
     inputs.diagnostics.missing_config.forEach((sentence, index) => {
@@ -419,7 +419,7 @@ export function attentionItems(inputs: AttentionInputs): AttentionItem[] {
  * What an empty attention list is allowed to claim.
  *
  * Only the inputs that were actually read. A page that says "nothing needs you"
- * over a failed read is the NEW-HOME-01 defect, and the honest sentence names
+ * over a failed read is the earlier defect, and the honest sentence names
  * the scope of the all-clear rather than implying a whole-runtime one.
  */
 export function allClearSentence(inputs: AttentionInputs): string {

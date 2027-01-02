@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Where each voice engine runs: processor or GPU, and how many threads.
 
-Voice spec §7, placement policy:
+Placement policy:
 
 1. A local thinking model keeps priority on the GPU; voice uses what is left.
 2. Whisper goes on the GPU only if, after everything already planned, free
@@ -43,7 +43,7 @@ class Placement:
 class VoicePlan:
     fits: bool
     placements: tuple[Placement, ...]
-    #: One sentence for the owner (spec §6.2, Resources).
+    #: One sentence for the owner (shown under Resources).
     sentence: str
     #: When it does not fit: the next smaller profile to offer.
     smaller_profile: str | None = None

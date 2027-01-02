@@ -1,4 +1,4 @@
-// 06 §5 — choosing a preset is explicit and says which version the next turns use.
+// Choosing a preset is explicit and says which version the next turns use.
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";
@@ -17,6 +17,13 @@ describe("PresetPicker", () => {
     await fireEvent.change(screen.getByLabelText("Preset"), { target: { value: "pst_1" } });
     expect(set).toHaveBeenCalledWith("sess_a", "pst_1");
     expect(await screen.findByText("Next turns use Reporting (version 2).")).toBeInTheDocument();
+  });
+
+  it("takes no room when there is nothing to choose or save", async () => {
+    const read = vi.spyOn(api, "presets").mockResolvedValue({ presets: [] });
+    render(PresetPicker, { props: { projectId: "proj_a", sessionId: null } });
+    await vi.waitFor(() => expect(read).toHaveBeenCalled());
+    await vi.waitFor(() => expect(screen.queryByLabelText("Preset")).toBeNull());
   });
 
   it("waits for a conversation before switching", async () => {

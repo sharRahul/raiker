@@ -1,5 +1,5 @@
 /**
- * C6 and C4 against a running `raiker-web` — an answer that says where it came
+ * A live check against a running `raiker-web` — an answer that says where it came
  * from, and a source that opens at the passage it used.
  *
  * The gap this closes is a correctness one, not a polish one: Chat could read
@@ -39,7 +39,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -105,7 +105,7 @@ test("an answer drawn from a workspace file cites it, and the ledger is under th
   // The answer is really drawn from the file.
   await expect(page.getByRole("main")).toContainText(/14 March 2029/, { timeout: 60_000 });
 
-  // C6 — the ledger: what this turn actually read, under the answer that used
+  // The ledger: what this turn actually read, under the answer that used
   // it. It exists because the runtime recorded a call, not because the model
   // mentioned anything.
   const strip = page.getByRole("region", { name: "Sources this answer used" }).last();
@@ -116,12 +116,12 @@ test("an answer drawn from a workspace file cites it, and the ledger is under th
 
 test("the inline marker the model wrote is a chip, and it opens the source at the passage", async () => {
   test.setTimeout(180_000);
-  // C6 — `[s1]` in the answer is rendered as a control, not left as characters.
+  // `[s1]` in the answer is rendered as a control, not left as characters.
   const chip = page.locator(".message-bubble-raiker .md-cite").first();
   await expect(chip).toBeVisible({ timeout: 30_000 });
   await chip.click();
 
-  // C4 — the pane opens on the document *and* marks the passage the turn used,
+  // The pane opens on the document *and* marks the passage the turn used,
   // rather than making the owner find it again by eye.
   const inspector = page.getByRole("complementary", { name: "File preview" });
   await expect(inspector).toBeVisible({ timeout: 60_000 });
@@ -174,7 +174,7 @@ test("an attached document is citable, and opens at the passage it contributed",
 test("Build gets the same account, opened where the citation is", async () => {
   test.setTimeout(420_000);
   // Build receives the same `cite_as` markers as Chat, so it owes the same
-  // answer. It has no inspector pane (B13/B14), so the passage opens inline
+  // answer. It has no inspector pane, so the passage opens inline
   // under the citation rather than in a pane that does not exist.
   await page.goto(`${BASE}/#/build`);
   const composer = page.getByLabel("Describe the change");

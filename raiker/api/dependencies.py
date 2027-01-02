@@ -1,4 +1,4 @@
-"""The request-scoped values every route module shares (OPT-04).
+"""The request-scoped values every route module shares.
 
 The workspace off the application and the authenticated caller are read here
 once, not redefined per route module. A module imports the one it needs, so

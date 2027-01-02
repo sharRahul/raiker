@@ -1,5 +1,5 @@
 /**
- * UX-CHAT-04 — what Chat's background-work toggle says before it is opened.
+ * What Chat's background-work toggle says before it is opened.
  *
  * The toggle was an icon with no label and no count, so the one place Chat
  * shows work running on its own looked like a layout control, and a run that
@@ -54,7 +54,7 @@ export function backgroundLabel(summary: BackgroundSummary | null): string {
 }
 
 /**
- * QUI-Q05 — whether Chat shows its background-work toggle at all.
+ * Whether Chat shows its background-work toggle at all.
  *
  * A toggle reading "Background" over nothing was a control with no job. It
  * appears when something is running, waiting or failed today; the

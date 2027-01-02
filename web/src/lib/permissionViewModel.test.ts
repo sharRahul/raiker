@@ -1,5 +1,5 @@
 /*
- * NEW-PERM-02 — one effective permission model, and the two races it has to
+ * One effective permission model, and the two races it has to
  * survive: a refresh that left before a change was confirmed, and a bulk
  * request that is refused partway through.
  *

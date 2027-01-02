@@ -1,4 +1,4 @@
-"""BUG-305 — one answer to "what can Raiker read", over both kinds of source.
+"""One answer to "what can Raiker read", over both kinds of source.
 
 Raiker has two, and they are genuinely different objects. A **managed file** is
 bytes Raiker holds, copied into its own storage. A **granted folder** is

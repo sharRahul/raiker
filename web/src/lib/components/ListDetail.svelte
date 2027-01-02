@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
   /**
-   * QUI-L02 — layout B, list and detail.
+   * Layout B, list and detail.
    *
    * A list of same-height rows on the left and the selected item on the right,
    * at most 680 px wide. Long lists never become long pages: the list scrolls
@@ -199,7 +199,7 @@
   class="list-detail"
   class:empty={items.length === 0}
   bind:this={container}
-  style:grid-template-columns={items.length === 0 || listWidth === null ? undefined : `${listWidth}px auto minmax(20rem, 1fr)`}
+  style:grid-template-columns={items.length === 0 || listWidth === null ? undefined : `${listWidth}px auto minmax(min(20rem, 50%), 1fr)`}
 >
   <div class="list-column" bind:this={listColumn}>
     {#if matches !== undefined && items.length > 0}
@@ -276,7 +276,8 @@
 <style>
   .list-detail {
     display: grid;
-    grid-template-columns: minmax(15rem, 22rem) auto minmax(20rem, 1fr);
+    /* Beside a page's own menu on a tablet both minimums no longer fit: share it. */
+    grid-template-columns: minmax(min(15rem, 40%), 22rem) auto minmax(min(20rem, 50%), 1fr);
     align-items: start;
     gap: 0;
     min-height: 0;
@@ -296,6 +297,11 @@
     }
     .list-detail .list-rows {
       max-height: 40vh;
+    }
+    /* The list scrolls inside its own height: a line says where it ends. */
+    .list-detail .detail-column {
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--border);
     }
   }
   .list-column {

@@ -1,25 +1,24 @@
 /**
  * Beta release plan round, 2026-11-07 — the items closed this round, checked
- * against a running host (docs/architecture/WEB_APP_LIVE_TEST.md,
- * "Beta release plan round").
+ * against a running host.
  *
  * Needs a host on RAIKER_LIVE_BASE whose owner already connected at least one
  * hosted provider and an Ollama model through Models (the provider-validation
  * spec and the Ollama step of this round do that), and RAIKER_LIVE_WORKSPACE
  * pointing at that host's workspace, for the sandbox-copy harness.
  *
- * RT-BETA-01  Settings › About & updates names the release stage and signature
- * RT-BETA-02  Settings › Privacy lists where requests go right now
- * RT-BETA-03  Models › Add labels non-beta providers Experimental
- * RT-BETA-04  Connections asks once more before adding an experimental service
- * RT-BETA-05  Design labels image generation Preview
- * RT-BETA-06  A host that cannot run commands: amber chip and a disabled Run
- * RT-BETA-07  Build review: isolated-copy header, conflict, Overwrite, Apply
- * RT-BETA-08  Build review: Discard leaves the project unchanged
- * RT-BETA-09  axe: no serious or critical violation on any destination at 1440, 1280, 1024
- * RT-BETA-10  QUI-G01 size budgets hold for Chat, Build, Models and Settings
- * RT-BETA-11  Account and Backups are Settings sections of their own
- * RT-BETA-12  Build review: an Apply can be undone (SB-5)
+ * Settings › About & updates names the release stage and signature
+ * Settings › Privacy lists where requests go right now
+ * Models › Add labels non-beta providers Experimental
+ * Connections asks once more before adding an experimental service
+ * Design labels image generation Preview
+ * A host that cannot run commands: amber chip and a disabled Run
+ * Build review: isolated-copy header, conflict, Overwrite, Apply
+ * Build review: Discard leaves the project unchanged
+ * Axe: no serious or critical violation on any destination at 1440, 1280, 1024
+ * Size budgets hold for Chat, Build, Models and Settings
+ * Account and Backups are Settings sections of their own
+ * Build review: an Apply can be undone
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -101,7 +100,7 @@ test("RT-BETA-04 — Connections asks once more before adding an experimental se
 test("RT-BETA-05 — Design labels image generation Preview", async ({ page }) => {
   await open(page, "design");
   await expect(page.getByRole("tab", { name: "Images · Preview" })).toBeVisible();
-  await expect(page.getByTestId("image-preview-note")).toContainText("not been verified end to end");
+  await expect(page.getByTestId("image-preview-note")).toContainText("Hosted image providers are not yet");
   await capture(page, join(SHOTS, "05-design-preview.png"));
 });
 
@@ -124,7 +123,7 @@ test("RT-BETA-06 — a host that cannot run commands shows it, and Run waits", a
 });
 
 function plantCopy(owner: string, session: string, mode: "changes" | "conflict"): string {
-  return execFileSync("python", ["scripts/live_task_copy_harness.py", WORKSPACE, owner, session, mode], {
+  return execFileSync(process.env.RAIKER_LIVE_PYTHON ?? "python", ["scripts/live_task_copy_harness.py", WORKSPACE, owner, session, mode], {
     cwd: REPO,
     encoding: "utf8",
   }).trim();

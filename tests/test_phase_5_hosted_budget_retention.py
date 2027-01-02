@@ -22,7 +22,7 @@ def store(workspace: Path) -> SQLiteStore:
     return SQLiteStore(workspace)
 
 
-# ── RAIKER-5401: Hosted Routines ──
+# ── Hosted Routines ──
 
 
 def test_hosted_routine_crud(store: SQLiteStore) -> None:
@@ -56,7 +56,7 @@ def test_hosted_routine_persists(workspace: Path) -> None:
     assert len(list_r) == 1
 
 
-# ── RAIKER-5501: Budget Records ──
+# ── Budget Records ──
 
 
 def test_budget_crud(store: SQLiteStore) -> None:
@@ -91,7 +91,7 @@ def test_budget_persists(workspace: Path) -> None:
     assert len(store2.list_budget_records()) == 1
 
 
-# ── RAIKER-5601: Retention Policies ──
+# ── Retention Policies ──
 
 
 def test_retention_policy_crud(store: SQLiteStore) -> None:
@@ -127,7 +127,7 @@ def test_retention_policy_persists(workspace: Path) -> None:
     assert len(store2.list_retention_policies()) == 1
 
 
-# ── RAIKER-5601: Backup Manifests ──
+# ── Backup Manifests ──
 
 
 def test_backup_manifest_crud(store: SQLiteStore) -> None:

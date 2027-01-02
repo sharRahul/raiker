@@ -116,7 +116,7 @@ def _relay_replacement_outcome(
 def _record_resume_outcome(
     request: Request, store: SQLiteStore, approval_id: str, outcome: dict[str, Any]
 ) -> ResumeHandle:
-    """Attach the decision's outcome to the turn it unblocked, if there is one (B2).
+    """Attach the decision's outcome to the turn it unblocked, if there is one.
 
     Returns what the client needs to continue: whether a parked turn exists and,
     if so, which session and turn the continuation belongs to. Not every approval
@@ -124,8 +124,7 @@ def _record_resume_outcome(
     failed to park is simply not resumable.
 
     A scheduled run has no client to return this to, so recording the outcome is
-    also the moment to tell the host's scheduler that its parked run can move
-    (BUG-39).
+    also the moment to tell the host's scheduler that its parked run can move.
     """
     row = store.load_suspended_turn(approval_id)
     if row is None or str(row.get("status")) != "suspended":
@@ -138,7 +137,7 @@ def _record_resume_outcome(
         "resumable": True,
         "session_id": session_id,
         "turn_id": str(row["turn_id"]),
-        # ADD-02 — how many of the turn's calls this decision unblocks. A client
+        # How many of the turn's calls this decision unblocks. A client
         # that resumes and lands on another approval was told to expect it.
         "queue_position": int(row.get("queue_position") or 1),
         "queue_total": int(row.get("queue_total") or 1),
@@ -166,7 +165,7 @@ def _approval_attribution(
 def _nudge_scheduler(request: Request, session_id: str) -> None:
     """Tell the resident scheduler an approval it was waiting on has been decided.
 
-    BUG-39. Chat continues within a second because the tab that resolved the
+    Chat continues within a second because the tab that resolved the
     approval goes straight on to resume the turn; a scheduler-launched run has no
     tab, so without this signal it would wait for the next 15-second sweep with
     its card still reading *waiting for approval*.
@@ -211,7 +210,7 @@ async def list_resumable_turns(
     session_id: str | None = None,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Parked turns this account may continue right now (BUG-24).
+    """Parked turns this account may continue right now.
 
     A Chat tab that did not resolve the approval itself has no way to learn that
     another tab did. This is that signal, made authoritative rather than
@@ -239,7 +238,7 @@ async def list_resumable_turns(
                 # or "Rejected" before the stream produces its first token.
                 "outcome_status": _outcome_status(row.get("outcome_json")),
                 "created_at": str(row.get("created_at") or ""),
-                # ADD-02 — which decision of the batch this was, so a tab that
+                # Which decision of the batch this was, so a tab that
                 # did not make it can say so before the stream starts.
                 "queue_position": int(row.get("queue_position") or 1),
                 "queue_total": int(row.get("queue_total") or 1),
@@ -337,7 +336,7 @@ async def answer_owner_question(
     request: Request,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Answer a mid-turn question and let the turn continue (ADD-22).
+    """Answer a mid-turn question and let the turn continue.
 
     The question parked the turn through the approval transport, and this is the
     half that is not an approval: nothing is granted, nothing is executed, and
@@ -408,14 +407,14 @@ async def answer_owner_question(
     return serialize_dto(answered)
 
 
-# BUG-271 — a reviewer could narrow a change and could not correct one.
+# A reviewer could narrow a change and could not correct one.
 #
-# Per-hunk accept and reject ship (B14/FIXED-369). *Edit then accept* — the
+# Per-hunk accept and reject ship. *Edit then accept* — the
 # reviewer changing a line in the proposed diff and approving the result — did
 # not, and the reason is the distinction the approval boundary is built on:
 #
 # * a **narrowing** is a subset of what was approved. `select_hunks` copies
-#   bytes out of the approved patch and copies nothing else in, so the A1
+#   bytes out of the approved patch and copies nothing else in, so the
 #   immutable-intent hash still covers the whole approved change and what runs
 #   is provably inside it;
 # * an **edit** is a *different action*. Its bytes were never approved, so it
@@ -594,7 +593,7 @@ async def undo_held_send(
     request: Request,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """QUI-F19 — take back an approved send while it is still held. Nothing leaves.
+    """Take back an approved send while it is still held. Nothing leaves.
 
     Answers 409 ``send_not_held`` when there is nothing to take back: the window
     closed and it was sent, it was never held, or it is not this owner's.
@@ -631,7 +630,7 @@ async def resolve_approval(
     approval_row = store.load_approval(approval_id, user_id=owner_user_id)
     if approval_row is None:
         raise refusal(status.HTTP_404_NOT_FOUND, "approval_not_found")
-    # ADD-22 — a question is not an approval and cannot be approved. Refused
+    # A question is not an approval and cannot be approved. Refused
     # here rather than tolerated, because "approve" on a question would have to
     # mean something, and every meaning it could have is wrong: it grants
     # nothing, so approving it is empty, and answering it with a yes/no would
@@ -648,7 +647,7 @@ async def resolve_approval(
         if len(feedback) > MAX_FREE_TEXT_ANSWER_CHARS:
             raise refusal(status.HTTP_422_UNPROCESSABLE_CONTENT, "answer_too_long")
 
-    # B14 — the owner accepted part of the change set. Recorded as a decision
+    # The owner accepted part of the change set. Recorded as a decision
     # before anything runs, so what executes is decided by a row rather than by
     # an argument travelling beside a request, and validated here against the
     # approval's own patch so a selection can only ever name hunks that were
@@ -675,7 +674,7 @@ async def resolve_approval(
             raise refusal(status.HTTP_400_BAD_REQUEST, "no_hunk_accepted")
         store.save_approval_decision_scope(approval_id, body.accepted_hunks)
 
-    # BUG-06 — an approved file mutation is actually performed. The relay needs
+    # An approved file mutation is actually performed. The relay needs
     # the approval still `pending` (it claims it atomically), so this runs
     # *before* the metadata-only inbox would resolve it. Everything the inbox
     # checks — critical lifecycle, TTL, payload hash, single resolution — the
@@ -691,7 +690,7 @@ async def resolve_approval(
             critical=bool(approval_row.get("critical")),
         )
     ):
-        # GCR-05 — off the loop before the synchronous work starts. Approving
+        # Off the loop before the synchronous work starts. Approving
         # an action executes it, synchronously and all the way down to whatever
         # the capability reaches; inline it held the ASGI event loop for the
         # length of that call, and a model-backed capability made that a
@@ -703,7 +702,7 @@ async def resolve_approval(
         )
         if not execution.ok:
             if execution.status == "execution_failed":
-                # UX-BUILD-04 — the action ran once and failed, so the decision
+                # The action ran once and failed, so the decision
                 # is final and the parked turn must hear how it ended. Raising
                 # without this left the turn suspended with no outcome: never
                 # resumable, the model never shown the failure it was asked to
@@ -770,11 +769,11 @@ async def resolve_approval(
                         "stderr",
                         "truncated",
                         "output_redacted",
-                        # BUG-62 — where the thing the owner just approved now
+                        # Where the thing the owner just approved now
                         # lives, so the surface that took the decision can link
                         # to it instead of saying only that it ran.
                         "receipt",
-                        # B11 — what the execution did, in one sentence, for a
+                        # What the execution did, in one sentence, for a
                         # capability whose result is neither a file nor a row:
                         # the branch that now exists, the commit that was made.
                         "summary",
@@ -840,7 +839,7 @@ async def resolve_approval(
                     (intent["intent_id"],),
                 )
         else:
-            # QUI-F19 — approved is not sent yet: the write waits out its undo
+            # Approved is not sent yet: the write waits out its undo
             # window first, and Undo or Stop inside it means nothing is sent.
             if held_sends.hold(store, str(intent["intent_id"]), seconds=held_sends.HOLD_SECONDS) is None:
                 raise refusal(status.HTTP_409_CONFLICT, "connector_intent_already_consumed")
@@ -876,7 +875,7 @@ async def resolve_approval(
                     str(intent["connector_id"]),
                     str(intent["operation_id"]),
                     json.loads(intent["arguments_json"]),
-                    # QUI-F07 — exactly the account the approval named.
+                    # Exactly the account the approval named.
                     intent.get("account_id"),
                     # The operation the owner reviewed. An intent made before
                     # digests were recorded has none and is refused: approve
@@ -961,7 +960,7 @@ async def resolve_approval(
             )
         )
     if body.approve and reads_on_approval(approved_tool) and not approval_row.get("critical"):
-        # FIXED-1707 — the same for reading a GitHub issue under *Ask me*.
+        # The same for reading a GitHub issue under *Ask me*.
         return serialize_dto(
             _approved_read_answer(
                 request, store, approval_row, approval_id, resolution,
@@ -974,7 +973,7 @@ async def resolve_approval(
     proposed_by, approved_by, machine_identity = _approval_attribution(
         request, approval_id, user_id=owner_user_id, principal_id=session.principal_id
     )
-    # BUG-346 — an approval of something Raiker performs on approval, recorded
+    # An approval of something Raiker performs on approval, recorded
     # without running because an owner switch is off. The gate travels with the
     # decision so the card and the resumed turn can both name it.
     blocking_gate = (
@@ -991,7 +990,7 @@ async def resolve_approval(
         "proposed_by": proposed_by,
         "approved_by": approved_by,
         "machine_identity": machine_identity,
-        # B2 — the decision closes the tool call the model is still waiting on,
+        # The decision closes the tool call the model is still waiting on,
         # so a parked turn can pick up from here. Rejection is carried through as
         # a refusal rather than silence, which is what lets the model react.
         "resume": _record_resume_outcome(
@@ -1105,7 +1104,7 @@ def _approved_read_answer(
     return answer
 
 
-# B2 — resolving an approval unblocks the turn that proposed the action; these
+# Resolving an approval unblocks the turn that proposed the action; these
 # two routes are how it picks up again. The parked conversation itself never
 # leaves the machine: both return an AgentResponse, exactly like a fresh turn.
 _RESUME_ERRORS = {
@@ -1168,7 +1167,7 @@ async def list_paused_turns(
     request: Request,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Turns in this conversation the owner paused and has not resumed (RU-14)."""
+    """Turns in this conversation the owner paused and has not resumed."""
     session, _principal = _auth_data
     store = SQLiteStore(_ws(request))
     rows = store.list_paused_turns(session.principal_id, session_id=session_id)
@@ -1194,7 +1193,7 @@ async def stream_resume_paused_turn(
     request: Request,
     _auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> StreamingResponse:
-    """Resume a paused turn and stream its continuation (RU-14)."""
+    """Resume a paused turn and stream its continuation."""
     session, principal = _auth_data
     require_human(principal)
     gateway = AgentGateway(_ws(request), principal_id=session.principal_id)

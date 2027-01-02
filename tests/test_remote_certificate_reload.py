@@ -1,4 +1,4 @@
-"""BUG-359 limit 3 — a renewed certificate is served without a restart."""
+"""A renewed certificate is served without a restart."""
 
 from __future__ import annotations
 
@@ -85,7 +85,7 @@ def test_a_pair_that_does_not_load_keeps_the_old_certificate(tmp_path: Path) -> 
 
 
 def test_a_check_keeps_its_path_through_the_response_redactor(tmp_path: Path) -> None:
-    """BUG-359 limit 5 — the path is a locator field, not a word in the sentence."""
+    """The path is a locator field, not a word in the sentence."""
     from raiker.api.redaction import redact_response_body
     from raiker.app.remote_access import RemoteAccessConfig, validate
 

@@ -26,7 +26,7 @@ from raiker.models.contracts import (
 )
 from raiker.models.exceptions import ProviderConfigurationError, ProviderPolicyError
 from raiker.models.factory import ModelProviderFactory, ProviderRuntimePolicy
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider, _join
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider, _join
 from raiker.models.registry import ModelProfileRegistry
 from raiker.models.router import ModelRouter
 

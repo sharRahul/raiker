@@ -1,5 +1,5 @@
 /**
- * MCP-HOST — a local MCP server as other apps describe one.
+ * a local MCP server as other apps describe one.
  *
  * Many apps keep `{"mcpServers": {"name": {"command", "args",
  * "env"}}}`; others keep the same three fields under `[mcp_servers.name]`. An

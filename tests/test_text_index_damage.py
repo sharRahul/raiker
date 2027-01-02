@@ -1,4 +1,4 @@
-"""DEC-24 step 6 — a damaged text index is a rebuildable degraded state.
+"""A damaged text index is a rebuildable degraded state.
 
 The memory integrity report measured drift (an index whose row count disagrees
 with the table it projects) and nothing measured damage: an index SQLite itself

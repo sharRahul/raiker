@@ -38,14 +38,14 @@ from raiker.runtime.identity.presentation import resolve_presentation_identity
 from raiker.storage.sqlite import SQLiteStore
 from raiker.storage.stores.approvals import APPROVAL_TIMEOUT_CHOICES, APPROVAL_TIMEOUT_SETTING
 
-#: DEC-21 Personalisation — the appearance values a page can apply. Visual only:
+#: The appearance values a page can apply. Visual only:
 #: none of them reaches a prompt, an instruction or an authority decision.
 PERSONALISATION_VALUES: dict[str, frozenset[str]] = {
     "personalisation.spacing": frozenset({"compact", "comfortable", "spacious"}),
     "personalisation.font": frozenset({"sans", "system", "mono"}),
-    # QUI-F12 — the size of conversation text, apart from the interface's.
+    # The size of conversation text, apart from the interface's.
     "personalisation.chat_text_size": frozenset({"100", "110", "125", "140"}),
-    # QUI-C04 (2026-11-07) — which key sends a prompt: Enter, or Ctrl/⌘ + Enter.
+    # Which key sends a prompt: Enter, or Ctrl/⌘ + Enter.
     "personalisation.send_key": frozenset({"enter", "mod_enter"}),
     # The one-line summary under a turn that read, changed or sent something
     # (which can be switched off). The
@@ -54,7 +54,7 @@ PERSONALISATION_VALUES: dict[str, frozenset[str]] = {
     "personalisation.status_bar": frozenset({"on", "off"}),
 }
 
-#: QUI-A rules — Answer style: how much of an answer Raiker draws. It changes
+#: Answer style: how much of an answer Raiker draws. It changes
 #: one sentence of presentation guidance and nothing a turn may do.
 ANSWER_STYLE_SETTING = "chat.answer_style"
 ANSWER_STYLE_VALUES = frozenset({"auto", "text", "visual"})
@@ -83,7 +83,7 @@ def settings_revision(ws: str | Path, principal_id: str) -> str:
 
 
 def load_reasoning_retention(ws: str | Path, principal_id: str) -> bool:
-    """Whether this owner has asked for the model's working to be kept (BUG-215).
+    """Whether this owner has asked for the model's working to be kept.
 
     **Off by default, and that default is the posture rather than an oversight.**
     Reasoning can restate anything the prompt contained and it is the one part of
@@ -206,7 +206,7 @@ async def get_settings(request: Request) -> dict[str, Any]:
             "vault": vault_status(ws),
             "mfa_enrolled": AccountService(ws).mfa_enrolled(principal.principal_id),
             "username": principal.display_name,
-            # RR-IDENTITY-01 — what to call this owner, resolved the one way.
+            # What to call this owner, resolved the one way.
             # `username` is the fixed sign-in handle; this is the name they
             # chose, and the two are different fields the product kept
             # conflating — Chat greeted the owner by their handle however many
@@ -231,7 +231,7 @@ async def put_settings(body: SettingsRequest, request: Request) -> dict[str, Any
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="invalid_speech_language",
         )
-    # DEC-21 Personalisation — appearance is stored per account and applied by
+    # Appearance is stored per account and applied by
     # every page that loads. A value no page knows would be stored, read back
     # as the default on one surface and as nothing on another, so it is refused
     # here and the page keeps the confirmed appearance.
@@ -258,7 +258,7 @@ async def put_settings(body: SettingsRequest, request: Request) -> dict[str, Any
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="invalid_answer_style",
         )
-    # QUI-P06 — the approval time limit is read every time an approval is
+    # The approval time limit is read every time an approval is
     # raised; a value outside the offered choices would be read as the default
     # there while the page showed something else, so it is refused here.
     timeout = body.settings.get(APPROVAL_TIMEOUT_SETTING)
@@ -269,7 +269,7 @@ async def put_settings(body: SettingsRequest, request: Request) -> dict[str, Any
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="invalid_approval_timeout",
         )
-    # DEC-21a — quiet hours and interrupt preferences are policy the server
+    # Quiet hours and interrupt preferences are policy the server
     # evaluates on every notice, so a value it cannot evaluate is refused here
     # rather than stored and silently read as the default.
     notification_refusal = validate_notification_settings(body.settings)
@@ -309,7 +309,7 @@ async def put_settings(body: SettingsRequest, request: Request) -> dict[str, Any
         incoming = {**stored, **changed}
         for key in removed:
             incoming.pop(key, None)
-    # BUG-256 — the `voice` section has two editors: the Voice settings section
+    # The `voice` section has two editors: the Voice settings section
     # and the speech runtime row on the Models page. This route replaces the
     # whole blob with whatever the page last read, so leaving `voice` in it would
     # let a save here silently revert an address configured on the other surface.
@@ -333,7 +333,7 @@ async def put_settings(body: SettingsRequest, request: Request) -> dict[str, Any
 
 @router.get("/api/settings/output-styles")
 async def list_output_styles(request: Request) -> dict[str, Any]:
-    """Output styles to choose from, as Claude Code's `/output-style`: Default, four
+    """Output styles to choose from: Default, four
     built-in styles, and the owner's own from ``.raiker/output-styles/*.md``."""
     from raiker.runtime.output_styles import all_styles
 

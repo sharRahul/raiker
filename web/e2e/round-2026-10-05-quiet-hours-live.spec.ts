@@ -1,14 +1,13 @@
 /**
- * The 2026-10-05 (third) round: quiet hours (DEC-21a), the notice dock on work
- * surfaces (BUG-317/320), damaged search indexes on the attention list
- * (BUG-322, DEC-24 step 6) and the routine doctor and run limit (DEC-12 steps 6
- * and 8), driven against a running `raiker-web`.
+ * The 2026-10-05 (third) round: quiet hours, the notice dock on work
+ * surfaces, damaged search indexes on the attention list
+ * and the routine doctor and run limit, driven against a running `raiker-web`.
  *
  * Runs against a workspace reset with `scripts/reset_live_workspace.py`, served
  * with `RAIKER_LIVE_WORKSPACE` pointing at it. The harness
  * (`scripts/live_quiet_hours_harness.py`) files starting states through the
  * store — every notice it writes is decided by the owner's saved policy, as a
- * real one is. Anthropic is entered through the Connect dialog from
+ * real one is. The hosted provider is entered through the Connect dialog from
  * `RAIKER_LIVE_ANTHROPIC_KEY` and never written anywhere.
  */
 import { execFileSync } from "node:child_process";
@@ -98,7 +97,7 @@ test("BUG-320: on Chat a notice shows, then folds into the bell instead of cover
   await expect(page.getByRole("button", { name: /Notifications \(\d+ unread\)/ })).toBeVisible();
   await capture(page, join(SHOTS, "03-chat-notice-folded-into-bell.png"));
   // Elsewhere — not Tasks, which answers a finished-task notice itself and
-  // marks it read (BUG-309) — the dock stays until read.
+  // marks it read — the dock stays until read.
   await page.goto(`${BASE}/#/home`);
   await settled(page);
   await expect(dock).toBeVisible({ timeout: 45_000 });

@@ -75,7 +75,7 @@ def test_conversion_requires_explicit_confirmation(tmp_path: Path) -> None:
 def test_failed_conversion_cleanup_leaves_unrelated_models_intact(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """GCR-19, end to end: the P0 the third-pass review found.
+    """A failed conversion never deletes the model library, end to end.
 
     A conversion writes into the model-library output directory the owner chose.
     That directory holds the models earlier conversions succeeded at. The
@@ -209,7 +209,7 @@ def test_a_conversion_row_names_its_revision_instead_of_being_redacted(
     characters in one unbroken run, which is exactly what the API redactor's
     high-entropy fallback exists to catch. So every conversion appeared as
     `snapshot@[REDACTED_SECRET]`, and two conversions of the same snapshot at
-    different revisions were indistinguishable. The same shape as FIXED-361,
+    different revisions were indistinguishable. The same shape as the case
     where an ordinary folder path came back redacted: an immutable Hub revision
     is public, and the download row beside it had already settled on the short
     form.

@@ -17,7 +17,7 @@ what produced the confusion the review describes:
     may name a model that cannot currently run. This is the one the interface
     must keep showing. It is **empty when the owner has chosen nothing** — the
     shipped default is not a choice they made, and reporting it as one is
-    BUG-286.
+     misleading.
 ``effective``
     What a turn started right now would actually use, after the fallback
     sequence has been walked. Usually the same pair; when it is not, that is a
@@ -198,7 +198,7 @@ class ModelDecisionService:
             except Exception:  # noqa: BLE001 — fall through to the global choice
                 pass
 
-        # BUG-286 — the owner has stored nothing, so there is nothing to report.
+        # The owner has stored nothing, so there is nothing to report.
         #
         # `resolve_request_target` ends at the *shipped* native default when no
         # selection exists, and a selection nobody made is not a selection —
@@ -394,7 +394,7 @@ class ModelDecisionService:
         return hashlib.sha256(material.encode("utf-8")).hexdigest()[:16]
 
 
-#: The four steps, in the order an owner meets them (UX-MODEL-02).
+#: The four steps, in the order an owner meets them.
 _STEP_LABELS: tuple[tuple[str, str], ...] = (
     ("connect", "Provider connected"),
     ("discover", "Model found"),
@@ -437,7 +437,7 @@ def readiness_steps(
     has_connection: bool | None,
     catalogue_lists_model: bool | None,
 ) -> tuple[tuple[ReadinessStep, ...], NextAction | None]:
-    """Say the decision as four steps and one next action (UX-MODEL-02).
+    """Say the decision as four steps and one next action.
 
     "Provider connected", "models discovered", "model selected" and "runtime
     available" were four facts the owner had to read off four places and put in

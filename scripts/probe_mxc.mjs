@@ -1,5 +1,5 @@
 /**
- * RU-05 evaluation only; this does not enable MXC in Raiker.
+ * Evaluation only; this does not enable MXC in Raiker.
  * npm install --prefix output/mxc-evaluation --ignore-scripts @microsoft/mxc-sdk@1.1.0
  * node scripts/probe_mxc.mjs [SDK installation directory] [built Windows runner]
  * Synthetic fixtures are retained under output/mxc-evaluation for inspection.

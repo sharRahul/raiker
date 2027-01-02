@@ -103,8 +103,7 @@ class McpToolDeclaration:
     #: groups held tools so the owner can review the reading ones together.
     read_only: bool = False
     #: The server asked that every call to this tool be approved
-    #: (``_meta["anthropic/requiresUserInteraction"]``, as Claude Code reads
-    #: it): no Always allow or server-wide allow skips the prompt.
+    #: (``_meta["anthropic/requiresUserInteraction"]``): no Always allow or server-wide allow skips the prompt.
     requires_interaction: bool = False
 
     def as_dict(self) -> dict[str, Any]:
@@ -312,7 +311,7 @@ def decode_declarations(stored: Any) -> list[McpToolDeclaration]:
     return out
 
 
-# ── What a server offers that Raiker does not use (BUG-234) ──────────────────
+# ── What a server offers that Raiker does not use ──────────────────
 #
 # Raiker speaks the current MCP revision and uses one part of it: tools. The
 # rule the MCP surface is built on says the rest must be *named*, not silently
@@ -434,7 +433,7 @@ def unsupported_feature_notes(features: Any) -> list[dict[str, str]]:
     return notes
 
 
-# ── What a tool result carries (BUG-234) ─────────────────────────────────────
+# ── What a tool result carries ─────────────────────────────────────
 #
 # Raiker read one shape out of a `tools/call` result: the `text` of every block,
 # concatenated. The current revision defines five block types and a typed
@@ -464,8 +463,7 @@ def unsupported_feature_notes(features: Any) -> list[dict[str, str]]:
 
 #: The most one rendered block may contribute, so a single enormous block cannot
 #: crowd out the ones after it. The model is shown less than a result at once;
-#: the rest is saved to a file it can read, as in Claude Code
-#: (`mcp_tools.save_long_output`), so these are set near the transport's own
+#: the rest is saved to a file it can read (`mcp_tools.save_long_output`), so these are set near the transport's own
 #: 200,000-byte ceiling rather than at what the model sees.
 MAX_BLOCK_CHARS = 150_000
 

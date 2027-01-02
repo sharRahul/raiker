@@ -1,4 +1,4 @@
-"""Durable goals and execution profiles (PA-D01, PA-D02)."""
+"""Durable goals and execution profiles."""
 
 from __future__ import annotations
 
@@ -111,7 +111,7 @@ def _project(_ws: Path, client: TestClient, h: dict[str, str]) -> Call:
 
 
 def _two_chats(ws: Path, client: TestClient, h: dict[str, str]) -> Call:
-    """QUI-F03 — the same aim in two conversations."""
+    """The same aim in two conversations."""
     from raiker.storage.sqlite import SQLiteStore
 
     store = SQLiteStore(ws)

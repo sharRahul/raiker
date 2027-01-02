@@ -1,4 +1,4 @@
-// COMPOSER-19 — the composer's capability contract, held to its two rules.
+// The composer's capability contract, held to its two rules.
 //
 // The composer's bar grew by accretion: every capability Raiker gained arrived
 // as one more permanent control, because a permanent control is the cheapest
@@ -95,7 +95,7 @@ describe("a capability the runtime has turned off", () => {
     const items = composerMenu("tools", "chat", [off], ALL);
     const search = items.find((item) => item.id === "web-search");
     expect(search?.blocked?.reason).toBe("Turned off in Permissions");
-    expect(search?.blocked?.href).toBe("#/capabilities");
+    expect(search?.blocked?.href).toBe("#/capabilities?item=web_fetch");
   });
 
   it("is unblocked once the gate is on", () => {

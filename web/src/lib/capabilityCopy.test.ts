@@ -28,7 +28,7 @@ describe("capability copy", () => {
 describe("decision modes", () => {
   it("exposes exactly the four canonical modes with ask as the default copy", () => {
     expect([...DECISION_MODES]).toEqual(["ask", "allow", "auto", "deny"]);
-    // REM-PERM-02 — the copy lives in `permissionLanguage`, which is the one
+    // The copy lives in `permissionLanguage`, which is the one
     // owner vocabulary. `DECISION_MODE_COPY` was a second set of words for the
     // same four values that nothing rendered, and is gone.
     expect(BEHAVIOUR_COPY.ask.hint).toBe("Raiker asks before using this permission.");

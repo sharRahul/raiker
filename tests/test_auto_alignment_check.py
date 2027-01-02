@@ -1,6 +1,6 @@
 """Auto mode's second check: deterministic, withholding-only, and explainable.
 
-BUG-218 — Raiker's **Auto** approval mode meant "do not add a restriction of my
+Raiker's **Auto** approval mode meant "do not add a restriction of my
 own", while the products an owner arrives from promise a safety review on exactly
 that mode. Closing the gap with a classifier would have been worse than leaving
 it: it would make Auto *feel* safer without being safer, and put a model in the
@@ -80,7 +80,7 @@ def _check(store: SQLiteStore, turn_id: str, tool: str, **arguments: Any) -> Any
 
 
 def test_a_write_to_a_file_the_turn_never_touched_is_withheld(store: SQLiteStore) -> None:
-    """The exact reproduction in BUG-218: a change to an unrelated file ran."""
+    """The original reproduction: a change to an unrelated file ran."""
     turn_id = _turn(store, "Fix the retry timeout in the client.")
     verdict = _check(store, turn_id, "write_file", path="unrelated/secrets.env", text="x")
     assert verdict.aligned is False

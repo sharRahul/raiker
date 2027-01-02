@@ -13,6 +13,7 @@ const windows = {
   wsl_setup_command: '"C:\\Raiker\\raiker-command-runner.exe" --setup-wsl --linux-runner "x" --rootfs <rootfs.tar>',
   native_ready: null as boolean | null,
   native_install_command: null as string | null,
+  macos_runner_path: null as string | null,
 };
 
 it("chooses WSL2 for commands and says what is still missing", async () => {
@@ -112,6 +113,26 @@ it("names the package that installs Bubblewrap on Linux when it is missing (RU-0
   render(CommandSandbox);
   expect(await screen.findByText(/Bubblewrap is not installed/)).toBeInTheDocument();
   expect(screen.getByText("sudo apt install bubblewrap")).toBeInTheDocument();
+});
+
+it("tells a Mac whose sandbox failed its checks that commands are refused", async () => {
+  vi.spyOn(api, "commandSandbox").mockResolvedValue({
+    ...windows, applies: false, enforced: false, macos_runner_path: "/opt/raiker-command-runner",
+  });
+  render(CommandSandbox);
+  expect(await screen.findByText(/commands are refused/)).toBeInTheDocument();
+});
+
+it("says a Mac needs no setup, and offers the accounts as an option", async () => {
+  vi.spyOn(api, "commandSandbox").mockResolvedValue({
+    ...windows, applies: false, enforced: true, macos_runner_path: "/opt/raiker-command-runner",
+  });
+  render(CommandSandbox);
+  expect(await screen.findByText(/No setup is needed/)).toBeInTheDocument();
+  expect(screen.queryByText(/commands are refused/)).toBeNull();
+  expect(screen.getByText("Stronger process control (optional)")).toBeInTheDocument();
+  expect(screen.getByText('sudo "/opt/raiker-command-runner" --setup-account')).toBeInTheDocument();
+  expect(screen.queryByText(/Bubblewrap/)).toBeNull();
 });
 
 it("says Bubblewrap is in use on Linux when it is installed (RU-04)", async () => {

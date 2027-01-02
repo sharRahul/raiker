@@ -1,4 +1,4 @@
-"""Regression cover for FIXED-200 … FIXED-203 — the memory recall hardening round.
+"""Regression cover for memory recall.
 
 Each test names the failure it prevents rather than the code it calls: recall
 runs on every turn with the owner's raw prompt as the query, so a defect here is
@@ -37,7 +37,7 @@ def _write(store: SQLiteStore, root: Path, text: str, *, projected: bool = True)
     return memory.memory_id
 
 
-# ── FIXED-201 — an ordinary prompt must not raise out of recall ──
+# ── An ordinary prompt must not raise out of recall ──
 
 @pytest.mark.parametrize(
     "query",
@@ -72,7 +72,7 @@ def test_a_keyword_operator_does_not_invert_the_owners_question(tmp_path: Path) 
     assert len(store.search_approved_memory("find NOT deployment", scope="project:x", limit=5)) == 1
 
 
-# ── FIXED-202 — zero-similarity memories must not be recalled ──
+# ── Zero-similarity memories must not be recalled ──
 
 def test_a_query_matching_nothing_recalls_nothing(tmp_path: Path) -> None:
     store = SQLiteStore(tmp_path)
@@ -98,7 +98,7 @@ def test_a_real_match_is_still_recalled(tmp_path: Path) -> None:
     assert results[0].score > 0.0
 
 
-# ── FIXED-200 — recall must not re-run the match once per row ──
+# ── Recall must not re-run the match once per row ──
 
 def test_recall_does_not_scale_with_the_whole_corpus(tmp_path: Path) -> None:
     store = SQLiteStore(tmp_path)
@@ -115,7 +115,7 @@ def test_recall_does_not_scale_with_the_whole_corpus(tmp_path: Path) -> None:
     assert elapsed < 2.0, f"recall took {elapsed:.2f}s — the FTS join plan may have inverted"
 
 
-# ── FIXED-203 — chunking must not loop forever ──
+# ── Chunking must not loop forever ──
 
 @pytest.mark.parametrize(("chunk_size", "overlap"), [(4, 4), (4, 5), (0, 0), (-1, 0), (8, -1)])
 def test_chunk_text_rejects_arguments_that_never_advance(chunk_size: int, overlap: int) -> None:
@@ -134,7 +134,7 @@ def test_chunk_text_still_overlaps_normally() -> None:
     ]
 
 
-# ── BUG-313 — an instruction in the prompt must not stop recall ──
+# ── An instruction in the prompt must not stop recall ──
 
 def test_an_answer_shape_instruction_does_not_hide_the_memory(tmp_path: Path) -> None:
     store = SQLiteStore(tmp_path)
@@ -178,7 +178,7 @@ def test_the_fallback_keeps_every_eligibility_condition(tmp_path: Path) -> None:
     )
 
 
-# ── Review 07 §1/§2 — a correction takes effect on the very next turn ──
+# ── A correction takes effect on the very next turn ──
 
 def test_a_corrected_memory_is_recalled_in_its_new_wording_only(tmp_path: Path) -> None:
     """The superseded record must not come back through any index leg."""

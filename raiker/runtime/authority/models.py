@@ -20,7 +20,7 @@ class RiskLevelValue(StrEnum):
 
 
 class RuntimeMode(StrEnum):
-    """Raiker has exactly one runtime (FIXED-63).
+    """Raiker has exactly one runtime.
 
     What a capability may do is decided by its own gate state, its threat-model
     acknowledgement, its human confirmation, and whether a real executor is

@@ -1,5 +1,5 @@
 /**
- * Settings → Web access (REM-SET-WEB).
+ * Settings → Web access.
  *
  * Two things this page used to get wrong. It showed deployment configuration as
  * a card of the same weight as the owner's own rules, so it read as policy that
@@ -80,7 +80,7 @@ describe("Settings → Web access", () => {
   });
 });
 
-// DEC-21 — a refused check says why in words and names the rule that said it,
+// A refused check says why in words and names the rule that said it,
 // with the list it is on; it never prints only a reason code.
 describe("Settings → Web access — checking a destination", () => {
   async function check(probe: Record<string, unknown>) {

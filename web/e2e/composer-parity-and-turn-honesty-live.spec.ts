@@ -1,9 +1,9 @@
 /**
- * Live proof for the 2026-08-16 round: BUG-196, BUG-197, BUG-215 and the
- * composer parity work (GAP-BUILD B19, GAP-CHAT C14).
+ * Live proof for the 2026-08-16 round: honest turn errors, retained reasoning and the
+ * composer parity work.
  *
  * Everything here is driven through the product's own surfaces against a real
- * Anthropic model. Nothing is asserted from an API the page does not use, and no
+ * hosted provider model. Nothing is asserted from an API the page does not use, and no
  * credential is committed — the key comes from `RAIKER_LIVE_ANTHROPIC_KEY` and
  * is entered through the same **Connect** dialog a person uses.
  *
@@ -130,7 +130,7 @@ test("a real turn runs, and its prompt can be copied, edited and retried", async
   // In the answer, not the prompt, which contains the same word.
   await expect(page.locator(".message-bubble-raiker").last()).toContainText(/acknowledged/i, { timeout: 120_000 });
 
-  // C14 — the three message actions on the owner's own prompt.
+  // The three message actions on the owner's own prompt.
   await expect(page.getByRole("button", { name: "Copy this message" })).toBeAttached();
   await expect(page.getByRole("button", { name: "Send this message again" })).toBeAttached();
   await page
@@ -204,7 +204,7 @@ test("the owner decides whether the model's working is kept, and it sticks", asy
   // default per-test budget.
   test.setTimeout(180_000);
 
-  // BUG-215 — both directions, because a setting that can only be turned on is
+  // Both directions, because a setting that can only be turned on is
   // not a decision the owner controls.
   await setRetention(false);
   await page.screenshot({ path: join(SHOTS, "r0816-settings-privacy-off.png") });
@@ -214,7 +214,7 @@ test("the owner decides whether the model's working is kept, and it sticks", asy
 });
 
 test("a governed command names the backend that ran it", async () => {
-  // BUG-197 — the run list and the receipt must agree. With no command run yet
+  // The run list and the receipt must agree. With no command run yet
   // the pane still states its environment, which is the surface the row joins.
   await page.goto(`${BASE}/#/build`);
   // Named for what pressing it does — "Show the terminal".
@@ -227,7 +227,7 @@ test("a governed command names the backend that ran it", async () => {
 });
 
 test("a thinking turn's working is kept, and a re-opened turn still shows it", async () => {
-  // BUG-215's whole point, end to end against a real model: reasoning that
+  // The whole point, end to end against a real model: reasoning that
   // survives leaving the conversation and coming back. It runs after the
   // retention test above has turned retention on.
   test.setTimeout(300_000);

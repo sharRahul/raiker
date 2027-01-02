@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""The Library's pinned answer blocks (QUI-F15).
+"""The Library's pinned answer blocks.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. A pin
 is a copy of one validated block of a stored answer; this layer only stores and

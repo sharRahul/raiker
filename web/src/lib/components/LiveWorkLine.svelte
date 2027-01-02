@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F04 — one line in the top bar while something runs, from every page.
+   * One line in the top bar while something runs, from every page.
    *
    * One item is a link straight to it. Several are a button whose menu lists
    * each with its own step. Nothing running, nothing drawn: the line is not a
@@ -110,7 +110,7 @@
 <style>
   /* Never wider than the room the top bar has left: a long task title is cut
      with an ellipsis rather than pushing the stop switch off screen (found
-     live, RT-QUI-55). The full line is the tooltip. */
+     live). The full line is the tooltip. */
   .live-work{display:inline-flex;align-items:center;gap:.4rem;max-width:min(20rem,24vw);min-width:0;padding:.2rem .65rem;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--sunken);color:var(--text-2);font:inherit;font-size:var(--text-xs);font-weight:500;text-decoration:none;cursor:pointer}
   .live-work:hover{color:var(--text-1);text-decoration:none}
   .live-work .text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

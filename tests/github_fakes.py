@@ -4,7 +4,7 @@ It implements just enough of GitHub's documented behaviour — the device flow,
 the authorisation-code exchange with PKCE, refresh with rotation, ``/user``,
 installations and their repositories, App JWT checks and installation-token
 minting — to drive Raiker's code paths. It is not evidence that GitHub itself
-behaves this way; live evidence is RR-38…RR-41.
+behaves this way.
 """
 
 from __future__ import annotations

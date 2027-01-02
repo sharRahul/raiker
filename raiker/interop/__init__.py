@@ -1,1 +1,1 @@
-"""Raiker speaking other agents' protocols (RU-15)."""
+"""Raiker speaking other agents' protocols."""

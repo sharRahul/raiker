@@ -1,6 +1,6 @@
 """Who Raiker is talking to, as opposed to which key authorises the turn.
 
-RR-IDENTITY-01. The owner reported Raiker saying
+The owner reported Raiker saying
 
     The workspace's real owner is principal_user_ac5eb6e5f7620f0d
 

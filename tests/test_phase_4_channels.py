@@ -67,7 +67,7 @@ def _pairing(
         sender_allowlist_json=json.dumps(senders or ["alice"]),
     ))
     if delivery_url is not None:
-        # UX-MSG-04 — the destination is the pairing's, never the action's.
+        # The destination is the pairing's, never the action's.
         store.set_channel_pairing_destination(pairing_id, delivery_url)
 
 
@@ -195,7 +195,7 @@ def test_outbound_fail_when_not_paired(tmp_path: Path, monkeypatch: pytest.Monke
 def test_a_url_in_the_action_cannot_choose_the_destination(
     tmp_path: Path, loopback_server: HTTPServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """UX-MSG-04 — the bound destination is the only one a delivery can reach."""
+    """The bound destination is the only one a delivery can reach."""
     ws = _ws(tmp_path)
     _enable(ws, "external_channel_runtime")
     _pairing(ws)  # paired and on, but no destination bound
@@ -214,7 +214,7 @@ def test_a_url_in_the_action_cannot_choose_the_destination(
 def test_an_off_channel_refuses_a_delivery_that_is_not_the_owners_test(
     tmp_path: Path, loopback_server: HTTPServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """UX-MSG-03 relaxes the pairing for the owner's test stamp and nothing else."""
+    """This relaxes the pairing for the owner's test stamp and nothing else."""
     ws = _ws(tmp_path)
     _enable(ws, "external_channel_runtime")
     port = loopback_server.server_address[1]
@@ -261,7 +261,7 @@ def test_approval_relay_records_pending(tmp_path: Path) -> None:
     assert rows and rows[0]["status"] == "pending"
 
 
-# ── Inbound receiver (always untrusted; Phase 8 gate) ──
+# ── Inbound receiver (always untrusted) ──
 
 
 def _client(ws: Path) -> TestClient:
@@ -585,7 +585,7 @@ def test_telegram_inbound_refuses_a_sender_that_is_not_allowlisted(
 def test_an_inbound_message_leaves_a_receipt_with_each_stage_and_no_sender_id(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """UX-MSG-06 — received and accepted are separate facts; a refusal is failed."""
+    """Received and accepted are separate facts; a refusal is failed."""
     ws = _ws(tmp_path)
     _enable(ws, "external_channel_runtime")
     _telegram_pairing(ws, senders=["4242"])
@@ -627,7 +627,7 @@ def test_every_channel_with_a_wire_format_is_a_client_a_turn_can_name() -> None:
 def test_a_routed_turn_that_could_not_run_is_failed_with_its_conversation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """UX-MSG-06 — queued and failed, never processed; the receipt links the turn.
+    """Queued and failed, never processed; the receipt links the turn.
 
     No model is set up in this workspace, so the owner's routed turn is refused
     by readiness — which is the case the 2026-10-03 live round met and read as
@@ -666,7 +666,7 @@ def test_a_routed_turn_that_could_not_run_is_failed_with_its_conversation(
 def test_a_bot_authored_telegram_update_is_never_routed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """UX-MSG-05 — bot-loop protection: an allowlisted id that is a bot is ignored."""
+    """Bot-loop protection: an allowlisted id that is a bot is ignored."""
     ws = _ws(tmp_path)
     _enable(ws, "external_channel_runtime")
     _telegram_pairing(ws, senders=["4242"])
@@ -763,9 +763,8 @@ def test_the_adapter_table_owns_the_wire_format_and_nothing_else() -> None:
         adapter = adapter_for(channel_type)
         assert adapter is not None
         assert {"outbound", "parse_inbound", "channel_type", "capabilities"} <= set(dir(adapter))
-        # DEC-14 step 1 — `capabilities` is a declaration the page reads and the
-        # executor bounds a reply by; it widens nothing. DEC-14 step 7 —
-        # `provider_message_id` reads one id out of the platform's answer, and
+        # `capabilities` is a declaration the page reads and the
+        # executor bounds a reply by; it widens nothing. `provider_message_id` reads one id out of the platform's answer, and
         # `delivery_error` reads whether a bridge that answered 200 sent anything.
         assert not [
             name
@@ -807,7 +806,7 @@ def test_a_connector_declares_the_environment_it_needs(
     assert "supersecret" not in json.dumps(view)
 
 
-# ── DEC-14 step 1: what a channel can carry ──────────────────────────────────
+# ── What a channel can carry ──────────────────────────────────
 
 
 def test_every_adapter_declares_what_it_carries_and_its_reply_limit() -> None:

@@ -20,7 +20,7 @@ const TASK = {
 } as unknown as TaskView;
 
 /*
- * REM-TASK-02 — Home, Tasks and Build each carried their own copy of "stop this
+ * Home, Tasks and Build each carried their own copy of "stop this
  * task". They sent the same request and said three different things about it,
  * and two of the three discarded the runtime's reason on failure. Worse, all
  * three reported two outcomes for three genuinely different situations.

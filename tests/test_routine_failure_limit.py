@@ -1,4 +1,4 @@
-"""DEC-12 step 6 — a routine that keeps failing is paused and the owner told.
+"""A routine that keeps failing is paused and the owner told.
 
 A routine re-arms whatever one cycle did, so one whose every cycle failed used
 to fail every morning for as long as nobody looked. Now:

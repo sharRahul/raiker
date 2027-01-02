@@ -128,7 +128,7 @@ REQUIRED_DISABLED_MARKERS = {
 FORBIDDEN_GLOBAL = (
     "memory_reviewing",
     "approval executes pending action",
-    # BUG-06 narrowed this guard rather than removing it. Resolution really does
+    # An earlier change narrowed this guard rather than removing it. Resolution really does
     # execute an approved *file mutation* now, so a flat ban on "approval
     # resolution executes" would forbid the truth. What must stay forbidden is
     # the **unbounded** claim — that approving runs whatever was approved.

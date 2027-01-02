@@ -1,4 +1,4 @@
-"""Find and open Raiker's desktop window (DESK-11).
+"""Find and open Raiker's desktop window.
 
 Raiker's default experience is its own desktop window, an Electron shell in
 ``desktop/`` that shows the local host in a native window with a menu,

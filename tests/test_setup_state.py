@@ -21,7 +21,7 @@ def test_full_setup_state_is_owner_scoped_and_resumable(tmp_path: Path) -> None:
     client, headers = _client(tmp_path)
     initial = client.get("/api/setup", headers=headers)
     assert initial.status_code == 200
-    # FIRST-03 — first launch opens on what Raiker is, not on a provider matrix.
+    # First launch opens on what Raiker is, not on a provider matrix.
     assert initial.json()["stage"] == "welcome"
     assert initial.json()["status"] == "required"
 
@@ -65,7 +65,7 @@ def test_setup_rejects_unknown_stages_and_backup_modes(tmp_path: Path) -> None:
 
 
 def test_local_only_is_no_longer_a_setup_answer(tmp_path: Path) -> None:
-    """BUG-345 — *Local only* was stored and enforced nowhere; the owner removed it."""
+    """*Local only* was stored and enforced nowhere; the owner removed it."""
     client, headers = _client(tmp_path)
     refused = client.put(
         "/api/setup",

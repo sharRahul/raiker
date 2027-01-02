@@ -1,5 +1,5 @@
 /**
- * RT-1125-11 — RU-21 against a running host.
+ * A live check against a running host.
  *
  * **Create project** makes the project its own folder under
  * `Raiker Projects` (the host is started with `RAIKER_PROJECTS_HOME` pointing at

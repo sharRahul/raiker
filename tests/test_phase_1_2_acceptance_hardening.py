@@ -9,7 +9,7 @@ from raiker.contracts.models import PolicyDecision, ToolResult
 from raiker.verification.verifier import Verifier
 from tests.factories import tool_action
 
-# The capabilities whose gates the context bundle is required to report. BUG-57
+# The capabilities whose gates the context bundle is required to report. An earlier fix
 # replaced a fixed list of `*_enabled: false` lines with a live per-principal
 # reading, so what this test hardens has changed with it: not that a flag is
 # permanently false, but that a fresh workspace — where the owner has enabled
@@ -36,7 +36,7 @@ def test_required_capability_gates_are_reported_as_the_tools_will_read_them(
     Previously this asserted all of them read ``disabled`` on a fresh workspace.
     That was true of the bundle and untrue of the product: `web_fetch` resolves
     an empty gate table to the shipped default, so the model was told the
-    capability was off while the tool would have allowed the call (GEP-01).
+    capability was off while the tool would have allowed the call.
     """
     from raiker.runtime.authority.admission import capability_admission
     from raiker.storage.sqlite import SQLiteStore

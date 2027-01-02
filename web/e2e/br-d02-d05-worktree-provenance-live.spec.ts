@@ -1,5 +1,5 @@
 /**
- * BR-03 / BR-D05 — a task worktree, and a commit that says Raiker made it, on a running host.
+ * A task worktree, and a commit that says Raiker made it, on a running host.
  *
  * On a fresh `raiker-web` (`scripts/reset_live_workspace.py`), a git repository
  * is created inside the workspace and connected in Build. Then:
@@ -7,7 +7,7 @@
  * 1. **New worktree** makes `svc.worktrees/notes` on a new `raiker/notes`
  *    branch, connected as its own repository; choosing it moves the header's
  *    target to that branch while the main checkout stays on `main`.
- * 2. Anthropic is connected through Models with the round's key (and workspace
+ * 2. The hosted provider is connected through Models with the round's key (and workspace
  *    ID), and a real Build turn in the worktree creates a file and commits it.
  *    Accepting each step applies it, and **Changes → Recent commits** labels the
  *    commit **Made in Raiker**, read back from its own trailers.

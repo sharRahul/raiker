@@ -192,7 +192,7 @@ def test_every_slot_has_a_shipped_profile() -> None:
 
 
 class TestConcurrentDeploys:
-    """GCR-28 — selecting a slot and occupying it must be one step."""
+    """Selecting a slot and occupying it must be one step."""
 
     def test_two_simultaneous_deploys_take_two_different_slots(
         self, tmp_path: Path
@@ -281,7 +281,7 @@ class TestConcurrentDeploys:
 
 
 class TestTheReportedPort:
-    """GCR-29 — a runtime must report the port it was actually launched on."""
+    """A runtime must report the port it was actually launched on."""
 
     def test_a_custom_port_is_reported_not_the_slots_declared_one(
         self, tmp_path: Path

@@ -2,7 +2,7 @@
   /**
    * A table a turn declared, rendered as a table.
    *
-   * BUG-288. The renderer could already draw a GFM table, and that is a
+   * The renderer could already draw a GFM table, and that is a
    * different thing: it is characters that happened to parse. Nothing knew the
    * result *was* a table, so nothing could sort it, announce it as one, or say
    * how many rows it had. This gets the validated payload — rectangular by

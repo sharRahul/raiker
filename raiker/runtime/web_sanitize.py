@@ -44,7 +44,7 @@ _BREAK_ELEMENTS = frozenset({
     "figure", "figcaption", "dt", "dd", "hr", "nav",
 })
 
-#: FIXED-1442 — elements with no end tag. A hidden one (`<input hidden>`,
+#: Elements with no end tag. A hidden one (`<input hidden>`,
 #: `<img height="0">`) opened a hidden region that nothing ever closed, so the
 #: rest of the page was dropped: PyPI's httpx page came back as "Skip to main
 #: content" with 430 hidden elements. They are counted, never nested.
@@ -84,7 +84,7 @@ _ROLE_IMPERSONATION = re.compile(
 )
 _FENCE = re.compile(r"^\s*(`{3,}|~{3,})", re.MULTILINE)
 
-#: FIXED-1441 — direction overrides reorder what a reader sees; one is enough
+#: Direction overrides reorder what a reader sees; one is enough
 #: to call a page suspicious. Zero-width joiners and soft hyphens are ordinary
 #: in real pages (emoji, hyphenation), so they count only in bulk.
 _BIDI_OVERRIDE = re.compile("[\u202a-\u202e\u2066-\u2069]")
@@ -103,7 +103,7 @@ class SanitizedPage:
     hidden_blocks_removed: int = 0
     invisible_characters_removed: int = 0
     role_markers_defanged: int = 0
-    #: FIXED-1441 — instruction-shaped signals found in the text that was hidden.
+    #: Instruction-shaped signals found in the text that was hidden.
     hidden_instruction_signals: int = 0
     bidi_overrides_removed: int = 0
     notes: list[str] = field(default_factory=list)
@@ -112,7 +112,7 @@ class SanitizedPage:
     def suspicious(self) -> bool:
         """True when the page carried something shaped like an injection attempt.
 
-        FIXED-1441 — hidden elements alone are not evidence: almost every real
+        Hidden elements alone are not evidence: almost every real
         page hides menus, dialogs and screen-reader text (github.com/about
         raised the alert on its navigation). Hidden text counts when it reads
         like instructions to a model; it is removed and noted either way.

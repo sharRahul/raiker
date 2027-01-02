@@ -1,7 +1,7 @@
 /**
- * UX-SETPOP-02 — the destinations this viewer opened last, for the More window.
+ * The destinations this viewer opened last, for the More window.
  *
- * DEC-09 gave page *search* to the command palette, which already finds every
+ * An earlier change gave page *search* to the command palette, which already finds every
  * page, every Settings section and the commands beside them. More keeps the
  * stable groups and the one thing a list can do that a search box cannot:
  * show where you were a moment ago without asking you to remember its name.

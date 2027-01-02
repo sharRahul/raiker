@@ -1,22 +1,11 @@
 # Hooks Specification
 
-> **Status banner, refreshed 2026-08-22.** The launchable clients are the local
-> terminal client (`raiker`) and the local web dashboard (`raiker-app` /
-> `raiker-web`, loopback only). Approval resolution **executes** the twelve
-> capabilities in `EXECUTABLE_ON_APPROVAL` (`raiker/approvals/execution.py`) —
-> file mutations, patches, bounded local `shell`, the git write and push path, a
-> GitHub write, the two local planning rows, durable memory writes and forgets,
-> and owner-selected SSH and Daytona commands — each re-governed at execution
-> time; every other capability keeps decision-only resolution. Runtime execution
-> is **not** globally disabled: plugin slices, graph indexing, channels,
-> scheduled routines, model providers, MCP, container read tools and governed
-> local commands all have real executors and are governed per action. Sensitive
-> finance, investment, medical, pregnancy, CCTV, home-security and hardware
-> domains have no executor and fail closed. Rich/native TUI, mobile, IDE and
-> hosted multi-user clients remain deferred. The canonical statement of what is
-> implemented is [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md); where
-> this document and the code disagree, the code wins and this document must be
-> updated.
+> **Status.** The launchable clients are the terminal client (`raiker`), the
+> loopback web dashboard and the desktop application that packages it. Rich TUI,
+> mobile, IDE and hosted multi-user clients are not built. What runs, what is
+> relayed on approval and what fails closed is stated once, in
+> [Implementation status](IMPLEMENTATION_STATUS.md). Where this document and the code disagree,
+> the code wins and this document must be updated.
 
 
 > **Code status: implemented (core).** `raiker/hooks/` is a working dispatcher wired through the
@@ -76,12 +65,11 @@
 > semantics here follow that reference.
 >
 > Raiker's event list and handler types are a **subset**, not a superset. This
-> banner used to say the opposite. Raiker emits **20 of the 31**, and every one of
-> its 20 is one of the reference's; the 11 with no Raiker equivalent are `Setup`,
+> banner used to say the opposite. Raiker emits **24 of the 31**, and every one of
+> its 24 is one of the reference's; the 7 with no Raiker equivalent are `Setup`,
 > `UserPromptExpansion`, `MessageDisplay`,
 > `TeammateIdle`, `CwdChanged`,
-> `DirectoryAdded`, `FileChanged`, `WorktreeCreate`, `WorktreeRemove`,
-> `Elicitation` and `ElicitationResult`. Of the 5 handler types Raiker builds
+> `DirectoryAdded` and `FileChanged`. Of the 5 handler types Raiker builds
 > `command`, bounded tool-free `prompt`, and `http` behind an owner egress grant;
 > `builtin` is Raiker's own in-process code and is not one of the five, and
 > `mcp_tool` and `agent` remain refused at parse time by decision — see
@@ -151,9 +139,8 @@ So of the original fifteen: **eight are added and none remains worth adding**
 gained MCP questions and Build task worktrees), two are not applicable to a
 single-owner local product, and five are of little value. "Twenty-four of
 thirty-one" is now both the honest count and the ceiling this document set — the remaining
-eleven are refused, blocked or N/A on their own stated grounds rather than
-waiting to be built. `Elicitation` and `ElicitationResult` are the only two that
-could move, and only if the mid-turn question surface they need is built.
+seven are refused, blocked or N/A on their own stated grounds rather than
+waiting to be built.
 
 Hooks let the owner, projects, plugins, and skills run controlled logic at lifecycle points in Raiker.
 

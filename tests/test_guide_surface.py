@@ -1,4 +1,4 @@
-"""The user guide as a product surface (BUG-208 slice A).
+"""The user guide as a product surface.
 
 The guide existed as eight documents the product could not reach, which is why
 23,236 characters of the same material were compiled into 53 components. These

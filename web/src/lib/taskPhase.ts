@@ -1,5 +1,5 @@
 /**
- * UX-TASK-05 — one lifecycle, and the actions each part of it offers.
+ * One lifecycle, and the actions each part of it offers.
  *
  * The runtime has twelve task statuses and every surface used to decide for
  * itself what an owner could press for which of them. Home said **Cancel** for a
@@ -77,11 +77,14 @@ export function taskPhase(task: Pick<TaskView, "status" | "scheduled_at"> & { ph
   return Number.isNaN(due) || due <= now.getTime() ? "queued" : "scheduled";
 }
 
+/** The scheduler looks every 15 seconds, so a run this recent is only waiting its turn. */
+const QUEUE_GRACE_MS = 30_000;
+
 /** A schedule slot that has passed while the runtime still reports it queued. */
 export function queuedRunDueAt(task: Pick<TaskView, "status" | "scheduled_at" | "phase">, now = new Date()): Date | null {
   if (!task.scheduled_at || taskPhase(task, now) !== "queued") return null;
   const due = new Date(task.scheduled_at);
-  return due.getTime() < now.getTime() ? due : null;
+  return due.getTime() + QUEUE_GRACE_MS < now.getTime() ? due : null;
 }
 
 /** What an owner may do with this task, in the order the controls are drawn. */

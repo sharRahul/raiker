@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-C04 — where the next message is processed, said under every composer
+   * Where the next message is processed, said under every composer
    * before it is sent. The full sentence is the tooltip.
    */
   import Icon from "./Icon.svelte";

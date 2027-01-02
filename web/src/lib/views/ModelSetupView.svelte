@@ -63,7 +63,7 @@
   import Icon from "../components/Icon.svelte";
   import Logo from "../components/Logo.svelte";
 
-  /** `desktop` when the installer already checked this computer (DIST-05). */
+  /** `desktop` when the installer already checked this computer. */
   let distribution = $state<string | null>(null);
   const stages = $derived(stagesFor(distribution));
   const railSteps = $derived(stepsFor(stages));
@@ -75,7 +75,7 @@
   let error = $state("");
   /** The model this screen just pinned, so the stage can say so before moving on. */
   let picked = $state<string | null>(null);
-  /** BUG-340 — the pinned model's identity, so the screen can say where it runs. */
+  /** The pinned model's identity, so the screen can say where it runs. */
   let pickedRef = $state<{ profileId: string; model: string } | null>(null);
   const pickedLocation = $derived.by((): InferenceLocation | null => {
     if (pickedRef === null) return null;
@@ -100,7 +100,7 @@
   }
 
   /**
-   * BUG-331 — the step is drawn from `/api/setup` at once. `/api/models` asks
+   * The step is drawn from `/api/setup` at once. `/api/models` asks
    * every provider and local runtime and is the slow read (seconds with a
    * dozen local models), so the providers fill in when it answers instead of
    * the whole screen reading *Preparing your setup…* until it does.
@@ -120,7 +120,7 @@
       const [state, update] = await Promise.all([api.setup(), api.hostUpdate().catch(() => null)]);
       distribution = update?.installation?.distribution ?? null;
       setup = state;
-      // QUI-W02 — the name Raiker will call the owner, offered back to them.
+      // The name Raiker will call the owner, offered back to them.
       void api.settings()
         .then((view) => {
           if (nameDraft === "") nameDraft = String(view.status.display_name || view.status.username || "");
@@ -231,7 +231,7 @@
       // this, Ready → Chat opened on the model selected before setup, with no
       // readiness check, beside the one the owner had just chosen and checked.
       setModels(view);
-      // BUG-261 — the picker's switches have to open showing what is already
+      // The picker's switches have to open showing what is already
       // kept offered, or every one of them reads as off.
       chatProfiles = view.chat_profiles ?? [];
     } catch {
@@ -331,7 +331,7 @@
     }
   }
 
-  /** Save the chosen default and go on to the next step (RU-09: This machine). */
+  /** Save the chosen default and go on to the next step (This machine). */
   async function continueWithModel() {
     if (picked === null) return;
     const ref = pickedRef;
@@ -357,12 +357,12 @@
   }
 
   /**
-   * FIRST-07 — the step is about where content travels, and it says so.
-   * Permissions still governs what Raiker may do. BUG-345 removed *Local only*,
+   * The step is about where content travels, and it says so.
+   * Permissions still governs what Raiker may do. An earlier change removed *Local only*,
    * which nothing enforced, so continuing records the acknowledgement only.
    */
   /*
-   * RU-09 — *Posture*. The owner picks how much Raiker asks; Ask first is
+   * *Posture*. The owner picks how much Raiker asks; Ask first is
    * selected and changes nothing. Any other is applied on Continue through the
    * same per-capability mode route Permissions uses, and a refusal is said
    * without holding first run up — Permissions can finish it.
@@ -425,7 +425,7 @@
   }
 
   /*
-   * B2 — file editing is offered here, on by default and undoable in
+   * file editing is offered here, on by default and undoable in
    * Permissions, so a new owner's first "edit this file" is not refused. Only
    * the switch turns on: every change still asks before it runs (the decision
    * mode stays "ask"). Commands, network, git and sending keep their defaults.
@@ -467,7 +467,7 @@
   }
 
   /*
-   * QUI-W02 — Hello. The name is saved where Settings › Account keeps it, and
+   * Hello. The name is saved where Settings › Account keeps it, and
    * Home and Chat greet the owner with it. Skip leaves it as it was.
    */
   let nameDraft = $state("");
@@ -486,7 +486,7 @@
     if (await save({ status: "in_progress", stage: after("welcome") })) error = nameProblem;
   }
 
-  /** QUI-W03 — the three answers to "Where should I think?". */
+  /** The three answers to "Where should I think?". */
   function thinkHere() {
     const local = profiles.find((profile) => profile.local_only && profile.provider_detected === true);
     pickerRequest = recommended?.profileId ?? local?.profile_id ?? null;
@@ -494,7 +494,7 @@
     showAllProviders = true;
   }
   /*
-   * A6 — a model Codex or Claude Code here is already set to use, offered on
+   * A model another coding assistant here is already set to use, offered on
    * the first screen. Only the provider and model are read; the key, if they
    * want Raiker to use it, is pasted into Raiker's own encrypted store.
    */
@@ -515,14 +515,14 @@
     showAllProviders = true;
   }
 
-  /** QUI-W06 — Skip setup, always on screen: a plain new chat, nothing else decided. */
+  /** Skip setup, always on screen: a plain new chat, nothing else decided. */
   async function skipSetup() {
     if (!(await save({ status: "complete", stage: "finish", model_deferred: picked === null }))) return;
     window.location.hash = "#/new-chat";
   }
 
   /*
-   * QUI-W05 — the first task. Setup is finished, and the message goes to Chat
+   * The first task. Setup is finished, and the message goes to Chat
    * through the same hand-off Home uses, kept in Threads as "Getting started".
    */
   let firstTask = $state("");
@@ -539,11 +539,11 @@
     firstTaskInput?.focus();
   }
 
-  /** FIRST-08 — backup is offered at the end, not asked for before first use. */
+  /** Backup is offered at the end, not asked for before first use. */
   let wantsBackup = $state(false);
 
   /*
-   * REM-LAUNCH-01 — the last stage says what is true of *this* setup.
+   * The last stage says what is true of *this* setup.
    *
    * It said "Your Raiker is ready" unconditionally, directly above a summary
    * whose own Model row could read "Decide later". A first-run screen is the one
@@ -551,7 +551,7 @@
    * taken at face value — and the first thing they do with it is press Chat and
    * meet a composer that cannot send.
    *
-   * QUI-W05 — the first-task step says "You're set" only when a model is
+   * The first-task step says "You're set" only when a model is
    * chosen; otherwise it says Chat and Build need one and links where to choose
    * it. Nothing is blocked: a message sent now is kept until a model is ready.
    */
@@ -579,7 +579,7 @@
   }
 
   /**
-   * FIRST-09 — finish into work, not administration.
+   * Finish into work, not administration.
    *
    * The destination is a Work surface the owner just met by name, or Home when
    * they would rather look around first. "Open Workbench" named a place the
@@ -595,9 +595,18 @@
   const stageOf = (state: SetupState | null) => (state === null ? null : state.stage);
   const stage = $derived(visibleStage(stageOf(setup), stages));
   const after = (current: typeof stage) => nextStage(stages, current);
-  /** Voice spec §6.1 — what was chosen at the voice step, for the conversation above it. */
+  /* A step opens at its own question. The page keeps its scroll position when
+     the step changes, so on a phone the next one opened part-way down. */
+  let shownStage: typeof stage | null = null;
+  $effect(() => {
+    const previous = shownStage;
+    shownStage = stage;
+    if (previous === null || previous === stage) return;
+    void tick().then(() => document.getElementById("setup-title")?.scrollIntoView?.({ block: "start" }));
+  });
+  /** What was chosen at the voice step, for the conversation above it. */
   let voiceAnswer = $state<string | null>(null);
-  /** QUI-W02 – W04 — what has been asked and answered, above the current step. */
+  /** What has been asked and answered, above the current step. */
   const exchanges = $derived(
     answeredExchanges(stages.slice(0, Math.max(stages.indexOf(stage), 0)), {
       name: ownerName || nameDraft,
@@ -607,11 +616,11 @@
     }),
   );
   const before = (current: typeof stage) => previousStage(stages, current);
-  /** BUG-332 — what each provider said when its models were last listed here. */
+  /** What each provider said when its models were last listed here. */
   let catalogueRefusals = $state<Record<string, string | null>>({});
   const candidate = $derived(recommendedPath(profiles, catalogueRefusals));
   /**
-   * BUG-332 — a stored key is a claim, not a connection. Before a hosted
+   * A stored key is a claim, not a connection. Before a hosted
    * provider is recommended as connected, it is asked once what it serves; an
    * identity-linked key with no workspace answers that it needs one, and the
    * recommendation says so instead of offering models nobody can list.
@@ -723,9 +732,9 @@
   let showAllProviders = $state(false);
   /** Which answer opened the providers: an account shows accounts only. */
   let providerFocus = $state<"all" | "local" | "account">("all");
-  /** The provider whose picker the recommendation asked to open (BUG-344). */
+  /** The provider whose picker the recommendation asked to open. */
   let pickerRequest = $state<string | null>(null);
-  // QUI-W03 — the providers open from "On this computer", "An account I have"
+  // The providers open from "On this computer", "An account I have"
   // or the recommendation, never by themselves over the three answers.
   const allProvidersOpen = $derived(showAllProviders);
   /**
@@ -739,7 +748,7 @@
   const hasSelectable = $derived(Object.values(selectableCounts).some((count) => count > 0));
 
   /*
-   * DIST-05 — This device. Measured by the host, locally; the answer says what
+   * This device. Measured by the host, locally; the answer says what
    * the machine can run and never makes a dedicated GPU a requirement.
    */
   let system = $state<SetupSystemReadiness | null>(null);
@@ -752,7 +761,7 @@
   }
 
   /*
-   * RU-09 — *This machine*: what first run sets up beyond the device, each
+   * *This machine*: what first run sets up beyond the device, each
    * with the page that does it. Every one can be skipped; Health keeps
    * listing what is left.
    */
@@ -773,13 +782,13 @@
     if (!postureTouched && approval?.approval_mode === "sandbox" && sandboxEnforced(sandbox)) {
       posture = "sandbox";
     }
-    // BUG-364 — the same list Health and `raiker doctor` print, from the host.
+    // The same list Health and `raiker doctor` print, from the host.
     setupFacts = (all?.facts ?? []).filter((f) => FIRST_RUN_FACTS.includes(f.id));
   }
   const FACT_WORD: Record<string, string> = { ok: "Done", fail: "Needs setup", warn: "Recommended", info: "Optional", unknown: "Not read" };
 
   /*
-   * DIST-06 — Check. Every mandatory component from inside the running host,
+   * Check. Every mandatory component from inside the running host,
    * then, when a model is chosen, one real request to it — the same readiness
    * check the Model stage and the Models page take. The request is the owner's
    * act: it runs when this stage opens or when they press Check again.
@@ -807,7 +816,7 @@
   }
   const mandatoryFailed = $derived(verification !== null && verification.failed.length > 0);
 
-  // Voice spec §6.1 — *Talk to Raiker*, optional. The choice is stored and the
+  // *Talk to Raiker*, optional. The choice is stored and the
   // download starts in the background as a model operation; nothing is
   // downloaded for "Not now". The thinking model is never part of it.
   let voice = $state<VoiceStatus | null>(null);
@@ -876,7 +885,7 @@
         <button class="quiet skip" disabled={busy} onclick={() => void skipSetup()}>Skip setup</button>
       {/if}
     </div>
-    <!-- RU-09 — four steps on the rail, however many screens each holds. -->
+    <!-- Four steps on the rail, however many screens each holds. -->
     <ol class="stage-rail" aria-label="Setup progress">
       {#each railSteps as step (step.label)}
         <li
@@ -894,7 +903,7 @@
     {#if error}<p class="error" role="alert" bind:this={errorLine}>{error}</p>{/if}
     {#if setupReadFailed}<button type="button" class="btn btn-soft btn-sm" disabled={profilesLoading} onclick={() => void load()}>Retry setup</button>{/if}
     {#if exchanges.length > 0}
-      <!-- QUI-W02 – W04 — the setup conversation so far. -->
+      <!-- The setup conversation so far. -->
       <ol class="exchanges" aria-label="Setup so far">
         {#each exchanges as exchange (exchange.id)}
           <li>
@@ -999,12 +1008,12 @@
     {:else if stage === "model"}
       <header>
         <h1 id="setup-title" class="raiker-line">{MODEL_QUESTION}</h1>
-        <!-- FIRST-04 — connect, then discover, then choose a default. What a
+        <!-- Connect, then discover, then choose a default. What a
              provider serves is discovered once and available everywhere; there
              is no step in between where models are kept or withheld. -->
       </header>
       {#if picked === null && !allProvidersOpen}
-        <!-- QUI-W03 — three answers. A key, when one is needed, goes in the
+        <!-- Three answers. A key, when one is needed, goes in the
              provider card's own secure field, never into this conversation. -->
         {#if importable.length > 0}
           <div class="card imported" role="group" aria-label="Found on this computer">
@@ -1024,7 +1033,7 @@
             <strong>On this computer</strong>
             <span>
               {#if system?.recommended_local_model?.model}
-                {system.recommended_local_model.name} fits here · {system.recommended_local_model.download} download
+                {system.recommended_local_model.name} fits here · {system.recommended_local_model.download} if it is not installed yet
               {:else}
                 Private and free; runs on this device.
               {/if}
@@ -1043,14 +1052,14 @@
         </div>
       {/if}
       {#if profilesLoading || unconfirmed}
-        <!-- BUG-331 — the step is here; the providers are still answering. -->
+        <!-- The step is here; the providers are still answering. -->
         <p class="note providers-loading" role="status" aria-live="polite">
           {unconfirmed && candidate
             ? `Asking ${providerName(candidate.provider)} what it serves…`
             : "Looking for the providers and runtimes this device can reach…"}
         </p>
       {:else if recommended !== null}
-        <!-- FIRST-05 — the easiest true path first, the matrix on request. -->
+        <!-- The easiest true path first, the matrix on request. -->
         <div class="recommended">
           <p class="eyebrow">Recommended</p>
           {#if autoChoosing !== null && picked === null}
@@ -1066,7 +1075,7 @@
             <span>{recommended.detail}</span>
           {/if}
           {#if recommended.action === "workspace" && picked === null}
-            <!-- BUG-332 — the one thing that stands between this key and its
+            <!-- The one thing that stands between this key and its
                  models, with the field it names focused. -->
             <button class="primary choose" onclick={() => void addWorkspace()}>Add the workspace ID</button>
           {:else if !allProvidersOpen && picked === null && quickModels !== null && quickModels.profileId === recommended.profileId}
@@ -1101,7 +1110,7 @@
             {/if}
           {:else if !allProvidersOpen && picked === null}
             <!-- The recommendation asks for a model; the picker that answers it
-                 is in the providers below, so it opens them — and, BUG-344, that
+                 is in the providers below, so it opens them — and that
                  provider's picker, rather than a second "Choose a model". -->
             <button
               class="primary choose"
@@ -1125,7 +1134,7 @@
           misread a table or a total; you can change the default any time in Models.
         </p>
         {#if providerFocus === "local"}
-          <!-- A5 — one named model for this machine, through the existing
+          <!-- One named model for this machine, through the existing
                Ollama pull. Raiker's own engine stays one press away. -->
           <LocalModelPick onready={async (profileId, model) => { await chooseModel(profileId, model); }} />
         {/if}
@@ -1161,7 +1170,7 @@
         </div>
       {/if}
       <div class="actions">
-        <!-- FIRST-06 — this is not the way out of an incomplete flow. Everything
+        <!-- This is not the way out of an incomplete flow. Everything
              needed to connect a provider and pick a default is on this screen;
              the Models page is where deeper configuration lives. -->
         <a class="quiet" href="#/models">Advanced setup</a>
@@ -1183,7 +1192,7 @@
         {/if}
       </div>
     {:else if stage === "privacy"}
-      <!-- QUI-W04 — how Raiker will ask, and where data goes. No connection
+      <!-- How Raiker will ask, and where data goes. No connection
            requests here: services are connected when a task needs them. -->
       <h1 id="setup-title" class="raiker-line">{ASK_LINE}</h1>
       <div class="card ask-card" data-testid="first-run-posture">
@@ -1214,11 +1223,11 @@
         {#if postureNote}<p class="note" role="status">{postureNote}</p>{/if}
       </div>
       <div class="card ask-card">
-        <!-- FIRST-07 / BUG-345 — one statement about where content travels. -->
+        <!-- One statement about where content travels. -->
         <p class="eyebrow">Where your data goes</p>
         <p>{PRIVACY_STATEMENT.detail}</p>
         {#if picked !== null && pickedLocation !== null && pickedLocation.kind !== "device"}
-          <!-- BUG-340 — the model already chosen has a destination of its own. -->
+          <!-- The model already chosen has a destination of its own. -->
           <p class="note" role="note">
             {picked} is selected. {inferenceSentence(pickedLocation)} To keep requests on this device, go back and choose a model that runs here.
           </p>
@@ -1258,8 +1267,7 @@
         <button class="primary" disabled={busy || verifying} onclick={() => save({ status: "in_progress", stage: after("verify") })}>{mandatoryFailed ? "Continue anyway" : "Continue"}</button>
       </div>
     {:else}
-      <!-- QUI-W05 — the first task, in the same conversation. REM-LAUNCH-01:
-           what it says is scoped to what was actually set up. -->
+      <!-- The first task, in the same conversation. What it says is scoped to what was actually set up. -->
       <h1 id="setup-title" class="raiker-line">{!modelChosen ? FIRST_TASK_NO_MODEL : modelAnswer === "unknown" ? FIRST_TASK_UNTESTED : FIRST_TASK_READY}</h1>
       {#if modelChosen && modelAnswer === "unknown"}
         <p class="note" role="status">{picked ?? "Your model"} has not answered a test yet. Say hello to try it, or choose another in <a href="#/models">Models</a>.</p>
@@ -1271,7 +1279,7 @@
         <p class="note"><a href="#/models?tab=add">Choose a model</a> when you are ready; anything you send now is kept until one is.</p>
       {/if}
       {#if modelChosen}
-        <!-- A3 — setup ends on a working chat: one click sends a test message,
+        <!-- Setup ends on a working chat: one click sends a test message,
              and the reply (or what to fix) is the first thing in Chat. -->
         <div class="actions hello">
           <button type="button" class="primary" data-testid="setup-say-hello" disabled={busy}
@@ -1316,7 +1324,7 @@
       {#if setup.backup_verified_at}
         <p class="note">Backup verified at {setup.backup_target}.</p>
       {:else if wantsBackup}
-        <!-- FIRST-08 — backup is offered, never a step in the way. Nothing
+        <!-- Backup is offered, never a step in the way. Nothing
              claims a backup exists until an encrypted snapshot is verified. -->
         <label>Backup folder<input bind:value={backupTarget} placeholder="Full path to a local, removable or NAS folder" /></label>
         <div class="actions">
@@ -1348,6 +1356,8 @@
   /* An opaque band the full width of the window, so the model list scrolls
      under it rather than through it. It carries the sheet's own ground, glow
      included, fixed to the window so the two line up and no edge shows. */
+  /* Clear of the bar above, which stays in view. */
+  #setup-title { scroll-margin-top: 9rem; }
   .setup-top { max-width: none; position: sticky; top: 0; z-index: 1; display: grid; gap: var(--space-4); padding: var(--space-3) 0 var(--space-4); border-bottom: 1px solid transparent; }
   .setup-top::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--setup-ground, var(--bg)); background-attachment: fixed; }
   /* The desktop window keeps a strip above this bar clear for its own buttons;
@@ -1355,7 +1365,7 @@
   :global(:root[data-desktop-shell]) .setup-top::before { top: calc(var(--space-3) - var(--topbar-h)); }
   .setup-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .skip { padding: .35rem .75rem; }
-  /* QUI-W02 – W05 — the setup conversation: Raiker's lines on the left, the
+  /* The setup conversation: Raiker's lines on the left, the
      owner's answers on the right, the current step as a card under its line. */
   .exchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
   .exchanges li { display: grid; gap: var(--space-2); }
@@ -1370,6 +1380,8 @@
   .card p { margin: 0; color: var(--text-2); line-height: 1.55; }
   .card .card-foot { color: var(--text-3); font-size: var(--text-sm); }
   .think-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+  /* Three columns of a few words each on a phone read as three ribbons. */
+  @media (max-width: 40rem) { .think-choices { grid-template-columns: minmax(0, 1fr); } }
   .think { position: relative; display: grid; justify-items: start; align-content: start; gap: .3rem; padding: var(--space-4); border: 1px solid var(--neutral-border); border-radius: var(--r-lg); background: var(--surface); color: var(--text-2); text-align: left; font: inherit; cursor: pointer; }
   .think:hover:not(:disabled) { border-color: var(--accent-border); background: var(--accent-soft); }
   .first-task textarea { width: 100%; min-height: 3.5rem; resize: vertical; border: 0; background: transparent; color: var(--text-1); font: inherit; line-height: 1.5; }
@@ -1420,7 +1432,7 @@
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; } .quiet, .primary { width: max-content; border-radius: var(--r-pill); padding: 0 .9rem; font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; text-decoration: none;  min-height: var(--control-min-h);} .primary { font-weight: 600; }
   .quiet { display: inline-flex; align-items: center; border: 1px solid transparent; min-height: var(--control-min-h); background: var(--control-fill); color: var(--text-2); }
   .quiet:hover:not(:disabled) { background: var(--control-fill-hover); } .primary { border: 1px solid var(--action); background: var(--action); color: var(--action-text); } .error { color: var(--danger); }
-  /* DIST-05/06 — check rows say their state in words, with colour as a second
+  /* Check rows say their state in words, with colour as a second
      cue. Flat rows on one surface rather than a card per check: a dozen boxed
      rows read as a dozen problems even when every one of them passed. */
   .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }

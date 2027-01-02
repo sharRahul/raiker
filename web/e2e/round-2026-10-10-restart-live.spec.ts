@@ -1,5 +1,5 @@
 /**
- * The 2026-10-10 round, second phase (DEC-24 step 3): after the host is
+ * The 2026-10-10 round, second phase: after the host is
  * restarted over a routine the first phase left `running`
  * (`round-2026-10-10-revisions-live.spec.ts`), Tasks shows it settled — moved
  * to its next slot, saying the last run did not finish and was not re-run.

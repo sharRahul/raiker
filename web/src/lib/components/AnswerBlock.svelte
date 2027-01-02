@@ -1,7 +1,7 @@
 <script lang="ts">
   import { showToast } from "../toast.svelte";
   /**
-   * One drawn block of an answer, with its toolbar (Quiet UI 04, Block
+   * One drawn block of an answer, with its toolbar (its block
    * toolbar): **Chart · Table** on a chart, **Show as text**, **Copy**, and
    * **CSV** or **PNG**.
    *
@@ -10,7 +10,7 @@
    * gives an unsourced block and an export, and CSV is the block's own rows.
    * A failed copy or download says so in the toolbar rather than pretending.
    *
-   * **Pin** (QUI-F15) files the block in the Library, in the conversation's
+   * **Pin** files the block in the Library, in the conversation's
    * project when it has one. The surface does the pinning: it names the stored
    * turn and the block's place in it, and the runtime copies the block from
    * the record, so a pin holds exactly what this toolbar sits on.
@@ -74,7 +74,7 @@
   let root = $state<HTMLElement>();
 
   const isChart = $derived(part.type === "chart");
-  /** A drawing the owner can keep as an image: a chart, or a diagram (QUI-A08). */
+  /** A drawing the owner can keep as an image: a chart, or a diagram. */
   const isDrawing = $derived(isChart || part.type === "diagram");
   const grid = $derived(blockGrid(part));
   const text = $derived(blockText(part));

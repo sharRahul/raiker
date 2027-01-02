@@ -1,4 +1,4 @@
-"""RAIKER-2020 — reading a past conversation back.
+"""Reading a past conversation back.
 
 The question these cover is the one memory is actually asked: *what did we say,
 and when*. Durable memory answers "what was I told to remember"; until this
@@ -195,7 +195,7 @@ def test_the_tool_is_offered_to_the_model_and_delegable(tmp_path: Path) -> None:
 def test_ambient_recall_prefers_a_relevant_old_chat_over_a_recent_one(
     store: SQLiteStore,
 ) -> None:
-    """MEM-02 — recall used to be the eight most recent chats, whatever was asked."""
+    """Recall used to be the eight most recent chats, whatever was asked."""
     store.create_session("sess_ancient", "/w", title="The decision")
     _exchange(
         store, "sess_ancient", "turn_ancient", "which cipher did we choose?", "SQLCipher."
@@ -512,7 +512,7 @@ def test_known_session_edges_reach_memory_created_only_after_copying(
 
 
 def test_a_hit_names_what_its_conversation_was_about(tmp_path: Path) -> None:
-    """TOOL-119 — a hit from the middle of a chat still says which chat it is."""
+    """A hit from the middle of a chat still says which chat it is."""
     store = SQLiteStore(tmp_path)
     store.create_session("sess_trip", "/w", title="Planning")
     _exchange(store, "sess_trip", "turn_1", "Help me plan a week in Kyoto in April.", "Here is a plan.")

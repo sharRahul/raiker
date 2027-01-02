@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { consequenceFacts, destinationHost } from "./approvalConsequence";
 
 /*
- * REM-APPROVAL — an approval with no diff answered the question "what would
+ * An approval with no diff answered the question "what would
  * this do?" with the request body. These are the rules that let the page answer
  * it in words instead without ever answering it wrongly.
  */

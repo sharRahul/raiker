@@ -179,8 +179,7 @@ class TestTerminalCommands:
         store_output = handle_slash_command(
             '/memory-store "project note"', workspace_root=str(tmp_path)
         )
-        # An everyday fact is kept without asking and can be undone (forgotten),
-        # as Claude and Hermes keep memory; sensitive text still asks
+        # An everyday fact is kept without asking and can be undone (forgotten); sensitive text still asks
         # (tests/test_memory_dense_and_live.py).
         assert "executed: True" in store_output
         assert "approval_mode: standing_allow" in store_output
@@ -189,9 +188,9 @@ class TestTerminalCommands:
                 "SELECT COUNT(*) AS count FROM turn_machine_identities WHERE is_active = 1"
             ).fetchone()
         assert active is not None and active["count"] == 0
-        # BUG-71 / FIXED-112 — a forget naming a record that does not exist is a
+        # A forget naming a record that does not exist is a
         # refusal with a named reason, not a decision. Asking someone to approve
-        # deleting nothing is the class of proposal FIXED-112 stopped raising.
+        # deleting nothing is the class of proposal an earlier fix stopped raising.
         missing = handle_slash_command("/memory-forget mem_missing", workspace_root=str(tmp_path))
         assert missing.startswith("Memory forget:\n  status: failed")
         assert "memory_not_found" in missing

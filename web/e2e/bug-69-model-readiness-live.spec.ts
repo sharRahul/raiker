@@ -1,13 +1,14 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { PROVIDER_MARKS } from "../src/lib/brandMarks";
 import { capture } from "./capture";
 import { join } from "node:path";
 import { OWNER_CREDENTIALS, keepOffered, offeredModelIds, openModelDialog } from "./hosted-provider";
 import { LIVE_BASE as BASE } from "./live";
 
 /**
- * BUG-69's live evidence, runnable with **one** provider key (BUG-84).
+ * The live evidence, runnable with **one** provider key.
  *
- * The spec used to open by requiring both an Anthropic and an OpenRouter key,
+ * The spec used to open by requiring both an hosted provider and an OpenRouter key,
  * so the documented way to reproduce this evidence was unrunnable for anyone
  * holding one credential — the common case. It also asserted a specific
  * non-ready outcome for one model, which is a property of the account that ran
@@ -77,7 +78,7 @@ const LEGS: ProviderLeg[] = [
 
 // Every non-ready state the gate is allowed to reach. The point of the assertion
 // is that the owner is told which one in their own words — a raw reason code
-// reaching this copy is the defect BUG-69 was filed for.
+// reaching this copy is the defect this guards against.
 const CLASSIFIED_NON_READY =
   /cannot execute|not reachable|rejected|no credit|not available|does not support|blocked/i;
 
@@ -134,7 +135,7 @@ async function driveReadiness(
   await expect(providerGroup).toBeVisible();
   await expect(modelButton.locator("img")).toHaveAttribute(
     "src",
-    new RegExp(`/provider-logos/${leg.provider.toLowerCase()}`),
+    PROVIDER_MARKS[leg.provider.toLowerCase()],
   );
   await modelButton.click();
   const prompt = page.getByPlaceholder("What would you like Raiker to do?");
@@ -159,7 +160,7 @@ async function driveReadiness(
     await dialog.getByRole("button", { name: "Close" }).click();
     if (blocked) {
       // The state machine's other half: a classified refusal sends nothing and
-      // keeps the owner's draft intact. QUI-Q04 — Send stays pressable and
+      // keeps the owner's draft intact. Send stays pressable and
       // opens model setup instead of sending.
       await send.click();
       await expect(page.getByRole("dialog", { name: /model/i })).toBeVisible();
@@ -230,7 +231,7 @@ test("BUG-69 first-run gate and readiness state machine, per available provider"
   await page.goto(`${BASE}/#/new-chat`);
   await page.getByLabel("Prompt", { exact: true }).fill("Draft a short project brief");
   await expect(page.getByRole("button", { name: "Set up model" })).toBeVisible();
-  // QUI-Q04 — the gate is the dialog Send opens, not a disabled button.
+  // The gate is the dialog Send opens, not a disabled button.
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByRole("dialog", { name: /model/i })).toBeVisible();
   await page.getByRole("dialog", { name: /model/i }).getByRole("button", { name: "Close" }).click();

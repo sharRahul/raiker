@@ -1,6 +1,6 @@
 """One way a read model becomes the JSON an API answers with.
 
-OPT-05. A hundred and thirty-four frozen dataclasses each carried a ``to_dict``
+A hundred and thirty-four frozen dataclasses each carried a ``to_dict``
 that was either ``asdict(self)`` or the same thing typed out field by field —
 ``list(self.tags)``, ``[row.to_dict() for row in self.rows]``. They inherit
 :class:`View` now, and a projection that genuinely differs from its fields (one

@@ -1,5 +1,5 @@
 /**
- * A labelled token estimate for the composer (QUI-C04, 2026-11-07).
+ * A labelled token estimate for the composer.
  *
  * Raiker talks to models with different tokenizers, so a count shown before a
  * turn runs is an estimate and always says so (≈). Four characters per token is
@@ -37,7 +37,7 @@ export function formatTokenEstimate(tokens: number): string {
   return `≈ ${short} tokens`;
 }
 
-/** The share of a context window above which the composer warns (QUI-C04). */
+/** The share of a context window above which the composer warns. */
 export const CONTEXT_WARNING_SHARE = 0.8;
 
 /** The warning sentence when `used` passes 80 % of `window`, else null. */

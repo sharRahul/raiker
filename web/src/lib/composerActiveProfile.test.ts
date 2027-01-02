@@ -1,5 +1,5 @@
 /**
- * BUG-314 — a model reached by search is described as itself, not as the default.
+ * A model reached by search is described as itself, not as the default.
  */
 import { describe, expect, it } from "vitest";
 import type { ModelProfile } from "./apiTypes";

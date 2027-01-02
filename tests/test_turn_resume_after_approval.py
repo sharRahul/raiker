@@ -1,7 +1,7 @@
-"""B2 — a turn parked for an approval resumes instead of costing a re-prompt.
+"""a turn parked for an approval resumes instead of costing a re-prompt.
 
 Before this, the agent loop `break`ed on `needs_approval` and the turn returned.
-Even with BUG-06/FIXED-08 making an approved write really happen, the agent
+Even with an approved write really happening, the agent
 stopped dead at its first write: the owner had to re-prompt, which discarded the
 model's working state and re-paid for the whole context. These tests cover the
 suspend → resolve → resume path end to end, and its boundaries.
@@ -201,7 +201,7 @@ class TestTurnIsParkedOnApproval:
         assert suspended
         payload = suspended[0]["payload"]
         # Counts and ids only. The transcript stays in the encrypted store, and
-        # ADD-02's queue counters are counts too — never the queued arguments.
+        # the queue counters are counts too — never the queued arguments.
         assert set(payload) - {"client"} == {
             "approval_id", "tool_name", "suspended_messages", "tool_calls_made",
             "queue_position", "queue_total", "queued_calls",
@@ -336,7 +336,7 @@ class TestResumeAfterApproval:
             "resumable": True,
             "session_id": envelope.session_id,
             "turn_id": envelope.turn_id,
-            # ADD-02 — a single-call turn is a batch of one with nothing queued.
+            # A single-call turn is a batch of one with nothing queued.
             "queue_position": 1,
             "queue_total": 1,
             "queued_calls": 0,
@@ -365,7 +365,7 @@ class TestResumeAfterApproval:
     def test_the_resumed_turn_keeps_the_original_working_state(
         self, workspace: Path, headers: dict[str, str], scripted_model: ScriptedRouter
     ) -> None:
-        # The whole point of B2: the continuation is not a fresh prompt, so the
+        # The whole point: the continuation is not a fresh prompt, so the
         # model still has everything it had built up before the approval.
         router = ScriptedRouter([
             ModelResponse(text="Writing it now.", tool_calls=[_write_call()]),
@@ -648,7 +648,7 @@ class TestSuspensionData:
         assert len({rejected["status"], executed["status"], recorded["status"]}) == 3
 
 
-# ── BUG-325 — a run's spend survives its approval pause ──────────────────────
+# ── A run's spend survives its approval pause ──────────────────────
 
 
 def test_a_parked_run_carries_its_spend_and_the_resumed_turn_meters_from_it(

@@ -1,4 +1,4 @@
-"""RR-IDENTITY-01 — Raiker addresses its owner by name, not by their key.
+"""Raiker addresses its owner by name, not by their key.
 
 The reported symptom was Raiker saying *"The workspace's real owner is
 principal_user_ac5eb6e5f7620f0d"*. That sentence is not a literal anywhere in the

@@ -30,7 +30,7 @@
   } from "../../approvalTimeout";
 
   /*
-   * QUI-L09 / QUI-L03 — Security as rows: a label, the current value and one
+   * Security as rows: a label, the current value and one
    * action. The forms behind the actions open in a dialog, one at a time, so
    * the page is a short list rather than five forms open at once.
    */
@@ -84,7 +84,7 @@
   // A Fernet key is 32 random bytes, URL-safe base64 encoded (44 chars ending in
   // "="). Generating one client-side (Web Crypto) mirrors
   // `Fernet.generate_key()` so a user without the CLI can produce a valid key
-  // instead of guessing the format (FIX-07). The key never leaves the browser
+  // instead of guessing the format. The key never leaves the browser
   // until the user chooses to save it through the governed, elevated flow below.
   function generateVaultKey() {
     const bytes = new Uint8Array(32);
@@ -112,20 +112,20 @@
   let newPassword = $state("");
   let changingPassword = $state(false);
 
-  // Active device sessions (BUG-358: where each one is, and how it signed in)
+  // Active device sessions (where each one is, and how it signed in)
   let sessions = $state<DeviceSessionView[]>([]);
   // Fresh proof for resetting or turning off MFA: the password and a current code.
   let freshPassword = $state("");
   let freshCode = $state("");
   let mfaResetting = $state(false);
-  // BUG-358 — a change to two-step sign-in changes remote access with it, so the
+  // A change to two-step sign-in changes remote access with it, so the
   // Remote access rows read the host again whenever MFA changes here.
   let remoteRefresh = $state(0);
   let credentials = $state<CredentialLifecycle[]>([]);
   let findings = $state<McpFinding[]>([]);
   let health = $state<SecurityHealth[]>([]);
   let storageHealth = $state<HealthView | null>(null);
-  // BUG-77 — the same three facts for every capability family: what is
+  // The same three facts for every capability family: what is
   // contained, why, and the one control that clears it.
   let containment = $state<CapabilityContainmentView | null>(null);
   let containmentBusy = $state("");
@@ -155,7 +155,7 @@
   let breachPassword = $state("");
   let breachOptIn = $state(false);
 
-  // QUI-P06 — how long an unanswered approval waits. The server reads the same
+  // How long an unanswered approval waits. The server reads the same
   // key whenever it raises an approval, so this row shows what is in force.
   let approvalTimeout = $state<number | null>(null);
   let timeoutBusy = $state(false);
@@ -179,7 +179,7 @@
     }
   }
 
-  // Scoped standing approval grants (ZT-5): user-owned, expiry-bound, revocable.
+  // Scoped standing approval grants: user-owned, expiry-bound, revocable.
   let grants = $state<StandingGrant[]>([]);
   let grantActionType = $state("");
   let grantRiskCeiling = $state("medium");
@@ -344,7 +344,7 @@
     return message(e, fallback);
   }
 
-  // BUG-358 — resetting MFA is staged: the current authenticator keeps working
+  // Resetting MFA is staged: the current authenticator keeps working
   // until the new one's first code is confirmed. It needs fresh MFA to start.
   async function startReset() {
     notice = null;
@@ -483,7 +483,7 @@
 </script>
 
 <!--
-  REM-SET-SECURITY — four sections, because these are four lifecycles.
+  Four sections, because these are four lifecycles.
 
   "How do I sign in" and "what may run without asking me" do not change
   together and are not read together, so each lifecycle has its own heading.
@@ -491,10 +491,9 @@
   on every screen rather than behind a settings tab.
 -->
 <!--
-  REM-SET-SECURITY — four groups, because these are four lifecycles. QUI-L09 —
-  each setting is one row; its form opens in a dialog.
+  Four groups, because these are four lifecycles. Each setting is one row; its form opens in a dialog.
 -->
-<!-- FIXED-1391 — the section's own name, as every other Settings section has. -->
+<!-- The section's own name, as every other Settings section has. -->
 <header class="page-heading"><h2>Security</h2></header>
 {#if notice && panel === null}
   <p class="notice {notice.kind === 'ok' ? 'notice-ok' : 'notice-danger'}" role="status">{notice.text}</p>
@@ -535,7 +534,7 @@
     <span class="setting-value">{!settingsLoaded ? "Reading…" : vaultState === "configured_valid" ? "Set" : "Not set — you can't link accounts yet"}</span>
     <button type="button" class="btn btn-sm" disabled={!settingsLoaded} aria-label={vaultState === "configured_valid" ? "Change vault key" : "Set up vault key"} onclick={() => openPanel("vault")}>{vaultState === "configured_valid" ? "Change" : "Set up"}</button>
   </div>
-  <!-- BUG-354 — the workspace key sits with the encryption it opens. -->
+  <!-- The workspace key sits with the encryption it opens. -->
   <WorkspaceKeySettings {mfaEnrolled} embedded />
 </section>
 
@@ -921,15 +920,15 @@
 
 <style>
   .password-form { display: grid; gap: var(--space-3); }
-  /* FIXED-1404 — card titles at the size every other Settings card uses; they
+  /* Card titles at the size every other Settings card uses; they
      were the browser's h2, larger than the section's own heading above them. */
   .card > h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: 600; }
   .page-heading { margin-bottom: var(--space-3); }
   .page-heading h2 { margin: 0; }
-  /* QUI-L03 — a setting is a row: label, current value, one action. */
+  /* A setting is a row: label, current value, one action. */
   .setting-row {
     display: grid;
-    /* FIXED-1391 — a fixed action column, so values line up down the page
+    /* A fixed action column, so values line up down the page
        whether a row has one button, two, or none. The width matches Remote
        access's two-button column, so values line up across every card. */
     grid-template-columns: minmax(10rem, 1fr) minmax(0, 1.4fr) 11.5rem;
@@ -956,7 +955,7 @@
     color: var(--text-2);
     font-size: var(--text-sm);
   }
-  /* REM-SET-SECURITY — four cards where there was one, so they need the gap
+  /* Four cards where there was one, so they need the gap
      between them that a single card never did. */
   /* Remote access is a component of its own, so its card is matched globally. */
   section.card + :global(section.card), :global(section.card) + section.card { margin-top: var(--space-4); }
@@ -1161,5 +1160,9 @@
     .setting-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding: var(--space-2) 0; }
     .setting-row > :last-child:not(.setting-value) { grid-column: 2; grid-row: 1 / span 2; }
     .setting-row > .setting-value { grid-column: 1; }
+  }
+  @media (min-width: 75rem) and (max-height: 56.25rem) {
+    .setting-row { min-height: 48px; }
+    section.card + :global(section.card), :global(section.card) + section.card { margin-top: var(--space-2); }
   }
 </style>

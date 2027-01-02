@@ -1,4 +1,4 @@
-"""Workstream D / Slice D2 — asynchronous approval notifications.
+"""Asynchronous approval notifications.
 
 Approvals never block a flow: parking a turn for approval delivers an owner-facing
 notification (dashboard notification-center row + optional OS-level hook) so the
@@ -76,7 +76,7 @@ def test_notify_is_skipped_when_no_owner(tmp_path: Path) -> None:
 
 
 def test_broker_approval_delivers_notification(tmp_path: pytest.TempPathFactory) -> None:
-    """A parked approval created through the broker notifies the owner (D2)."""
+    """A parked approval created through the broker notifies the owner."""
     from raiker.contracts.ids import new_id
     from raiker.contracts.models import ToolAction
     from raiker.events.writer import EventLogWriter

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * QUI-F20 — "Remember: Anna prefers short replies?" Save · Dismiss.
+   * "Remember: Anna prefers short replies?" Save · Dismiss.
    *
    * Offered under the turn that answered a correction. Save files the owner's
    * words as a memory proposal and approves it in the same step, through the

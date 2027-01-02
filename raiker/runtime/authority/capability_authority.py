@@ -1,8 +1,7 @@
 """What each capability would cost if it were reached without governance.
 
-**Why this exists (BUG-293 / RR-AUTHORITY-01).**
-[DEC-16](../../../docs/plans/RELEASE_READINESS_PRODUCT_UX_RUNTIME_REVIEW_2026-09-13.md)
-step 8 asks for a mechanical check that every real side-effect capability carries
+**Why this exists.**
+the design asks for a mechanical check that every real side-effect capability carries
 five things: *an executor, a threat model, a Permissions description, an authority
 requirement and a negative bypass test.* Three of the five were already
 mechanical and two had no home at all:
@@ -35,7 +34,7 @@ the way a shared assertion is not.
 Invariant: a capability with an owner-facing switch has an entry in
 :data:`~raiker.runtime.authority.router.CAPABILITY_GATE_MAP`, or
 ``check_capability_gate`` finds no gate and the off switch decides nothing —
-silently, when policy also requires approval (FIXED-542).
+silently, when policy also requires approval.
 
 The API serves this beside the gate, so Permissions can answer *what would this
 cost if it ran without me* rather than only *is it on*.

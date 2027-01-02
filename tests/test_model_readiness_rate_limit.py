@@ -1,4 +1,4 @@
-"""MD-5 — a provider's Retry-After is shown and honoured by the readiness ledger."""
+"""A provider's Retry-After is shown and honoured by the readiness ledger."""
 
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ def test_the_ledger_records_the_time_and_does_not_ask_again_before_it(tmp_path: 
 
 
 def test_an_invalidated_check_on_a_configured_slot_is_rechecked_not_refused(tmp_path: Path) -> None:
-    """KB-01 (keyboard round) — after a slot restart the composer promised a check the server never ran."""
+    """After a slot restart the composer promised a check the server never ran."""
     import asyncio as _asyncio
 
     from raiker.models.readiness import (
@@ -208,7 +208,7 @@ def test_a_connection_change_without_a_saved_connection_still_refuses(tmp_path: 
 
 
 def test_choosing_a_model_then_sending_is_checked_not_refused(tmp_path: Path) -> None:
-    """RT-1114-01 picks Haiku and sends at once; the choice invalidated readiness."""
+    """This picks Haiku and sends at once; the choice invalidated readiness."""
     from raiker.auth.vault_key_file import ensure_vault_key
     from raiker.models.connections import put_model_connection
     from raiker.models.readiness import ModelReadinessService
@@ -232,7 +232,7 @@ def test_choosing_a_model_then_sending_is_checked_not_refused(tmp_path: Path) ->
 def test_choosing_a_local_model_in_the_composer_is_rechecked_not_refused(
     tmp_path: Path, profile_id: str, model: str
 ) -> None:
-    """E2E-2 (2026-11-29) — choosing *Local GGUF* for a turn refused the turn.
+    """Choosing *Local GGUF* for a turn refused the turn.
 
     Picking a model marks its observation ``model_selection_changed``. The
     re-check for that reason covered only profiles with a saved credential, and

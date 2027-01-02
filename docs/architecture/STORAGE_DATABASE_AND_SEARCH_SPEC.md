@@ -693,8 +693,8 @@ Safety status:
 - Legacy lifecycle/preview surfaces do not write graph data or semantic memory directly.
 - Current graph indexing is a governed real executor.
 - Current semantic memory and vector embedding/search runtimes are governed real executors.
-- Plugin slices, the reference external channel, subagent/team executors, and local container runtime are governed real executors.
-- Remote/cloud command execution remains no-executor/fail-closed.
+- Plugin slices, the reference external channel and subagent/team executors are governed real executors.
+- SSH and Daytona commands run only through an owner-configured, approved profile; other remote types fail closed.
 - Rollback execution remains disabled.
 - GitHub Actions **run on every pull request and push to `main`** (`.github/workflows/`); the claim that they were paused for quota was true in an earlier phase and is not true now. See [`VERIFICATION_PLAN.md`](VERIFICATION_PLAN.md).
 

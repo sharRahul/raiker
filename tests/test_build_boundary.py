@@ -1,4 +1,4 @@
-"""DEC-06 step 1 — Build's boundary is the server's answer.
+"""Build's boundary is the server's answer.
 
 ``GET /api/build/boundary`` resolves Project → repository → environment →
 model from the stored selections a turn reads, names the first link that would
@@ -96,7 +96,7 @@ def test_with_a_project_and_no_model_the_model_link_stops_it(
     body = _boundary(client, headers, project_id)
     assert body["project_id"] == project_id
     assert body["project_name"] == "Alpha"
-    # BUG-316 — the project files the work; reads, writes and commands resolve
+    # The project files the work; reads, writes and commands resolve
     # against the workspace, and the boundary says which folder that is.
     assert body["works_in"] == "ws"
     assert body["environment_name"]

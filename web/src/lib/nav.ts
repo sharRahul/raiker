@@ -35,7 +35,7 @@ export const NAV_GROUPS: NavGroup[] = [
     { id: "models", label: "Models", icon: "models", hint: "Model profiles and provider gates" },
     // Messaging channels are a tab here again: a channel is one more thing
     // Raiker connects to, and its own page was a rarely visited row.
-    // QUI-L07 — Extensions was named for the plumbing. It lists the services
+    // Extensions was named for the plumbing. It lists the services
     // and channels Raiker is connected to; MCP servers, skills, hooks and
     // plugins are one segmented list under Advanced.
     { id: "connections", label: "Connections", icon: "connections", hint: "Services and channels Raiker is connected to" },
@@ -154,7 +154,7 @@ export const SIDEBAR_GROUPS: NavGroup[] = NAV_GROUPS.filter((g) =>
 
 
 /**
- * UX-SETPOP-04 / DEC-02 step 1 — where each destination belongs, as data on the
+ * Where each destination belongs, as data on the
  * one route registry rather than a second navigation list.
  *
  * The More window grouped its rows by the sidebar group each came from —
@@ -216,19 +216,19 @@ export const MORE_GROUPS: { id: ProductArea; label: string; items: NavItem[] }[]
  */
 export const HUB_TABS: Record<string, string[]> = {
   // Quiet UI — one page for everything the owner has going.
-  // PA-D06 — goals sit with the work they are made of: a goal's steps are
+  // Goals sit with the work they are made of: a goal's steps are
   // tasks, and it is filed in a project like any other work.
-  // QUI-F15 — the Library: what the work made, filterable by project and type.
+  // The Library: what the work made, filterable by project and type.
   work: ["threads", "goals", "tasks", "projects", "library"],
-  // QUI-L08 — Models is one page with no tabs: the execution profile, My
+  // Models is one page with no tabs: the execution profile, My
   // models, and Add model as a dialog. Its old `?tab=` addresses are read by
   // the page itself (Add model opens; serving and usage forward to Settings ›
   // Advanced).
-  // QUI-L07 — three tabs: what is connected, the channels, and everything
+  // Three tabs: what is connected, the channels, and everything
   // technical as one segmented list. Overview is gone: with the catalogue in the
   // Add connection dialog, Services is short enough to be the overview.
   connections: ["services", "channels", "discover", "advanced"],
-  // QUI-L11 — Sessions moved to Work › Chats (`#/sessions?session=…` opens a
+  // Sessions moved to Work › Chats (`#/sessions?session=…` opens a
   // conversation's record there); `#/observe?tab=sessions` forwards with it.
   observe: ["overview", "activity", "checkpoints", "work", "notifications"],
   // Memory carried approved records, proposals, observations, a document
@@ -237,14 +237,14 @@ export const HUB_TABS: Record<string, string[]> = {
   // reading all of it. Overview leads for the same reason it does on Extensions
   // and Models: the question people arrive with is "is anything waiting on me,
   // and what does Raiker remember", not "show me the observations category".
-  // QUI-L12 — Recall folded into Controls (its old address forwards there).
+  // Recall folded into Controls (its old address forwards there).
   // The Knowledge Map is the last tab, and `#/brain` still lands on it.
   memory: ["overview", "memories", "suggestions", "sources", "controls", "map"],
   // Every section the settings rail renders, in rail order. The two lists have
   // to agree: a section the rail shows but this list omits is a deep link that
   // silently opens General instead, which reads as a working link to the wrong
   // page. `web-access` and `git-credential` were in exactly that state before
-  // `privacy` joined them, and `updates` still was until BUG-256's sweep checked
+  // `privacy` joined them, and `updates` still was until the sweep checked
   // the whole list against the rail rather than the one entry it was adding.
   settings: [
     "general",
@@ -271,7 +271,7 @@ export const HUB_TABS: Record<string, string[]> = {
 const ROUTE_ALIASES: Record<string, { route: string; tab: string }> = {
   workbench: { route: "home", tab: "" },
   chat: { route: "new-chat", tab: "" },
-  // QUI-L07 — Extensions became Connections; its address keeps working.
+  // Extensions became Connections; its address keeps working.
   extensions: { route: "connections", tab: "services" },
   mcp: { route: "connections", tab: "advanced" },
   activity: { route: "observe", tab: "activity" },
@@ -311,7 +311,7 @@ const HUB_TAB_ALIASES: Record<string, Record<string, string>> = {
   memory: {
     recall: "controls",
   },
-  // QUI-L07 — the seven Extensions tabs, on the three Connections tabs. The
+  // The seven Extensions tabs, on the three Connections tabs. The
   // four technical kinds land on Advanced with their segment selected
   // (`advancedKindFromHash`).
   connections: {
@@ -323,7 +323,7 @@ const HUB_TAB_ALIASES: Record<string, Record<string, string>> = {
     hooks: "advanced",
     plugins: "advanced",
   },
-  // QUI-L09 — Runtime configuration and Memory
+  // Runtime configuration and Memory
   // engine are segments of Advanced. GitHub moved to Connections, which
   // Settings forwards to (`SECTIONS_MOVED`).
   settings: {
@@ -355,9 +355,9 @@ export function routeFromHash(hash: string): string {
   const raw = rawRoute(hash);
   if (["main", "guide", "help"].includes(raw)) return DEFAULT_ROUTE;
   if (raw === "model-setup") return raw;
-  // QUI-F01 — the desktop's Quick Entry window: a page with no shell around it.
+  // The desktop's Quick Entry window: a page with no shell around it.
   if (raw === "quick-entry") return raw;
-  // QUI-G03 — the state gallery exists in development builds only.
+  // The state gallery exists in development builds only.
   if (raw === "state-gallery" && import.meta.env.DEV) return raw;
   if (raw === "observe" && new URLSearchParams(hash.split("?", 2)[1] ?? "").get("tab") === "sessions") {
     return "work";
@@ -378,7 +378,7 @@ export function routeFromHash(hash: string): string {
  * cannot be validated against a constant here. The view resolves it against the
  * sections the API actually returned and falls back to the first one.
  */
-/** The help part an address names (`&part=approvals`), or null (TOOL-46). */
+/** The help part an address names (`&part=approvals`), or null. */
 export function partFromHash(hash: string): string | null {
   const requested = new URLSearchParams(hash.split("?", 2)[1] ?? "").get("part");
   return requested !== null && /^[a-z0-9_-]+$/.test(requested) ? requested : null;
@@ -392,7 +392,7 @@ export function sectionFromHash(hash: string): string | null {
 /**
  * The project a `?project=` deep link names, or null.
  *
- * UX-BUILD-05 — every work surface named the Project it was running inside and
+ * Every work surface named the Project it was running inside and
  * linked to the *list* of projects. Coming back from Build to the project that
  * started the work meant recognising its name among the others and pressing it
  * again, which is the weak navigation the review describes. A project id is an
@@ -479,7 +479,7 @@ export const ADVANCED_KINDS = ["mcp", "skills", "hooks", "plugins"] as const;
 export type AdvancedKind = (typeof ADVANCED_KINDS)[number];
 
 /**
- * QUI-L07 — which segment of Connections › Advanced a hash selects. Read from
+ * Which segment of Connections › Advanced a hash selects. Read from
  * `?kind=`, or from an old Extensions tab (`#/connections?tab=advanced&kind=hooks`) or the
  * `#/mcp` page, so every old link opens the list it named. MCP servers when
  * nothing says otherwise.
@@ -498,13 +498,13 @@ export function advancedKindFromHash(hash: string): AdvancedKind {
 // Routes that own a page but deliberately have no sidebar entry. Without them
 // `navItem` falls back to the first nav item for anything it does not know, so
 // the first-run model setup screen was titled "Workbench" and carried the
-// Workbench hint — the other half of FIXED-144.
+// Workbench hint.
 const OFF_NAV_ITEMS: NavItem[] = [
   {
     id: "model-setup",
     label: "Finish setup",
     icon: "models",
-    // FIRST-08 — backup left the stages, so the hint stops naming it. Saying a
+    // Backup left the stages, so the hint stops naming it. Saying a
     // stage exists that the screen does not show is the same defect as a
     // control whose label contradicts what it does.
     hint: "Choose a model",

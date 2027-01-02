@@ -1,4 +1,4 @@
-// COMPOSER-10 — one instruction field, and the timing said even while hidden.
+// One instruction field, and the timing said even while hidden.
 import { describe, expect, it } from "vitest";
 import {
   MAX_DERIVED_TITLE,
@@ -110,7 +110,7 @@ describe("scheduleSummary", () => {
 });
 
 /**
- * REM-TASK-01 — when work runs, and how it runs, asked as two questions.
+ * When work runs, and how it runs, asked as two questions.
  *
  * The chip row was one control answering two questions. These pin the
  * translation both ways, so the four shapes the runtime accepts are exactly the
@@ -132,7 +132,7 @@ describe("timing and run mode", () => {
 });
 
 /**
- * REM-TASK-01 — the preview is the scheduler's own arithmetic, or it is a lie.
+ * The preview is the scheduler's own arithmetic, or it is a lie.
  */
 describe("the next runs a schedule would produce", () => {
   const now = new Date("2026-09-20T12:00:00Z");
@@ -182,7 +182,7 @@ describe("the next runs a schedule would produce", () => {
 });
 
 /**
- * UX-TASK-02 — the preview is read in the owner's zone, across clock changes,
+ * The preview is read in the owner's zone, across clock changes,
  * and stops where the schedule does. Every expectation here is the same slot
  * `tests/test_task_schedule_terms.py` pins for the scheduler.
  */

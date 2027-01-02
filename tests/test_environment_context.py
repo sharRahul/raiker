@@ -214,7 +214,7 @@ class TestTimezonePrecedence:
 
 
 class TestIndependence:
-    """ENV-DECISION-02 — nothing unrelated may take the clock away."""
+    """Nothing unrelated may take the clock away."""
 
     def test_no_account_still_yields_a_bundle(self) -> None:
         context = environment_context(None, None)
@@ -262,7 +262,7 @@ class TestWeatherLocationPreference:
         # The settings view reads the place back from the bundle...
         context = environment_context(store, "principal_owner")
         assert context.location == "Edinburgh, United Kingdom"
-        # ...but a model is told only that a default exists (DEC-21 General):
+        # ...but a model is told only that a default exists:
         # the place goes to the weather service when a lookup omits one, and
         # every turn to a hosted model would otherwise carry it.
         assert "Edinburgh" not in context.prompt_block()
@@ -276,7 +276,7 @@ class TestWeatherLocationPreference:
         _settings(store, **{WEATHER_LOCATION_SETTING: "Lisbon, Portugal"})
         # Setting a weather location says nothing about where the owner
         # schedules from. Inferring one from the other is the conflation
-        # ENV-DECISION-05 forbids in the other direction too.
+        # the environment rules forbid in the other direction too.
         assert resolve_timezone(store, "principal_owner") == ("UTC", "fallback")
 
 
@@ -300,7 +300,7 @@ class TestSerialisation:
 
 
 class TestAnswerLanguage:
-    """DEC-21 General — the date format is presentation; the answer language is what a model hears."""
+    """The date format is presentation; the answer language is what a model hears."""
 
     def test_the_date_format_is_never_told_to_a_model(self, store: SQLiteStore) -> None:
         _settings(store, **{"general.language": "fr-FR"})

@@ -1,4 +1,4 @@
-"""QUI-F15 — everything Raiker has made, in one owner-scoped read.
+"""Everything Raiker has made, in one owner-scoped read.
 
 The Library is a read over records that already exist, plus the pins an owner
 made from an answer's block toolbar:

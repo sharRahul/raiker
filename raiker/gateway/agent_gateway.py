@@ -68,7 +68,7 @@ from raiker.tools.broker import ToolBroker
 # Upper bound on the assistant reply persisted with a turn.
 TURN_SUMMARY_MAX_CHARS = 8000
 
-#: BR-03 — how long a Build turn may show ``running`` before it is treated as
+#: How long a Build turn may show ``running`` before it is treated as
 #: abandoned rather than holding its folder. A real turn streams far inside it;
 #: a host that died mid-turn must not lock the checkout forever.
 _BUILD_TURN_RUNNING_WINDOW = 15 * 60
@@ -180,7 +180,7 @@ class AgentGateway:
             return native_default
         if effective_model != profile.model:
             self.model_registry.register(profile_with_model(profile, effective_model))
-        # GCR-03 — tell the router which profile the owner actually selected.
+        # Tell the router which profile the owner actually selected.
         # `active_profile_id` was only ever set by `ModelRouter.select_profile`,
         # which the CLI calls and this path does not, so every reasoning setting
         # made through the web surface was judged against the first entry in the
@@ -237,7 +237,7 @@ class AgentGateway:
     def _configured_model(self, profile_id: str) -> str | None:
         """The owner's most recent pinned model for one profile, if any.
 
-        GCR-46 — raises :class:`ConfiguredModelStoreUnavailable` rather than
+        Raises :class:`ConfiguredModelStoreUnavailable` rather than
         answering ``None`` when the store cannot be read. ``None`` here means the
         owner pinned nothing, which for a placeholder profile makes it
         unrunnable; returning it for a storage failure changed which model the
@@ -370,13 +370,13 @@ class AgentGateway:
         surface = normalize_prompt_surface(
             prompt_envelope.prompt.metadata.get("surface", "chat")
         )
-        # BUG-222 — the owner's hooks off switch, re-read per turn so toggling it
+        # The owner's hooks off switch, re-read per turn so toggling it
         # takes effect without restarting the host.
         self.hook_dispatcher.set_disabled(
             hooks_disabled(self.workspace_root, self.owner_principal_id)
         )
         existing_session = self.sessions.load_session(prompt_envelope.session_id)
-        # REM-THREAD-03 — a conversation records which surface opened it. Every
+        # A conversation records which surface opened it. Every
         # session was stored as `chat`, so Threads and the Sessions inspector
         # could only ever offer "open in chat" — including for a session whose
         # repository, approvals and diffs live in Build. The fact was already on
@@ -439,7 +439,7 @@ class AgentGateway:
         )
 
     def _record_build_target(self, prompt_envelope: PromptEnvelope) -> None:
-        """BR-D02 — bind this Build turn to the target it starts on.
+        """Bind this Build turn to the target it starts on.
 
         The outcome later compares the target now with this record, so a branch
         switched or a folder moved under the turn is reported, not verified
@@ -450,7 +450,7 @@ class AgentGateway:
 
         with contextlib.suppress(Exception):
             target = self._current_build_target()
-            # BR-07 — and the delegations and Git credential it may act under,
+            # The delegations and Git credential it may act under,
             # so a resume can tell when the owner withdrew either.
             with contextlib.suppress(Exception):
                 target = {**target, "authority": authority_snapshot(self.store, self.owner_principal_id, target)}
@@ -463,7 +463,7 @@ class AgentGateway:
             )
 
     def _build_target_refusal(self, prompt_envelope: PromptEnvelope) -> AgentResponse | None:
-        """BR-02 — a Build turn whose selected folder is gone fails closed.
+        """A Build turn whose selected folder is gone fails closed.
 
         The git and file tools fall back to the workspace root when the selected
         repository's folder cannot be resolved. That is safe for reading, and
@@ -495,7 +495,7 @@ class AgentGateway:
     def _task_target_refusal(
         self, prompt_envelope: PromptEnvelope, target: dict[str, Any]
     ) -> AgentResponse | None:
-        """BR-02 / BR-D03 — a scheduled Build task runs in its own repository or not at all.
+        """A scheduled Build task runs in its own repository or not at all.
 
         The task recorded the repository Build was pointed at when it was
         scheduled. A cycle that finds Build pointed somewhere else — another
@@ -531,7 +531,7 @@ class AgentGateway:
         )
 
     def _concurrent_build_refusal(self, prompt_envelope: PromptEnvelope) -> AgentResponse | None:
-        """BR-03 — one Build turn at a time in one checkout.
+        """One Build turn at a time in one checkout.
 
         Two conversations writing into the same folder change each other's
         files and diff without either saying so. While another conversation's
@@ -590,7 +590,7 @@ class AgentGateway:
         )
 
     def _resume_target_refusal(self, envelope: PromptEnvelope) -> str | None:
-        """BR-07 — what moved under a parked Build turn, if anything did.
+        """What moved under a parked Build turn, if anything did.
 
         A turn recorded the target it started on. Resuming it after the folder,
         repository, branch or environment changed would continue its plan in a
@@ -618,7 +618,7 @@ class AgentGateway:
         return ",".join(drift) or None
 
     def _resume_authority_refusal(self, envelope: PromptEnvelope) -> str | None:
-        """BR-07 — what the parked turn's recorded authority lost, if anything."""
+        """What the parked turn's recorded authority lost, if anything."""
         from raiker.control.build_target import authority_drift, load_turn_target
 
         try:
@@ -634,7 +634,7 @@ class AgentGateway:
         """Close a parked turn whose target moved, or whose authority was withdrawn.
 
         A delegation the owner revoked, or a Git credential they removed or
-        replaced, while the turn waited is a stop at a safe boundary (BR-07):
+        replaced, while the turn waited is a stop at a safe boundary:
         the continuation would otherwise carry on a plan made under authority
         that no longer exists.
         """
@@ -671,7 +671,7 @@ class AgentGateway:
     async def _model_readiness_refusal(
         self, prompt_envelope: PromptEnvelope
     ) -> AgentResponse | None:
-        """Refuse a turn only when the model is genuinely unavailable (BUG-238).
+        """Refuse a turn only when the model is genuinely unavailable.
 
         ``require_ready_async`` re-takes an observation that has merely aged out
         rather than treating the TTL as evidence that the model was never set
@@ -728,7 +728,7 @@ class AgentGateway:
 
     @staticmethod
     def _persisted_summary(response: AgentResponse) -> str:
-        """The reply this turn stores in its transcript row (BUG-73).
+        """The reply this turn stores in its transcript row.
 
         A turn parked on an approval has no answer yet — it has a *state*, and
         the pre-approval notice is never stored as though it were the answer: a
@@ -776,7 +776,7 @@ class AgentGateway:
                 turn_id=prompt_envelope.turn_id,
                 event_type="checkpoint_created",
                 actor="checkpoint_service",
-                # BUG-302 — `summary` says what this event did; the checkpoint's
+                # `summary` says what this event did; the checkpoint's
                 # own state summary travels beside it under its own key, so
                 # nothing that needed the text lost it.
                 payload={
@@ -794,7 +794,7 @@ class AgentGateway:
                 turn_id=prompt_envelope.turn_id,
                 event_type="turn_closed",
                 actor="agent_gateway",
-                # BUG-302 — this event closed the turn; the answer it closed
+                # This event closed the turn; the answer it closed
                 # over is carried by `response_created`, once.
                 payload={
                     "status": response.status,
@@ -874,7 +874,7 @@ class AgentGateway:
     def _memory_proposals_withheld(self, prompt_envelope: PromptEnvelope) -> bool:
         """Incognito creates no memory, as it recalls none.
 
-        Like ChatGPT's Temporary Chat and Claude's incognito chats, a turn the
+        A turn the
         owner kept out of memory — the account switch off, or this conversation
         Incognito — files no proposal or lesson either. An unreadable marker
         withholds; it never releases.
@@ -936,7 +936,7 @@ class AgentGateway:
             logging.getLogger(__name__).debug("auto-keep failed", exc_info=True)
 
     def _propose_turn_lesson(self, prompt_envelope: PromptEnvelope) -> None:
-        """RU-12 — a lesson this project task's own commands taught, for the owner to keep."""
+        """A lesson this project task's own commands taught, for the owner to keep."""
         try:
             session = self.store.load_session(prompt_envelope.session_id) or {}
             project_id = str(
@@ -1091,7 +1091,7 @@ class AgentGateway:
                 # Settlement writes task state and may raise. Whatever it does,
                 # the replay must close and the reader must get its sentinel, or
                 # an attached page and every rejoined follower wait forever on a
-                # turn that has already ended (review 05 §6).
+                # turn that has already ended.
                 try:
                     settle(final)
                 finally:
@@ -1209,7 +1209,7 @@ class AgentGateway:
                                 request_id=prompt_envelope.request_id,
                                 session_id=prompt_envelope.session_id,
                                 turn_id=prompt_envelope.turn_id,
-                                # B17/C13 — a turn the owner stopped is `stopped`,
+                                # A turn the owner stopped is `stopped`,
                                 # not `failed`. The runtime did what it was told;
                                 # saying it failed put the blame in the wrong place
                                 # and made Chat render the owner's own decision as
@@ -1254,7 +1254,7 @@ class AgentGateway:
         async for event in self._astream_detached(source(), finish, settle, live):
             yield event
 
-    # ── B2: resume a turn that was parked for an approval ────────────────────
+    # ── Resume a turn that was parked for an approval ────────────────────
 
     def _restore_suspended_turn(
         self, approval_id: str
@@ -1288,7 +1288,7 @@ class AgentGateway:
         # The resolved tool result closes the call the model is still waiting on.
         # Approved-and-executed replays the real result; rejected and
         # approved-but-not-executed say so, so the model reacts to what happened.
-        # RU-14 — a turn the owner paused names no call: nothing is waiting.
+        # A turn the owner paused names no call: nothing is waiting.
         if str(row.get("call_id") or ""):
             messages.append(
                 ModelMessage(
@@ -1310,20 +1310,20 @@ class AgentGateway:
                 name=str(client_raw.get("name", "raiker-web")),
                 version=str(client_raw.get("version", "0.0.0")),
             ),
-            # RR-IDENTITY-01 — a resumed turn is the same turn, for the same
+            # A resumed turn is the same turn, for the same
             # owner, and must not lose the name the original one carried.
             user=owner_user_metadata(self.store, self.tool_broker.principal_id),
             prompt=PromptPayload(
                 text=str(row["prompt_text"]),
                 metadata={
                     "resumed_from_approval": approval_id,
-                    # RU-J4 — the same turn keeps its project and surface.
+                    # The same turn keeps its project and surface.
                     **{
                         key: options_raw[key]
                         for key in ("project_id", "surface")
                         if isinstance(options_raw.get(key), str) and options_raw[key]
                     },
-                    # ADR-0005 — the persona's ceiling holds across the approval.
+                    # The persona's ceiling holds across the approval.
                     **(
                         {"persona": options_raw["persona"]}
                         if isinstance(options_raw.get("persona"), dict)
@@ -1332,7 +1332,7 @@ class AgentGateway:
                     # The toolset the turn started with. Carried whenever the parked
                     # turn has one, readable or not: an unreadable one keeps nothing.
                     **({"toolset": options_raw["toolset"]} if "toolset" in options_raw else {}),
-                    # BUG-325 — the run's spend before it paused, so its cost
+                    # The run's spend before it paused, so its cost
                     # limit meters the whole run and not each leg afresh.
                     **(
                         {"spent_before_pause": options_raw["spent_before_pause"]}
@@ -1352,7 +1352,7 @@ class AgentGateway:
                     else None
                 ),
                 max_tool_calls=int(options_raw.get("max_tool_calls", DEFAULT_MAX_TOOL_CALLS)),
-                # DEC-12 step 6 — a resumed routine run keeps its cost limit.
+                # A resumed routine run keeps its cost limit.
                 max_cost_usd=(
                     float(options_raw["max_cost_usd"])
                     if isinstance(options_raw.get("max_cost_usd"), (int, float))
@@ -1371,7 +1371,7 @@ class AgentGateway:
                 ),
             ),
         )
-        # ADD-02 — the rest of the batch this decision unblocked, in the order the
+        # The rest of the batch this decision unblocked, in the order the
         # model proposed it, plus how many decisions the batch holds so the next
         # park can still say which one it is.
         return (
@@ -1380,7 +1380,7 @@ class AgentGateway:
             int(row.get("tool_calls_made", 0)),
             deserialize_pending_calls(row.get("pending_calls_json")),
             int(row.get("queue_total") or 1),
-            # BUG-206 — the call this decision closed. Its row said "waiting for
+            # The call this decision closed. Its row said "waiting for
             # your decision" while the turn was parked, and nothing downstream
             # would settle it: the approved call is not re-brokered here, its
             # result was produced when the approval resolved and is replayed as
@@ -1393,7 +1393,7 @@ class AgentGateway:
         )
 
     def _release_paused_turn(self, pause_id: str) -> None:
-        """Hand a paused turn to the resume path (RU-14), or refuse it closed."""
+        """Hand a paused turn to the resume path, or refuse it closed."""
         if not self.store.release_paused_turn(pause_id, self.tool_broker.principal_id):
             row = self.store.load_suspended_turn(
                 pause_id, principal_id=self.tool_broker.principal_id
@@ -1403,7 +1403,7 @@ class AgentGateway:
             raise TurnSuspensionError("suspended_turn_already_resumed")
 
     async def aresume_paused_turn(self, pause_id: str) -> AgentResponse:
-        """Resume a turn the owner paused (RU-14).
+        """Resume a turn the owner paused.
 
         The same continuation an approval uses: the target and authority drift
         checks run first, and the loop re-reads permissions, profile and budget
@@ -1413,7 +1413,7 @@ class AgentGateway:
         return await self.aresume_after_approval(pause_id)
 
     def astream_resume_paused_turn(self, pause_id: str):  # type: ignore[no-untyped-def]
-        """Stream the continuation of a turn the owner paused (RU-14).
+        """Stream the continuation of a turn the owner paused.
 
         Released eagerly, so a pause that is not this owner's, or was already
         resumed, is refused before the stream opens.

@@ -1,4 +1,4 @@
-"""Readiness has an owner-set TTL, not one fixed window (BUG-83)."""
+"""Readiness has an owner-set TTL, not one fixed window."""
 from __future__ import annotations
 
 import asyncio

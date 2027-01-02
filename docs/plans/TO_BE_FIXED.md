@@ -1,3 +1,34 @@
+## Qualification still open after PR #274
+
+- The [simplified UI checks](../architecture/WEB_APP_LIVE_TEST.md#simplified-ui-release-checks-ux-6)
+  cover the local cases. Complete the hosted account and provider rounds on
+  the candidate.
+- Exercise the [remaining approval journeys](APPROVAL_REDESIGN.md#implementation-plan),
+  including a lost response and racing decisions. The local copy tests stop
+  before publishing a branch or opening a pull request.
+- Verify the final draft's installers and checksums. The runner manifest check
+  is implemented. An optional platform signature must precede fingerprinting.
+
+## Left open by the 2027-01-01 iPhone and iPad run
+
+- **On a Mac, a process that detaches itself on purpose can outlive its command.** It keeps the sandbox's
+  limits on files and network. Only the optional sandbox accounts close this; see
+  [Known limits](../architecture/KNOWN_LIMITS.md).
+- **Allowed downloads and nvm were not tried in the built-in macOS sandbox**, and its tests have not run on
+  GitHub's macOS runners yet.
+- **The activity record calls 35 valid tools unknown.** After such a tool runs, `background_run` for
+  example, the check `tool_call_schema` is recorded as failed, because it reads only the older contract list
+  (`contract_known` in `tool_registry.py`). The tool still works.
+- **A design document was not exported.** Its checks read *failed*, and the cause was not looked into.
+- **Hosted image models have not been tested end to end.**
+- **The setup fixes were not repeated on a second new workspace**, and the Home Screen icon and a real
+  iPhone or iPad were not tried.
+- **Safari's dark mode banner covers Send** on an iPad held sideways with the keyboard open, until the
+  banner is closed.
+- **`qwen3.5:4b` asked three questions when told to ask one.**
+- **Small wording:** some local model names read oddly ("Gemma 4:e2b Mlx"), and the design canvas says
+  Ctrl+Z on a Mac.
+
 ## Raiker Notes as a source-grounded notebook — planned for later (2026-12-31)
 
 The owner wants Notes to work like a research notebook: you add your own sources, and Raiker answers
@@ -8,6 +39,18 @@ from them. Not started; the design comes first. Questions to settle:
   do not cover the question.
 - **Outputs.** Summaries, study guides, timelines and a spoken overview, and which work offline.
 - **What exists.** How this builds on Notes, Library, search and Memory, rather than beside them.
+
+## Left open by the 2026-12-31 documentation review
+
+- **Four parts of simpler model setup are unfinished.** The recommended local model names a size, not a
+  specific file. The Models page still has more controls than it needs. Importing from another agent
+  brings the provider and model but never the keys, on purpose. The app's stylesheet is one large file;
+  splitting it by page is the next speed improvement to try.
+- **Some checks pass on wording that is out of date.** The documentation checks prove that links work and
+  required phrases exist, not that a sentence is true. Only the capability and hook counts are now
+  compared with the code.
+- **`TESTING.md`'s historical appendix and the dated logs were not rewritten.** They describe their own
+  dates, and some name parts since removed.
 
 ## Homebrew and winget installs — not started (2026-12-29)
 
@@ -21,10 +64,9 @@ need a published release with stable download URLs.
   notarised by Apple. A tap the owner controls can still offer one.
 - **winget (Windows).** Submit a manifest for
   `Raiker-<v>-windows-x86_64-setup.exe` to the community repository.
-  **Check first:** whether it accepts the self-signed beta certificate
-  ([IN-3](#windows-builds-are-signed-with-a-self-signed-beta-certificate-in-3)).
+  **Check first:** whether it accepts an unsigned installer.
 - **Both.** Fill in the version and SHA-256 from the published release, decide how
-  package-manager upgrades work alongside Raiker's own signed updates, and test
+  package-manager upgrades work alongside Raiker's own update check, and test
   install, upgrade and uninstall with the owner's data kept. Then add the commands
   to `README.md` and [Getting started](../guide/getting-started.md).
 
@@ -37,7 +79,6 @@ need a published release with stable download URLs.
 - **The model ticked a "merge" step although nothing was merged**, twice. The answer itself said so.
 - **A Build conversation waiting for Apply to project shows as Failed** in Recent chats.
 - **`qwen3.5:4b` did a planned answer but left every step unticked**, so the plan stayed at 0 of 4.
-- **Sending in Design was not run live**, as no image model is installed.
 
 ## Left open by the 2026-12-30 Windows run
 
@@ -256,8 +297,8 @@ These qualification items need hardware or a release and are still open:
 - **Windows containment and the Git journey.** Run the RU-07 Build journey on a
   Windows host with the native runner in place
   ([RU-07](#ru-07-build-journey-on-windows--found-2026-11-29)).
-- **Signed upgrade and rollback.** Install a signed release, upgrade to the next
-  one, and roll back, on Windows and Linux (macOS ships unsigned).
+- **Upgrade and going back.** Install the first release, upgrade to the next one,
+  and go back, on Windows, macOS and Linux. Releases are unsigned.
 - **Restore across two hosts.** See the item below.
 
 ## End-to-end code review — 2026-12-15
@@ -278,7 +319,10 @@ Still to confirm on real platforms:
 All three legs were green on `aa136746`, and clippy passed on Linux and macOS in
 the `native` job.
 [FIXED-1679](FIXED_ITEMS.md#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt)
-then added an arm64 Bubblewrap leg. Its first CI run is still to come.
+then added an arm64 Bubblewrap leg. **Verified on PR #274.** The
+[Arm check](https://github.com/sharRahul/raiker/actions/runs/53015963780/job/164157100975)
+passed alongside x86-64 Bubblewrap and the Windows fallback. The branch rule
+below was confirmed through GitHub. Shipped Windows isolation remains open.
 
 - **Required check.** Decision (2026-12-15): a `main` ruleset requires only
   `All required checks pass (v2)` (every `ci.yml` job, Linux and Windows),
@@ -329,9 +373,9 @@ Its release and desktop changes are covered by unit tests here. These need a
 real run:
 
 - **Per-target SBOM and acceptance matrix.** The new `desktop-package.yml`
-  steps and the `release.yml` merge run only on CI. Acceptance: one
-  `desktop-package` run with every target listed and a per-target
-  `.spdx.json` uploaded, then a release whose merged SBOM verifies.
+  steps run only on CI. Acceptance: one `desktop-package` run with every
+  target listed and a per-target `.spdx.json` uploaded. (Releases no longer
+  merge the SBOMs, since 2026-12-31.)
 - **Packaged smoke and setup relaunch.** The disposable `RAIKER_HOME` and the
   "setup window comes forward" path are checked on a packaged build only.
   Acceptance: the packaged-live round on Windows, plus a second launch
@@ -572,8 +616,8 @@ runtime privacy/integrity decision remain. RU-09's timed runs passed on Linux an
 [Windows run record](../architecture/WEB_APP_LIVE_TEST.md#result--2026-11-26-windows-readiness-and-workflow-review).
 
 **Direction, 2026-11-16.** [ADR-0006](../adr/ADR-0006-one-supported-path-per-machine.md)
-makes the native restricted-account boundary Windows' default (no WSL2) and the
-sandbox account macOS's, each set up from Raiker Setup (RU-03 and RU-04 in the
+makes the native restricted-account boundary Windows' default (no WSL2), set up
+from Raiker Setup, and since 2027-01-02 the built-in sandbox macOS's (RU-03 and RU-04 in the
 [ready-to-use plan](READY_TO_USE_PLAN.md)). AppContainer is retired as an
 execution boundary, so its ACL gap below no longer blocks Windows commands; the
 restricted account's own gaps (per-task profile reset, logon-right denials,
@@ -618,7 +662,7 @@ creation and network denial before it can replace the current boundary.
 The desktop packaging run for PR head `07f345f0` on 2026-10-30 could not
 start its macOS job because GitHub's `macos-14` runner was in a scheduled
 brownout. The local workflow and release target definitions now select
-`macos-15` for Apple Silicon; their configuration tests pass, but the updated
+`macos-15` for Apple Silicon (since moved to `macos-26`); their configuration tests pass, but the updated
 job has not yet run on GitHub. The prior PR CI also has failing Python shards,
 Windows lifecycle and Build fault jobs; these are not resolved by the runner
 label change.
@@ -731,12 +775,12 @@ to the host. What still blocks release, by component:
 | Windows restricted-account sandbox gaps | Loopback is filtered by a WFP filter from this version's setup (measurement pending); explicit allows below a denied drive root stay reachable; the account profile persists between tasks; network/remote logon rights are not yet denied | `account_windows.rs` | See `WINDOWS_RESTRICTED_ACCOUNT_SANDBOX.md` (the account boundary replaced AppContainer for builds after AppContainer blocked Node, Git, MSYS and virtualenv Python) | Per-task profile reset, LSA logon-right denials, explicit-ACE scan under denied roots | Yes |
 | Windows protected paths shared with every AppContainer | A grant to `ALL [RESTRICTED] APPLICATION PACKAGES` on `.git` or `.raiker` let the sandbox write there; capability-SID deny entries do not bind it | `boundary_windows.rs` `granted_to_all_packages` | `appcontainer_denies_protected_and_outside_files_with_a_readable_workspace_control` now expects refusal | Launch now fails closed for the directory itself; explicit grants on files **inside** `.git` are not scanned. Disposable workspaces with a Raiker-built DACL remove the case | Yes, until disposable workspaces |
 | Windows Server 2025 AppContainer denied `\\.\NUL` | Toolchains that open the null device fail inside the sandbox | Hosted `windows-2025` runner | Probe descendant `failed to open NUL device for child stdin: Access is denied` | Probe now uses private pipes; real toolchain compatibility (Python `DEVNULL`, npm) still needs measurement | Yes |
-| macOS Seatbelt not yet verified on hosted runners | Unknown read/launch compatibility; no measured enforcement yet | `boundary_unix.rs` `macos_profile` | `macos_enforcement.rs` failed: `RLIMIT_AS` EINVAL, then `cat` denied `file-read-data /` | Fixed both; rerun `macos-15` and `macos-15-intel` and record evidence | Yes |
-| macOS memory and process-tree limits | Plain Seatbelt: XNU does not enforce `RLIMIT_AS`, `RLIMIT_NPROC` is per user, detached descendants are not contained | `account_macos.rs` (a pool of four sandbox accounts, `sudoers` Runas_Alias, footprint supervisor) | Measured on hosted macOS 15 for one account; the pool's overlap and terminal tests (`tests/macos_account.rs`) await their first macOS CI run | Record the pool's CI evidence | Yes, until CI passes |
+| macOS Seatbelt, the default since 2027-01-02, not yet verified on hosted runners | Measured on macOS 27 only | `boundary_unix.rs` `macos_profile` | `macos_enforcement.rs` failed: `RLIMIT_AS` EINVAL, then `cat` denied `file-read-data /` | Fixed both; rerun `macos-15` and `macos-15-intel` and record evidence | Yes |
+| macOS memory and process-tree limits | Plain Seatbelt: XNU does not enforce `RLIMIT_AS`, `RLIMIT_NPROC` is per user. A watcher ends descendants and enforces memory, but can miss a process that detaches on purpose | `watch_macos.rs`; optional `account_macos.rs` (a pool of four sandbox accounts, `sudoers` Runas_Alias, footprint supervisor) | Measured on hosted macOS 15 for one account; the pool's overlap and terminal tests (`tests/macos_account.rs`) await their first macOS CI run | Record the pool's CI evidence | Yes, until CI passes |
 | Linux aggregate limits need the user manager | Without a running systemd user manager a run is bounded per process (rlimits, in-namespace task limit), not as a whole | `boundary_unix.rs` `cgroup_scope` | Probe `resource_limits: rlimit` | Delegate a cgroup subtree to the runner where systemd is absent (a root-installed helper), or document the host requirement | No (per-process bounds still hold) |
-| Rust through rustup, Node through a version manager | Governed home mounts on Linux (`home_toolchains.py`): a rustup proxy mounts `~/.cargo/bin` and `~/.rustup` read-only, never `~/.cargo` (credentials, registry cache), with `CARGO_HOME` in the copy and `RUSTUP_AUTO_INSTALL=0`; an nvm Node mounts only its version folder. `/etc/alternatives` (links only) is mounted so `cc` resolves | `home_toolchains.py`, `boundary_unix.rs` | Measured in WSL2 Ubuntu under Bubblewrap: a fresh Cargo project built and ran with the owner's rustup, `~/.cargo/credentials.toml` unreachable, Cargo's home in the copy. nvm covered by unit tests only (no nvm on the measured host) | Measure nvm, and npm and Cargo installs with downloads on end to end; rustup and nvm on macOS (the account cannot read the owner's home) | No (refused, not unsandboxed) |
+| Rust through rustup, Node through a version manager | Governed home mounts on Linux (`home_toolchains.py`): a rustup proxy mounts `~/.cargo/bin` and `~/.rustup` read-only, never `~/.cargo` (credentials, registry cache), with `CARGO_HOME` in the copy and `RUSTUP_AUTO_INSTALL=0`; an nvm Node mounts only its version folder. `/etc/alternatives` (links only) is mounted so `cc` resolves | `home_toolchains.py`, `boundary_unix.rs` | Measured in WSL2 Ubuntu under Bubblewrap: a fresh Cargo project built and ran with the owner's rustup, `~/.cargo/credentials.toml` unreachable, Cargo's home in the copy. nvm covered by unit tests only (no nvm on the measured host) | Measure nvm, and npm and Cargo installs with downloads on end to end; nvm on macOS (rustup measured there 2027-01-02; with the optional accounts neither is readable) | No (refused, not unsandboxed) |
 | Network mediation | Allow-listed downloads exist (off by default) on Linux and on Windows' restricted account; remaining gaps limit where they hold | `egress_runtime.py`, `egress_bridge_linux.rs`, `macos_profile`, `account_windows.rs` | Measured end-to-end on WSL2 Ubuntu 24.04 and Windows 11 (see `NATIVE_SANDBOX_MIGRATION.md`) | macOS Seatbelt rule is unmeasured (needs a macOS run); Windows loopback: setup installs a connect-layer WFP filter permitting only the proxy ports 47300–47363 and the OS dynamic range, so host services on fixed ports are blocked but one on a dynamic port is reachable and a sandboxed fixed-port server cannot be reached by its own command (WSL2 has neither gap); measured on Windows 11 and now a required observation, so a host set up earlier refuses until setup runs again; an AppContainer-only Windows host keeps runs offline; the run credential can appear in a tool's own error output until the run ends; HTTP (non-TLS) and non-443 ports are not offered | Yes |
-| Background, interactive and PTY execution | Background runs and terminals on Linux (Bubblewrap), Windows' restricted account, the macOS sandbox accounts and WSL2. A POSIX background run is started under the detached supervisor and survives a restart of Raiker, downloads included (the supervisor holds the proxy) | `NativeSandboxProof.features`, `conpty_windows.rs`, `boundary_unix.rs` `attach_terminal`, `supervisor.py` | Windows terminal measured on Windows 11 as the account (`tests/test_sandbox_terminal.py`); Linux pipe-to-terminal relay measured in WSL2 Ubuntu under Bubblewrap; macOS awaits CI | Windows: a pool of four accounts (measured on Windows 11: runs in two copies overlap on different accounts and cannot read each other's copy), so a fifth concurrent copy waits; no restart reattachment on Windows (the supervisor needs an authenticated named-pipe design); terminal size is fixed at 120x30 on Windows; a prompt without a trailing newline shows only when more output arrives (the redactor releases whole lines) | Yes |
+| Background, interactive and PTY execution | Background runs and terminals on Linux (Bubblewrap), Windows' restricted account, macOS (Seatbelt or the sandbox accounts) and WSL2. A POSIX background run is started under the detached supervisor and survives a restart of Raiker, downloads included (the supervisor holds the proxy) | `NativeSandboxProof.features`, `conpty_windows.rs`, `boundary_unix.rs` `attach_terminal`, `supervisor.py` | Windows terminal measured on Windows 11 as the account (`tests/test_sandbox_terminal.py`); Linux pipe-to-terminal relay measured in WSL2 Ubuntu under Bubblewrap; macOS awaits CI | Windows: a pool of four accounts (measured on Windows 11: runs in two copies overlap on different accounts and cannot read each other's copy), so a fifth concurrent copy waits; no restart reattachment on Windows (the supervisor needs an authenticated named-pipe design); terminal size is fixed at 120x30 on Windows; a prompt without a trailing newline shows only when more output arrives (the redactor releases whole lines) | Yes |
 | Plugin code, local MCP stdio | Run in the native sandbox: the script's folder is copied into a throwaway folder and runs with no network; hosts without an enforced boundary refuse | `sandboxed_program.py`, `mcp.py`, `sandbox.run_command` | `tests/test_mcp_sandbox.py`, `tests/test_plugin_sandbox.py` (real boundary, Windows 11 restricted account) | A server or plugin sees only its own folder, so one that reads the project (a file-system server) cannot; it has no network even with downloads on; on Windows its interpreter must be a system install (the project's `.venv` and a per-user Python are out of the account's reach) | Yes |
 | Model conversion | Runs on Linux from an owner-installed llama.cpp (`RAIKER_LLAMA_CPP_DIR`); refused elsewhere and without one | `raiker/models/conversion.py` `NativeConversionRunner` | `model_conversion_native_toolchain_required` (none named), `model_conversion_platform_unsupported` (Windows, macOS) | Ship llama.cpp's converter and quantizer with Raiker (the converter needs its Python requirements); on Windows and macOS mount or stage the model read-only for the sandbox | No (refused, not unsandboxed) |
 | WSL2 backend | Opt-in, the admin-free option on Windows (external coding assistant's own model). Set up without elevation from Ubuntu Base 24.04.4 (checksum verified); interop measured inside the sandbox against an outside control | `wsl_windows.rs`, `wsl_paths.rs` | Measured on Windows 11 (2026-11-02): every observation enforced including `windows_interop`; commands and a terminal run through `CommandService` | Package the static (musl) Linux runner in the installer (built in CI) and offer Ubuntu Base download from Settings with its checksum; hosted Windows runners cannot run WSL2, so evidence stays from owners' machines | No for native-Windows path |
@@ -798,7 +842,7 @@ and are compatible with it:
 below); RT-1125-05 re-ran the last two that moved, 10 of 10. Kept for the record.
 
 Found on 2026-11-02 while running the real-model journeys (USER_RELEASE_PLAN,
-run record). About twenty live specs, including `model-connection-anthropic-live`
+run record). About twenty live specs, including `model-connection-key-live`
 LC-03 and LC-04, still wait for a `"Search capabilities"` field and
 `.cap.card` rows. QUI-L06 replaced both with a category rail and a list-detail
 view. Each times out before testing anything, so it reports nothing about the
@@ -811,7 +855,7 @@ specs updated in PR #245 are the model.
 
 **2026-11-14 — reduced** ([FIXED-1444](FIXED_ITEMS.md#fixed-1444--older-live-specs-could-not-reach-permissions-a-confirm-or-stop-safely)).
 `openPermission` and `setPermission` in `hosted-provider.ts` now walk the rail;
-seventeen specs call them, including `model-connection-anthropic-live`
+seventeen specs call them, including `model-connection-key-live`
 LC-03/LC-04 and `web-access-turn-control-live`. **2026-11-15 — reduced again**
 ([FIXED-1467](FIXED_ITEMS.md#fixed-1467--three-live-specs-still-drove-the-permissions-page-qui-l06-replaced)):
 `bug-239-unset-gate-honesty`, `bug-58-known-limits` and
@@ -906,7 +950,7 @@ Evidence: `screenshots/not-working/` (defects),
 | ID | Severity | Area | Status |
 |---|---|---|---|
 | [BUG-360](#bug-360--legacy-answers-copied-from-stale-history-have-no-memory-provenance) | High | Memory privacy | Code closed 2026-11-17 ([FIXED-1492](FIXED_ITEMS.md#fixed-1492--bug-360-stayed-open-after-its-legacy-barrier-shipped)): legacy context is withheld once a memory changes; the owner's retained reproducer still needs one re-run |
-| [BUG-194](#bug-194--the-governed-shell-has-an-os-boundary-but-no-interactive-background-or-remote-execution) | Low | Shell / sandbox / recovery | Open — rechecked 2026-10-19: Docker Desktop and Ollama are reachable on this host, but the mandatory live bypass/revocation/credential proof and production signing anchor remain |
+| [BUG-194](#bug-194--the-governed-shell-has-an-os-boundary-but-no-interactive-background-or-remote-execution) | Low | Shell / sandbox / recovery | Open — containers were removed; the live bypass, revocation and credential proof for the native sandbox and a production signing anchor remain |
 | [BUG-248](#bug-248--twenty-seven-live-specs-still-sign-in-inside-a-test-body) | Low | Live test harness | Open remainder — reduced again 2026-09-29 by four (`composer-parity-and-turn-honesty`, `fts5-mem03-bug194`, `mem04-bug194-observations`, `bug-37-39-40-41`), each re-run live and brought up to the product; converting them found [FIXED-632](FIXED_ITEMS.md#fixed-632--an-approval-card-covered-settings-save-changes) and [FIXED-633](FIXED_ITEMS.md#fixed-633--choosing-the-default-density-closed-the-panel-it-was-chosen-in). Ten sign in on their own: three must, and seven provider scenarios can now be converted one at a time with reachable providers |
 | [BUG-287](#bug-287--the-image-provider-round-trip-is-unverified-against-a-real-provider) | Medium | Design / image runtime / live evidence | Open remainder — reduced 2026-10-18: real OpenAI generation, edit, four-result variation, lineage, permission-off refusal and empty-allowlist refusal passed; a source-image provider refusal and a live research-reference **Sent with** check remain |
 | [BUG-339](#bug-339--the-issue-to-pull-request-routine-has-a-template-and-no-runner) | Low | Tasks / routines | Open remainder — reduced 2026-10-18 ([FIXED-950](FIXED_ITEMS.md#fixed-950--the-issue-to-pull-request-routine-can-now-be-scheduled-as-a-build-task-bug-339-reduced)): the template schedules a governed Build task from Settings → GitHub; RR-40 live evidence against a consented repository remains; 2026-10-19 the pull request receipt ([FIXED-974](FIXED_ITEMS.md#fixed-974--a-pull-request-raiker-opened-was-known-only-from-the-create-response-br-12)) and the task's repository binding ([FIXED-976](FIXED_ITEMS.md#fixed-976--a-scheduled-build-task-ran-in-whatever-repository-build-was-pointed-at-br-02)) the run will read back are in place |
@@ -967,6 +1011,10 @@ on this host, and Podman is not installed. Raiker therefore continues to refuse
 container-network execution rather than claim unverified direct-DNS/direct-TCP
 bypass, active-stream revocation, or copy-on-write credential-delivery proof.
 The container proof and a production signing anchor remain open.
+
+**2026-12-31 correction.** Docker and Podman have since been removed, so the
+container proof below can no longer apply. What remains is the same proof for
+allow-listed downloads in the native sandbox, and credential delivery.
 
 **2026-10-19 recheck.** Docker Desktop 4.88.1 answered `docker version` and
 the local Ollama service answered `ollama list`; Podman is still not installed.
@@ -1165,7 +1213,7 @@ repairs that shared precondition without changing the inline-sign-in count.
 
 **2026-10-19 live recheck.** In a fresh isolated workspace, the supplied
 Anthropic key was entered through Models (never written to a spec or log) and
-`anthropic-key-live.spec.ts` passed its real catalogue round. This is provider
+`provider-key-live.spec.ts` passed its real catalogue round. This is provider
 access evidence only; it does not convert the remaining inline sign-ins or
 close the ten-spec remainder, which still requires each scenario to be
 converted and re-run with its own real provider.
@@ -1576,17 +1624,6 @@ These parts of the same items are not done:
   ([FIXED-1460](FIXED_ITEMS.md#fixed-1460--tasks-ran-9-px-past-one-screen-and-the-size-budgets-were-only-a-report-qui-g01)). The pattern and the
   helper are in `web/src/lib/errorCopy.ts`; the ones on Stop, steer, continuing,
   export, upload, file lookup and saving a task are done.
-* **QUI-L11 — the moves out of Diagnostics.** Overview as issue cards and
-  Recovery shipped 2026-10-25 ([FIXED-1170](FIXED_ITEMS.md#fixed-1170--diagnostics-opened-on-seven-tiles-reading-ready-and-0-qui-l11),
-  [FIXED-1171](FIXED_ITEMS.md#fixed-1171--restoring-a-checkpoint-was-the-dominant-button-and-named-little-qui-l11)).
-  Recovery reached from the affected task shipped 2026-11-17
-  ([FIXED-1498](FIXED_ITEMS.md#fixed-1498--recovery-could-not-be-reached-from-the-task-that-changed-files-qui-l11)).
-  Sessions moved to Work › Threads and each project's Evidence lists its
-  activity and opens its own Recovery on 2026-11-18
-  ([FIXED-1509](FIXED_ITEMS.md#fixed-1509--sessions-lived-in-diagnostics-instead-of-work--threads-qui-l11),
-  [FIXED-1510](FIXED_ITEMS.md#fixed-1510--a-project-had-no-activity-of-its-own-and-its-recovery-link-opened-everything-qui-l11));
-  a task's activity is its **History** (BUG-299). Still open: live work on Home
-  only (Diagnostics › Work in action remains).
 * **Older live specs still drive the pages the layout round replaced.** About
   70 specs under `web/e2e/*-live.spec.ts` (written before 2026-10-21) open
   Models by its old tabs, Extensions tabs, Permissions rows that opened in
@@ -1787,8 +1824,8 @@ Raiker's side is ready to take them; something outside it is not.
 ## 2026-10-25 Quiet UI polish round — what is still open
 
 **Moved to beta.2 (2026-11-08, UX-1).** Every row in this section and the two
-Quiet UI sections below is carried to beta.2. The user-visible ones are listed
-as known issues in [the beta guide](../guide/beta.md#known-issues); the rest are
+Quiet UI sections below is carried to beta.2. The user-visible ones were listed
+in the beta guide, since removed; the rest are
 test or CI hygiene with no effect on the product.
 
 The round of 2026-10-25 shipped
@@ -1947,7 +1984,7 @@ Browser fault-injection cases cover library read/scan and Activity retry,
 cancel, inspection and record cleanup. The other nine paths still need
 individual running-host fault-injection evidence. Synthetic Activity rows in
 these checks do not close real download, installer or provider acceptance.
-The remaining cross-app error audit and QUI-G01/G04/G07 stay open.
+The remaining cross-app error audit and QUI-G07 stay open.
 
 ### QUI-G06 connection slice — remaining acceptance evidence
 

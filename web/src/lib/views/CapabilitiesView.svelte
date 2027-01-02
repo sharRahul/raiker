@@ -1,5 +1,6 @@
 <script lang="ts">
   import { keepInView } from "../keepInView";
+  import { itemFromHash } from "../listDetail";
   import { failure } from "../errorCopy";
   import { onPermissionsChanged } from "../permissionSync";
   import ApprovalModeControl from "../components/ApprovalModeControl.svelte";
@@ -71,9 +72,9 @@
    *
    * Nothing about what the runtime enforces changed here, and nothing about the
    * page's contracts did either: the two questions, the one merged view model
-   * behind every summary (NEW-PERM-02), the shortcuts that move focus to a real
-   * control (NEW-PERM-01), the honest Unknown (NEW-PERM-03) and the one owner
-   * vocabulary (REM-PERM-02) are all kept. What changed is the shape an owner
+   * behind every summary, the shortcuts that move focus to a real
+   * control, the honest Unknown and the one owner
+   * vocabulary are all kept. What changed is the shape an owner
    * meets them in.
    *
    * The page had grown seven stacked bands before the first permission: a
@@ -86,7 +87,7 @@
    *
    * It is one column of four panels now: posture and filters, what needs the
    * owner, what they usually come for, and the registry — with the read-only
-   * authority table demoted below all of them (REM-PERM-01) rather than sitting
+   * authority table demoted below all of them rather than sitting
    * above the controls it summarises.
    */
 
@@ -96,7 +97,7 @@
   let loadError = $state<string | null>(null);
   let refreshing = $state(false);
   /**
-   * UX-PERM-01 — the registry leads with what each permission is *for*. The
+   * The registry leads with what each permission is *for*. The
    * technical domains stay one switch away as the advanced view; the choice is
    * this viewer's, so it is remembered in this browser only.
    */
@@ -124,7 +125,7 @@
   let notice = $state<{ kind: "ok" | "error"; text: string } | null>(null);
 
   /*
-   * QUI-L06 — categories beside the permissions in them. Overview first, the
+   * Categories beside the permissions in them. Overview first, the
    * task groups next, and the system ones last under Advanced. The category is
    * in the address (`?category=`), and the permission open in the detail pane
    * is too (`?item=`, from ListDetail).
@@ -132,7 +133,7 @@
   const OVERVIEW_ID = "overview";
   const ADVANCED_ID = "advanced";
   const TOOLSETS_ID = "toolsets";
-  // RU-06 — the ten families hold every permission; Advanced holds the
+  // The ten families hold every permission; Advanced holds the
   // account-wide approval mode and the read-only notes, after them.
   function slug(group: string): string {
     return group.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -140,7 +141,10 @@
   function categoryFromHash(): string {
     if (typeof window === "undefined") return OVERVIEW_ID;
     const requested = new URLSearchParams(window.location.hash.split("?", 2)[1] ?? "").get("category");
-    return requested !== null && /^[a-z0-9-]{1,64}$/.test(requested) ? requested : OVERVIEW_ID;
+    if (requested !== null && /^[a-z0-9-]{1,64}$/.test(requested)) return requested;
+    // A link naming only a permission opens the category that holds it.
+    const item = itemFromHash(window.location.hash);
+    return item === null ? OVERVIEW_ID : categoryIdOf(item);
   }
   let category = $state(categoryFromHash());
   let selectedCapability = $state<string | null>(null);
@@ -164,7 +168,7 @@
    * the server has confirmed is kept here so the control updates without a full
    * reload.
    *
-   * NEW-PERM-02 — `effective` is the read with every confirmation merged in,
+   * `effective` is the read with every confirmation merged in,
    * and every summary on this page derives from it, so a control and the
    * sections above it can never disagree about a capability.
    */
@@ -180,7 +184,7 @@
   /**
    * The permissions this page actually decides.
    *
-   * GEP-04 established that fourteen of these gates decide nothing when
+   * An earlier fix established that fourteen of these gates decide nothing when
    * flipped — nothing in the product reaches the executor, or the work runs
    * under a different named control — and answered it with a chip on the row.
    * A chip is honest and insufficient: they still carried a mode control, still
@@ -242,7 +246,7 @@
   let modeBusyCap = $state<string | null>(null);
   let selectedCaps = $state<Set<string>>(new Set());
   let bulkBusy = $state(false);
-  /** BUG-239 — the Build setup preset's own disclosure and in-flight flag. */
+  /** The Build setup preset's own disclosure and in-flight flag. */
   let presetOpen = $state(false);
   let presetBusy = $state(false);
 
@@ -265,7 +269,7 @@
   /*
    * Bulk-apply a tightening mode (ask/deny) to all selected capabilities.
    *
-   * NEW-PERM-02 — these are N independent governed mutations, and the loop used
+   * These are N independent governed mutations, and the loop used
    * to stop at the first refusal and report "The bulk change was rejected". The
    * capabilities already changed stayed changed, so the sentence told the owner
    * something untrue about their own policy. Every selection is now attempted,
@@ -321,7 +325,7 @@
   }
 
   /**
-   * §13.2 item 6 — what this page shows for a capability, sent with a change so
+   * What this page shows for a capability, sent with a change so
    * the server can refuse it (409 `capability_conflict`) when another tab or
    * device has changed it since. A mode the page cannot read is not claimed.
    */
@@ -358,7 +362,7 @@
   let dialogError = $state<string | null>(null);
 
   /*
-   * BUG-239 — the Build setup preset.
+   * The Build setup preset.
    *
    * The switches a governed coding loop needs, offered once instead of
    * hunted for in a list of sixty-seven. It is not a default: writing to
@@ -368,9 +372,9 @@
    * Three things it deliberately does not do. It does not touch a decision
    * mode, so every one of these still asks. It does not call a bulk endpoint —
    * there is none, and inventing one would be the "easy mode API with weaker
-   * enforcement" §18.6 refuses; it drives the same per-capability route the
+   * enforcement" Raiker avoids; it drives the same per-capability route the
    * row's own **Turn on** uses, so activation requirements, step-up and audit
-   * are identical. And it reports per capability, for the reason NEW-PERM-02
+   * are identical. And it reports per capability, for the reason an earlier fix
    * gave: these are N independent governed mutations and a single sentence
    * about all of them can be untrue about most of them.
    */
@@ -460,7 +464,7 @@
   }
 
   /*
-   * RU-07 — three postures. A posture sets decision modes only, one
+   * Three postures. A posture sets decision modes only, one
    * capability at a time through the same route a row's mode control uses, and
    * reports per capability; it never turns a permission on. *Work in the
    * sandbox* is offered only while the command sandbox is fully enforced.
@@ -468,6 +472,7 @@
   let postureChoice = $state<PostureId | null>(null);
   let sandboxView = $state<CommandSandboxView | null>(null);
   let composerMode = $state<ApprovalMode | null>(null);
+  let sandboxRead = $state(false);
   const sandboxReady = $derived(sandboxEnforced(sandboxView));
   const activePosture = $derived.by(() => {
     const posture = currentPosture(effective);
@@ -481,6 +486,8 @@
       sandboxView = await api.commandSandbox();
     } catch {
       sandboxView = null;
+    } finally {
+      sandboxRead = true;
     }
   }
   async function applyPosture() {
@@ -522,7 +529,7 @@
 
   async function load() {
     /*
-     * NEW-PERM-02 — a read is only authoritative about what the server held
+     * A read is only authoritative about what the server held
      * when it left. Two things are stamped before it goes: which read this is,
      * so a slow one that resolves after a fast one is discarded rather than
      * rendered; and how many mutations had been confirmed, so the confirmations
@@ -558,8 +565,8 @@
   // fail closed: each one starts off for your account until you turn it on, and
   // reaching `enabled_runtime` also needs a runtime-enablement mode active (not
   // Development preview). Surfacing that reconciles the README's "default
-  // enabled_runtime" wording with the all-off state a fresh workspace shows
-  // (FIX-05). We detect it as gates whose default is runtime-enabled but whose
+  // enabled_runtime" wording with the all-off state a fresh workspace shows.
+  // We detect it as gates whose default is runtime-enabled but whose
   // effective state is not.
   const integratedButOff = $derived(
     governedGates.filter(
@@ -579,7 +586,7 @@
 
 
   /*
-   * NEW-PERM-01 — the shortcut the two top sections were missing.
+   * The shortcut the two top sections were missing.
    *
    * Common permissions and Needs your attention were lists of text. They are
    * the most prominent thing on the page, they name exactly the permissions an
@@ -590,7 +597,7 @@
    *
    * This is deliberately a reveal rather than a second copy of the control. Two
    * editable copies of one permission is how a page comes to disagree with
-   * itself, which is the defect next door (NEW-PERM-02). So the shortcut moves
+   * itself, which is the defect next door. So the shortcut moves
    * the owner to the one control that exists — clearing a filter that would hide
    * it, opening the group that holds it, opening the row, and putting the
    * keyboard on it, because a shortcut that scrolls and leaves focus behind has
@@ -772,13 +779,13 @@
 
   onMount(load);
   onMount(loadSandbox);
-  // QUI-P02 acceptance — a change made in another tab, or on an approval card,
+  // A change made in another tab, or on an approval card,
   // shows here without a reload. Only another tab's or surface's change: this
   // page re-reads after its own writes already.
   onMount(() => onPermissionsChanged(() => void load()));
 </script>
 
-<!-- QUI-L06 — one line for the active profile, then categories beside the
+<!-- One line for the active profile, then categories beside the
      permissions in them. The four-way choice is in the detail pane, one
      control at a time. -->
 <header class="perm-head">
@@ -869,7 +876,9 @@
                   />
                   <span class="posture-name">{posture.label}</span>
                   <span class="posture-summary">
-                    {blocked
+                    {blocked && !sandboxRead
+                      ? "Checking whether the command sandbox is ready…"
+                      : blocked
                       ? "Needs the command sandbox set up and enforced first — until then Raiker stays on Ask first."
                       : posture.summary}
                   </span>
@@ -907,7 +916,7 @@
         {/if}
 
         {#if goals.some((goal) => goal.verdict !== "not_reported")}
-          <!-- UX-PERM-05 — the posture by goal, read-only, in seven plain
+          <!-- The posture by goal, read-only, in seven plain
                sentences; Change opens the permission that decides it. -->
           <details class="panel permission-summary">
             <summary>Permission summary</summary>
@@ -979,7 +988,7 @@
         {/if}
 
         {#if !presetDone && presetPending.length > 0}
-          <!-- BUG-239 — the Build setup preset, shown before it is taken. -->
+          <!-- The Build setup preset, shown before it is taken. -->
           <section class="panel preset" aria-label="Set up for Build">
             <div class="preset-head">
               <div>
@@ -1070,7 +1079,7 @@
         </section>
       {:else}
         {#if category === ADVANCED_ID}
-          <!-- QUI-P02 — the account's approval mode is set here, not on a
+          <!-- The account's approval mode is set here, not on a
                composer: a composer's profile chip only ever asks more. -->
           <section class="panel approval-mode-panel" aria-labelledby="approval-mode-h">
             <h3 id="approval-mode-h">When something needs your decision</h3>
@@ -1136,7 +1145,7 @@
           </p>
         {/if}
         {#if notDecidedHere.length > 0}
-          <!-- GEP-04 — gates that decide nothing here. Read-only, listed so
+          <!-- Gates that decide nothing here. Read-only, listed so
                the answer is here rather than missing. -->
           <details class="panel not-decided">
             <summary>
@@ -1192,7 +1201,7 @@
 {/if}
 
 <style>
-  /* QUI-L06 — layout B with a category rail: categories on the left, the
+  /* Layout B with a category rail: categories on the left, the
      category's permissions and the one open beside them on the right. */
   .perm-layout {
     display: grid;
@@ -1399,7 +1408,7 @@
     color: var(--text-3);
     font-size: var(--text-xs);
   }
-  /* BUG-239 — the Build preset. Deliberately built from the page's existing
+  /* The Build preset. Deliberately built from the page's existing
      panel, label and summary vocabulary rather than a banner of its own: it is
      a shortcut through the registry, not a different kind of object. */
   .posture-options { display: grid; gap: 0.5rem; margin-top: 0.6rem; }

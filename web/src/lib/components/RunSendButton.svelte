@@ -29,7 +29,7 @@
     /** Whether Send is unavailable at rest. Ignored while a turn runs. */
     disabled?: boolean;
     title?: string;
-    /** RU-14 — offer Pause beside Stop; only where the view can show Resume. */
+    /** Offer Pause beside Stop; only where the view can show Resume. */
     pausable?: boolean;
     /** The send key, printed after the word at rest (e.g. "↵"). Decorative. */
     keyHint?: string;
@@ -40,7 +40,7 @@
 
 {#if mode === "stop"}
   {#if pausable && control.frozen}
-  <!-- RU-14 — Pause froze the command this turn was running; Resume lets the
+  <!-- Pause froze the command this turn was running; Resume lets the
        same processes continue. -->
   <button
     type="button"
@@ -54,7 +54,7 @@
     <span class="send-label">Resume</span>
   </button>
   {:else if pausable}
-  <!-- RU-14 — Pause parks the turn at its next safe boundary; Resume on the
+  <!-- Pause parks the turn at its next safe boundary; Resume on the
        turn continues it. Quieter than Stop: it ends nothing. -->
   <button
     type="button"

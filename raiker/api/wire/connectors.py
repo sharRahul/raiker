@@ -14,7 +14,7 @@ ConnectorAuthStatus = Literal["connected", "reauth_required", "not_connected"]
 
 
 class ConnectorAccount(TypedDict):
-    """QUI-F07 — one named account on a connector. Never a credential value."""
+    """One named account on a connector. Never a credential value."""
 
     account_id: str
     label: str
@@ -41,9 +41,9 @@ class StoreConnector(TypedDict):
     active_operation: str | None
     last_invoked_at: str | None
     operations: list[ConnectorOperation]
-    #: QUI-F07 — the default account first, then any the owner added.
+    #: The default account first, then any the owner added.
     accounts: list[ConnectorAccount]
-    #: QUI-P04 — what Raiker may do with it: read_only, ask or custom.
+    #: What Raiker may do with it: read_only, ask or custom.
     preset: Literal["read_only", "ask", "custom"]
 
 
@@ -117,7 +117,7 @@ class ConnectorActionQueued(TypedDict):
     connector_id: str
     operation_id: str
     executes_action: bool
-    #: QUI-F07 — the account the write will use, by the owner's name for it.
+    #: The account the write will use, by the owner's name for it.
     account_label: str
 
 
@@ -160,7 +160,7 @@ class ConnectorActivityItem(TypedDict):
 
 
 class ConnectorActivity(TypedDict):
-    """QUI-P04 — recent activity under a connection, newest first."""
+    """Recent activity under a connection, newest first."""
 
     connector_id: str
     items: list[ConnectorActivityItem]

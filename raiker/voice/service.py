@@ -3,7 +3,7 @@
 
 The settings live in the owner's settings blob under ``voice_engines`` (the
 older ``voice`` key holds the hand-configured transcription server from
-BUG-256 and is left alone, so an owner who set one up keeps it). Reading the
+the voice settings and is left alone, so an owner who set one up keeps it). Reading the
 status contacts nothing and starts nothing; installing runs as a model
 operation; using listening or speaking starts the engine on demand.
 """
@@ -30,7 +30,7 @@ SETTINGS_KEY = "voice_engines"
 
 @dataclass(frozen=True)
 class ConversationSettings:
-    #: ``push_to_talk`` ships; ``hands_free`` is Labs in beta (spec §6.2).
+    #: ``push_to_talk`` ships; ``hands_free`` is Labs in beta.
     mode: str = "push_to_talk"
     end_silence_ms: int = 500
     barge_in: bool = True

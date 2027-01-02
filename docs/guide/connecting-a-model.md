@@ -184,9 +184,10 @@ that.
   otherwise only understand after a search timed out. Everything already in your
   local library keeps working.
 - **Conversion:** Safetensors conversion is optional and never automatic. It
-  runs in a digest-pinned llama.cpp container with no network, a read-only
-  source, a separate writable output, and resource limits. Pick GGUF when one
-  exists.
+  runs in Raiker's sandbox with no network, using a llama.cpp you installed
+  yourself and named in `RAIKER_LLAMA_CPP_DIR`. It works on Linux
+  only; elsewhere, or without llama.cpp, it is refused with the reason. Pick
+  GGUF when one exists.
 
 ### The llama.cpp engine Raiker manages
 

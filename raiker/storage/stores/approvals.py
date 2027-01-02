@@ -1,6 +1,6 @@
 # mypy: disable-error-code="misc"
 """Approvals and everything that stands in for one: standing grants, risk
-acceptances, git credential grants and owner questions (GCR-11).
+acceptances, git credential grants and owner questions.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -21,7 +21,7 @@ from raiker.contracts.models import ApprovalRelayRecord, ToolAction
 if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
 
-#: QUI-P06 — how long an unanswered approval waits before it expires, in
+#: How long an unanswered approval waits before it expires, in
 #: minutes, and the choices Settings › Security offers. Thirty minutes by
 #: default: an approval nobody answers never proceeds on its own, so a short
 #: wait costs a re-ask, while a long one leaves a stale decision open.
@@ -37,7 +37,7 @@ OWNER_TIMEOUT: float = -1.0
 class ApprovalStore:
 
     def save_approval_decision_scope(self: SQLiteStore, approval_id: str, hunk_ids: list[str]) -> None:
-        """Record which hunks of an approved change set the owner accepted (B14).
+        """Record which hunks of an approved change set the owner accepted.
 
         Written before the relay runs, so what executes is decided by a row and
         not by an argument travelling alongside a request. It narrows only: the
@@ -54,7 +54,7 @@ class ApprovalStore:
 
         ``None`` and ``[]`` are different answers and both are real: nothing
         recorded means the owner accepted the whole change set, which is what
-        every approval decided before B14 and what most still decide; an empty
+        every approval decided before partial acceptance and what most still decide; an empty
         list means they accepted no part of it.
         """
         raw = approval.get("decision_scope_json")
@@ -90,7 +90,7 @@ class ApprovalStore:
         active one for the same principal: two live grants would mean the owner
         could not tell which decision was in force, and revoking one would leave
         the other standing. ``operation``, ``repository``, ``branch``,
-        ``credential_id`` and ``account_id`` narrow what it lends for (GH-17);
+        ``credential_id`` and ``account_id`` narrow what it lends for;
         each one left ``None`` is a dimension the owner did not narrow.
         """
         grant_id = new_id("grant_")
@@ -153,7 +153,7 @@ class ApprovalStore:
         # A session grant is exactly that: it does not carry into another chat,
         # and a caller that names no chat is not inside the one it was made in.
         # A session grant without a session — every one Settings made before
-        # BUG-335 — therefore lends to nothing.
+        # Therefore lends to nothing.
         if str(grant.get("scope")) == "session" and (
             not grant.get("session_id") or session_id is None or str(grant["session_id"]) != session_id
         ):
@@ -177,7 +177,7 @@ class ApprovalStore:
         )
 
     def last_git_credential_use(self: SQLiteStore, principal_id: str) -> dict[str, Any] | None:
-        """DEC-21 Git credential — the most recent loan under any grant, active or not."""
+        """The most recent loan under any grant, active or not."""
         row = self._row(
             """SELECT last_used_at, last_operation, scope FROM git_credential_grants
                WHERE owner_principal_id = ? AND last_used_at IS NOT NULL
@@ -197,7 +197,7 @@ class ApprovalStore:
         branch: str,
         head_sha: str,
     ) -> None:
-        """BUG-336 — what the owner was shown when asked to approve a push."""
+        """What the owner was shown when asked to approve a push."""
         self._execute(
             """INSERT OR REPLACE INTO git_push_bindings
                (approval_id, principal_id, repository, remote, remote_url, branch,
@@ -275,7 +275,7 @@ class ApprovalStore:
         )
 
     def approval_timeout_minutes(self: SQLiteStore, principal_id: str) -> int:
-        """The owner's approval time limit (QUI-P06), or the default."""
+        """The owner's approval time limit, or the default."""
         row = self.get_user_settings(principal_id) if principal_id else None
         if row is None:
             return DEFAULT_APPROVAL_TIMEOUT_MINUTES
@@ -379,7 +379,7 @@ class ApprovalStore:
             self._settle_proposed_tool_action(approval_id, status)
         return changed == 1
 
-    #: BUG-346 — what the proposing call's ``tool_actions`` row becomes once its
+    #: What the proposing call's ``tool_actions`` row becomes once its
     #: approval is decided. The same three row states the live transcript renders
     #: (``resumed_call_row_status``): it ran, it was refused, or nothing ran.
     _SETTLED_ROW_STATUS = {
@@ -396,9 +396,9 @@ class ApprovalStore:
     def _settle_proposed_tool_action(self: SQLiteStore, approval_id: str, status: str) -> None:
         """Close the proposing call's row when its approval reaches a terminal state.
 
-        BUG-346. The row was written ``approval_required`` when the call parked and
+        The row was written ``approval_required`` when the call parked and
         nothing ever moved it, so a decided — even executed — write still read as
-        waiting, and anything reading the turn's own records (BR-D01's outcome)
+        waiting, and anything reading the turn's own records (the Build outcome)
         concluded nothing had changed. Guarded on ``approval_required`` so a row
         already settled by another path is never overwritten.
         """
@@ -713,7 +713,7 @@ class ApprovalStore:
     def answer_owner_question(
         self: SQLiteStore, approval_id: str, *, answers_json: str, answered_by: str, answered_at: str
     ) -> bool:
-        """Record the owner's answer to a mid-turn question (ADD-22).
+        """Record the owner's answer to a mid-turn question.
 
         Resolves the row to ``answered`` rather than ``approved``: nothing was
         permitted, so a status that says it was would make the audit trail read

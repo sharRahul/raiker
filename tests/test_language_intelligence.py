@@ -1,6 +1,6 @@
-"""GAP-BUILD B10 — language intelligence over the repository Build points at.
+"""Language intelligence over the repository Build points at.
 
-The code map answers *where is this declared* and *where is it used*. B10 named
+The code map answers *where is this declared* and *where is it used*. An earlier fix named
 the three questions it does not answer, and these are the tests for the answers:
 an outline of one file that is right the instant after an edit, an exact-name
 definition lookup that does not return `ConfigLoader` for `Config`, and a

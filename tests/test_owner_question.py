@@ -1,4 +1,4 @@
-"""A structured question to the owner, mid-turn (ADD-22).
+"""A structured question to the owner, mid-turn.
 
 Raiker's only mid-turn interruption was an approval, which asks *may I do this*.
 A turn facing two readings of an instruction had no way to ask *which of these
@@ -115,9 +115,37 @@ def test_a_malformed_question_never_reaches_the_owner(
 
 
 def test_a_header_that_is_too_long_is_shortened_not_refused() -> None:
-    """FIXED-1706 — refusing it cost a small model the whole question."""
+    """Refusing it cost a small model the whole question."""
     action = validate_tool_call(_proposal([{**QUESTIONS[0], "header": "far too long a header"}]))
     assert action.arguments["questions"][0]["header"] == "far too long"
+
+
+def test_a_shortened_header_ends_at_a_whole_word() -> None:
+    """Live it read "Trip Plannin"."""
+    action = validate_tool_call(_proposal([{**QUESTIONS[0], "header": "Trip Planning"}]))
+    assert action.arguments["questions"][0]["header"] == "Trip"
+
+
+def test_one_question_sent_without_its_list_is_read_and_still_checked() -> None:
+    """What a 4B model sent live, three times in a row."""
+    sent = {**QUESTIONS[0], "options": json.dumps(QUESTIONS[0]["options"])}
+    action = validate_tool_call(ToolCallProposal("call_1", "ask_owner_question", sent))
+    assert action.arguments == {"questions": [QUESTIONS[0]]}
+    with pytest.raises(ToolCallRejected) as excinfo:
+        validate_tool_call(ToolCallProposal("call_1", "ask_owner_question", {**sent, "options": "Yes, No"}))
+    assert excinfo.value.reason == "question_options_missing"
+
+
+def test_questions_sent_as_json_text_are_read_and_still_checked() -> None:
+    def sent(text: str) -> ToolCallProposal:
+        return ToolCallProposal("call_1", "ask_owner_question", {"questions": text})
+
+    action = validate_tool_call(sent(json.dumps(QUESTIONS)))
+    assert action.arguments["questions"] == QUESTIONS
+    for text, reason in (("[]", "questions_missing"), ("Where to?", "questions_not_a_list"), ("[1]", "question_not_object")):
+        with pytest.raises(ToolCallRejected) as excinfo:
+            validate_tool_call(sent(text))
+        assert excinfo.value.reason == reason
 
 
 def test_five_questions_are_refused_like_the_reference_bounds() -> None:
@@ -145,7 +173,7 @@ def test_the_outcome_handed_back_is_shaped_nothing_like_an_approval() -> None:
 
 
 def test_an_answered_question_reads_as_done_not_failed() -> None:
-    """QUI-F02 — the row of an answered question settles as done.
+    """The row of an answered question settles as done.
 
     Found live: the resumed row read *failed* and the turn *Partially
     completed* after a question the owner had answered.
@@ -351,7 +379,7 @@ def test_the_audit_row_records_that_it_was_answered_and_not_the_answer(
 
 
 def test_one_option_may_be_recommended_and_carry_a_preview() -> None:
-    """TOOL-08 — a recommended marker and a preview, both bounded and typed."""
+    """A recommended marker and a preview, both bounded and typed."""
     options: list[dict[str, Any]] = [
         {"label": "Tabs", "description": "Keep tabs.", "recommended": True, "preview": "\tindent()"},
         {"label": "Spaces", "description": "Four spaces.", "preview": "    indent()"},

@@ -1,7 +1,7 @@
 /*
  * One effective permission model, for every presentation on the page.
  *
- * NEW-PERM-02 — the Permissions page rendered the same capability four times:
+ * The Permissions page rendered the same capability four times:
  * the segmented control, the Common permissions summary, the Needs your
  * attention list and the authority table. Only the control read the modes the
  * owner had just changed. The other three read the gate list as it arrived from

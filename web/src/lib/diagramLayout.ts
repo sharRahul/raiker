@@ -1,5 +1,5 @@
 /**
- * QUI-A08 — where each box of a `raiker:diagram` goes, and the path of each arrow.
+ * Where each box of a `raiker:diagram` goes, and the path of each arrow.
  *
  * The runtime has already validated the block and given every node its layer
  * (`rank`, the longest forward path that reaches it), so every surface agrees

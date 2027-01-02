@@ -1,6 +1,6 @@
 // Server-sent event streams: a governed turn, and its continuation after an
 // approval. A POST read incrementally, since an EventSource can send neither
-// the bearer token nor a body (OPT-02).
+// the bearer token nor a body.
 import type {
   PromptRequestBody,
   StreamEvent,
@@ -32,7 +32,7 @@ export async function streamPrompt(
 }
 
 /**
- * Stream the continuation of a turn that was parked for an approval (B2).
+ * Stream the continuation of a turn that was parked for an approval.
  *
  * Resolving an approval closes the tool call the model was waiting on, so the
  * *same* turn can pick up from where it stopped instead of the owner re-prompting
@@ -52,7 +52,7 @@ export async function streamResumeAfterApproval(
   );
 }
 
-/** RU-14 — resume a turn the owner paused, streaming its continuation. */
+/** Resume a turn the owner paused, streaming its continuation. */
 export async function streamResumePausedTurn(
   pauseId: string,
   onEvent: (event: StreamEvent) => void,
@@ -284,7 +284,7 @@ async function readSse(
     signal,
   });
   if (!resp.ok || resp.body === null) {
-    // BUG-196 — a refused stream carries the same `reason_code` a refused plain
+    // A refused stream carries the same `reason_code` a refused plain
     // request does. Dropping it here is what made a lost resume race read as
     // "The turn could not continue (409)" underneath a turn that had in fact
     // completed: the surface had a status number and no way to tell why.

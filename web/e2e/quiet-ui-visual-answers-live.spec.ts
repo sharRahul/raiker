@@ -1,5 +1,5 @@
 /**
- * Quiet UI — visual answers (Quiet UI plan 04, closed 2026-11-08), against
+ * Visual answers against
  * a running host and a real hosted model.
  *
  * Prerequisites:
@@ -11,10 +11,7 @@
  *
  * Most cases ask the model to repeat a block exactly, so what is checked is
  * the runtime's validation and the drawing rather than what a model chooses to
- * write. RT-QUI-37 and RT-QUI-43 are the two that let the model choose.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Quiet UI visual
- * answers"): RT-QUI-35 … RT-QUI-43.
+ * write. Two cases let the model choose.
  */
 import { readFileSync } from "node:fs";
 

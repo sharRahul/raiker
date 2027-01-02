@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * REM-MEM-01 — one record drawer, instead of seven equally prominent actions.
+   * One record drawer, instead of seven equally prominent actions.
    *
    * A memory card carried **View source**, **Edit**, **Edit scope**, **Review
    * expiry**, **Pin**, **View history** and **Forget** in one row, at one
@@ -53,13 +53,13 @@
     onViewHistory: (record: MemoryControlView) => void;
     onForget: (record: MemoryControlView) => void;
     onPurge: (record: MemoryControlView) => void;
-    /** UX-MEM-02 — archive (`true`) or restore (`false`); both reversible. */
+    /** Archive (`true`) or restore (`false`); both reversible. */
     onArchive: (record: MemoryControlView, archived: boolean) => void;
   } = $props();
 
   const recordState = $derived(record === null ? null : memoryState(record));
   const evidence = $derived(record === null ? null : memoryEvidence(record));
-  // UX-MEM-05 — the latest turn this record was put in front of, reopened on
+  // The latest turn this record was put in front of, reopened on
   // the surface that conversation belongs to.
   const latestTurnHref = $derived(
     record?.last_recalled_session_id
@@ -122,7 +122,7 @@
       <div><dt>Type</dt><dd>{record.memory_type}</dd></div>
       <div><dt>Retention</dt><dd>{record.retention}</dd></div>
       <div>
-        <!-- UX-MEM-04 — who said it and on what evidence, instead of two
+        <!-- Who said it and on what evidence, instead of two
              decimals that read as probabilities. -->
         <dt>Where it came from</dt>
         <dd>
@@ -138,13 +138,13 @@
         <dd>{record.expires_at ? relativeTime(record.expires_at) : "No date set"}</dd>
       </div>
       <div>
-        <!-- REM-MEM-02 — inclusion, never use. Nothing records whether an
+        <!-- Inclusion, never use. Nothing records whether an
              answer relied on a record that was put in front of it. -->
         <dt>Last included in a model’s context</dt>
         <dd>{record.last_used_at ? relativeTime(record.last_used_at) : "Never"}</dd>
       </div>
       <div>
-        <!-- UX-MEM-05 — how often, and the answer it was last given to. -->
+        <!-- How often, and the answer it was last given to. -->
         <dt>Turns it was given to</dt>
         <dd>
           {record.recall_turn_count === 0

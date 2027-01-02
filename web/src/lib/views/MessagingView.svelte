@@ -63,7 +63,7 @@
   let routeRelay = $state(false);
 
   const CHANNEL_REASONS: Record<string, string> = {
-    // §13.2 item 6 — another tab changed this channel since this page read it.
+    // Another tab changed this channel since this page read it.
     channel_conflict:
       "This channel was changed somewhere else since this page loaded, so nothing was changed. It now shows the current settings.",
     disabled_by_capability_gate:
@@ -99,12 +99,12 @@
       "Use an https:// address, or http:// only to this machine or your own network, with no username or password in it.",
     channel_destination_not_configurable:
       "This channel delivers to your own chat, so there is no address to set.",
-    // DEC-14 step 3 — a typed destination is proven before the channel goes on.
+    // A typed destination is proven before the channel goes on.
     channel_test_required:
       "Send a test delivery first. Raiker cannot check a destination you typed in, so it turns a channel on only after a test to it was delivered.",
   };
 
-  /** DEC-14 step 3 — an allowed sender as they name themselves, with the id that is allowed. */
+  /** An allowed sender as they name themselves, with the id that is allowed. */
   function senderName(profile: ChannelProfile, sender: string): string {
     const label = profile.sender_labels?.[sender];
     return label ? `${label} (${sender})` : sender;
@@ -169,7 +169,7 @@
       return true;
     } catch (error) {
       const actionError = channelActionError(key, error);
-      // FIXED-719 — a refused action can still change what the server holds:
+      // A refused action can still change what the server holds:
       // a refused test is recorded on the channel and as a receipt.
       await loadChannels();
       channelsError = actionError;
@@ -222,7 +222,7 @@
   }
 
   /**
-   * UX-MSG-04 — a test names no destination. It goes where the channel
+   * A test names no destination. It goes where the channel
    * delivers: the webhook's bound URL, or your own chat on Telegram. The answer
    * is kept on the channel, so the checklist can count it, and as a receipt.
    */
@@ -266,7 +266,7 @@
     ).then((saved) => { if (saved) sendersFor = null; });
   }
 
-  /** UX-MSG-01 — the routed conversation is chosen by name, not typed as an id. */
+  /** The routed conversation is chosen by name, not typed as an id. */
   async function loadConversations() {
     if (conversations !== null || conversationsBusy) return;
     conversationsBusy = true;
@@ -350,12 +350,21 @@
 {/if}
 
 <section class="card" data-testid="channel-profiles">
-  <!-- REM-MSG-02 — one name for the thing an owner connects. The page called
+  <!-- One name for the thing an owner connects. The page called
        the same object a Channel in one heading and a Connector in the next, so
        "pair the connector" and "turn on the channel" read as two objects with
        two lifecycles. Channels is the user-facing name; the connector id stays
        internal, and the extension behind it is a link for diagnostics. -->
-  <h2>Channels</h2>
+  <div class="channels-head">
+    <h2>Channels</h2>
+    {#if channels !== null && !channels.error}
+      <!-- The page lists the channels that are linked; linking a new
+           one happens in the Add channel dialog. -->
+      <button type="button" class="btn btn-primary" onclick={() => (addingChannel = true)}>
+        Add channel
+      </button>
+    {/if}
+  </div>
   <p use:explain class="note">
     A channel message is <strong>untrusted content with a named sender who is not you</strong>,
     and it can never give itself more permission than you have. Each channel shows whether it is
@@ -367,13 +376,6 @@
   {:else if channels.error}
     <p class="note">The connector registry could not be read, so nothing is offered here.</p>
   {:else}
-    <!-- QUI-L07 — the page lists the channels that are linked; linking a new
-         one happens in the Add channel dialog. -->
-    <div class="channels-head">
-      <button type="button" class="btn btn-primary" onclick={() => (addingChannel = true)}>
-        Add channel
-      </button>
-    </div>
     {#snippet channelFacts(profile: ChannelProfile)}
 
           <span class="note">
@@ -419,7 +421,7 @@
             </ul>
           {/if}
 
-          <!-- DEC-14 step 1 — what this channel can carry, declared by its
+          <!-- What this channel can carry, declared by its
                adapter, read before setup rather than learned from a failed send. -->
           {#if profile.capabilities}
             <details class="route-scope" data-testid="channel-capabilities">
@@ -476,7 +478,7 @@
             <p class="note" class:listening={line?.ok} data-testid="channel-listener">{line?.text}</p>
           {/if}
           {@render channelFacts(profile)}
-            <!-- UX-MSG-03 — the order is the contract. Connected → owner verified
+            <!-- The order is the contract. Connected → owner verified
                  → allowed senders → routing → test → on, each a fact the server
                  reports, the first unfinished one carrying its own control. -->
             <ol class="setup-steps" aria-label={`${profile.display_name} setup`}>
@@ -527,7 +529,7 @@
                       : `${profile.display_name} is on.`,
                   )}
               >{profile.enabled ? "Turn off" : "Turn on"}</button>
-              <!-- DEC-14 step 10 — contain without losing anything: paused keeps
+              <!-- Contain without losing anything: paused keeps
                    receiving and recording, and starts and sends nothing. -->
               {#if profile.enabled}
                 <button
@@ -662,7 +664,7 @@
                   <button class="btn btn-sm" type="button" onclick={() => (sendersFor = null)}>Cancel</button>
                 </div>
                 <p class="note">Anyone not listed is refused and recorded. Allowed is not trusted.</p>
-                <!-- DEC-14 step 3 — who each id is, as their own messages name them. -->
+                <!-- Who each id is, as their own messages name them. -->
                 {#if Object.keys(profile.sender_labels ?? {}).length > 0}
                   <ul class="sender-names">
                     {#each profile.senders as sender (sender)}
@@ -729,7 +731,7 @@
               </form>
             {/if}
 
-            <!-- UX-MSG-05 — the stored route as what the receiver does with it,
+            <!-- The stored route as what the receiver does with it,
                  stated by the server so the page cannot claim a scope nothing
                  enforces. -->
             <details class="route-scope">
@@ -742,7 +744,7 @@
               </dl>
             </details>
 
-            <!-- DEC-14 step 7 — the dead-letter list: deliveries that did not
+            <!-- The dead-letter list: deliveries that did not
                  arrive, or may not have. Marking one reviewed takes it off this
                  list and changes nothing else; nothing is ever sent again. -->
             {#if profile.pairing_id}
@@ -829,7 +831,7 @@
                       <span class="note">{reviewAdvice(receipt)}</span>
                       <span class="review-actions">
                         {#if receipt.held_at && !receipt.delivered_at && !receipt.failed_at}
-                          <!-- BUG-315 — a reply held because it carries sensitive
+                          <!-- A reply held because it carries sensitive
                                information: the owner reads it in its
                                conversation, then sends it or discards it. -->
                           {#if receiptConversationHref(receipt)}
@@ -879,7 +881,7 @@
               </section>
             {/if}
 
-            <!-- UX-MSG-06 — received, accepted, queued, processed, reply queued,
+            <!-- Received, accepted, queued, processed, reply queued,
                  delivered and failed are separate facts, so a finished turn is
                  never read as a delivered reply. -->
             <section class="receipts" aria-label={`${profile.display_name} recent activity`}>
@@ -973,7 +975,7 @@
   {/if}
 </section>
 
-<!-- REM-MSG-01 — the operator's environment, below the channels rather than
+<!-- The operator's environment, below the channels rather than
      in front of them. These five rows are process configuration read back:
      which variable is set, what an empty one refuses. They are real and they
      are kept, and they were the first thing an owner met on this page — so
@@ -1029,7 +1031,7 @@
           For webhooks: set <code>RAIKER_CHANNEL_INBOUND_SECRET</code>; unset refuses every one.
         </span>
       </li>
-      <!-- DEC-14 step 5 — a webhook sender may sign each message instead of
+      <!-- A webhook sender may sign each message instead of
            sending the secret; the owner can require it. -->
       <li>
         <strong>Signed messages</strong>
@@ -1063,9 +1065,13 @@
 <style>
   .channels-head {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
     margin-bottom: var(--space-3);
   }
+  .channels-head h2 { margin: 0; }
+  .channels-head .btn { flex: none; }
   .channel-detail {
     display: grid;
     gap: var(--space-2);
@@ -1094,7 +1100,7 @@
   .env li.env-missing { border-color: var(--warn-border); }
   /* The first step, for a channel that is not paired yet. */
   .next-step { margin: 0.2rem 0 0; color: var(--text-2); font-size: var(--text-sm); }
-  /* UX-MSG-03 — the setup checklist. */
+  /* The setup checklist. */
   .setup-steps { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: 0.35rem; }
   .step { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: var(--space-2); align-items: start; }
   .step-mark { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 1px solid var(--border); font-size: var(--text-2xs); font-weight: 500; color: var(--text-3); }
@@ -1106,7 +1112,7 @@
   .step-detail { flex-basis: 100%; color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
   .step-todo .step-detail, .step-not_needed .step-detail { color: var(--text-3); }
   .step-action { margin-top: 0.15rem; }
-  /* UX-MSG-05 / UX-MSG-06 */
+  /* Where a channel's messages go. */
   .route-scope { margin-top: var(--space-2); font-size: var(--text-sm); }
   .route-scope summary { cursor: pointer; color: var(--text-2); font-weight: 500; }
   .route-scope dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem var(--space-3); margin: var(--space-2) 0 0; }

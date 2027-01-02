@@ -1,13 +1,13 @@
-"""Per-action posture snapshots (User-Centric Zero Trust, ZT-3).
+"""Per-action posture snapshots (User-Centric Zero Trust).
 
 A posture snapshot records *who was in control, on what session, how strongly
-authenticated*, at the moment a governed action is executed. Workstream A / A4
+authenticated*, at the moment a governed action is executed. This module
 attaches it to `approval_executed` events and uses it to deny an execution whose
 approving session was revoked between approval and execution.
 
 This is intentionally a small, metadata-only helper: it captures only what can
-be honestly derived from persisted state (never fabricated MFA ages). Workstream
-F1 generalizes it to every governed action; A4 seeds it for the relay.
+be honestly derived from persisted state (never fabricated MFA ages). It
+applies to every governed action, including relayed ones.
 """
 
 from __future__ import annotations

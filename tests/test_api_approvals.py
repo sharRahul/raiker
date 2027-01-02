@@ -119,7 +119,7 @@ class TestApprovalsRead:
         assert body["preview_kind"] == "file_diff"
         assert body["diff"] is not None
         assert "hello" in body["diff"]
-        # BUG-06: a file write executes on approval when both gates are open, and
+        # A file write executes on approval when both gates are open, and
         # the notice says exactly that rather than a hardcoded metadata-only line.
         assert body["executes_on_approval"] is True
         assert "performs the change" in body["metadata_only_notice"]
@@ -230,7 +230,7 @@ class TestApprovalsResolve:
             workspace,
             tool_name="shell",
             arguments={
-                # RAIKER-2023: `python -c` is an interpreter escape and is now
+                # `python -c` is an interpreter escape and is now
                 # refused by the command policy, so this scenario — approval
                 # reaches a real executor and its evidence is bounded — is
                 # exercised with a command that is not one.

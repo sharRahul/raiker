@@ -85,7 +85,7 @@ describe("DiagnosticsView", () => {
     expect(screen.getByText(/enable Windows long-path support/i)).toBeInTheDocument();
   });
 
-  // MEM-09 — the integrity report existed and nothing displayed it, so a
+  // The integrity report existed and nothing displayed it, so a
   // divergence between a table and its index was invisible: search simply
   // stopped finding things. It is a page now, with its repair beside it.
   const CLEAN_INTEGRITY = {
@@ -151,7 +151,7 @@ describe("DiagnosticsView", () => {
     );
     expect(await screen.findByText(/12 rows indexed/i)).toBeInTheDocument();
   });
-  // DEC-24 step 6 — an index SQLite reports as damaged fails every search
+  // An index SQLite reports as damaged fails every search
   // through it. It is a rebuildable degraded state, and says so.
   it("names a damaged search index, says the data is unaffected and rebuilds them all", async () => {
     const fetchMock = stubFetch({
@@ -184,7 +184,7 @@ describe("DiagnosticsView", () => {
     expect(await screen.findByText(/16 rows indexed, and every search index passes/i)).toBeInTheDocument();
   });
 
-  // DEC-24 step 6 — a vector that cannot be read was skipped by recall in
+  // A vector that cannot be read was skipped by recall in
   // silence. Named now, with a repair that removes it so it is indexed again.
   it("names damaged vectors and removes them without touching the memories", async () => {
     const fetchMock = stubFetch({
@@ -213,7 +213,7 @@ describe("DiagnosticsView", () => {
   });
 
   it("names a background pass that keeps failing, and how long since it worked", async () => {
-    // GCR-38 — the host tick's four passes were each `with suppress(Exception)`.
+    // The host tick's four passes were each `with suppress(Exception)`.
     // A pass could throw every fifteen seconds for days and this page reported a
     // healthy runtime, because nothing counted the failure and no surface showed
     // it. The streak and the exception class are the two facts that separate a
@@ -257,7 +257,7 @@ describe("DiagnosticsView", () => {
     expect(screen.getByText(/telemetry delivery/i)).toBeInTheDocument();
   });
 
-  // DEC-24 step 1 — a pass that stopped reporting kept its last "ok" for ever.
+  // A pass that stopped reporting kept its last "ok" for ever.
   it("says a pass that stopped reporting is not running, rather than ok", async () => {
     stubFetch({
       "GET /api/diagnostics": {
@@ -300,7 +300,7 @@ describe("DiagnosticsView", () => {
   });
 
   it("says when an explicit RAIKER_CONFIG_DIR replaced the packaged registry", async () => {
-    // GCR-45 — an override is legitimate; an override nobody can see is not.
+    // An override is legitimate; an override nobody can see is not.
     stubFetch({
       "GET /api/diagnostics": {
         ...DIAGNOSTICS,
@@ -316,7 +316,7 @@ describe("DiagnosticsView", () => {
   });
 });
 
-// DEC-24 step 3 — the recovery rules, beside the health they explain.
+// The recovery rules, beside the health they explain.
 describe("DiagnosticsView — if Raiker stops in the middle", () => {
   it("lists each kind of work and what a restart does to it", async () => {
     stubFetch({

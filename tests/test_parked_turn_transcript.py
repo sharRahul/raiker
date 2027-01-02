@@ -1,4 +1,4 @@
-"""BUG-73 — a transcript must never deny an execution that happened.
+"""A transcript must never deny an execution that happened.
 
 One Chat turn on the 2026-08-08 live round proposed ``write_file
 live-round.md``. The owner reviewed it, pressed **Approve and execute once**,
@@ -105,7 +105,7 @@ class TestTheStoredTranscriptRowAgreesWithWhatHappened:
     def test_an_interrupted_resume_leaves_no_claim_either_way(
         self, workspace: Path
     ) -> None:
-        # The failure mode BUG-73 actually observed: the resume never completed.
+        # The failure mode actually observed: the resume never completed.
         # The row is then empty, the parked approval still resolves the state for
         # the reader, and nothing durable asserts that no command was executed.
         store = SQLiteStore(workspace)

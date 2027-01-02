@@ -1,4 +1,4 @@
-"""The domain parts :class:`raiker.storage.sqlite.SQLiteStore` is assembled from (GCR-11).
+"""The domain parts :class:`raiker.storage.sqlite.SQLiteStore` is assembled from.
 
 Each part imports the connection helpers in ``raiker.storage.sqlite``, and that
 module imports the parts to build the store. Importing the facade here, first,

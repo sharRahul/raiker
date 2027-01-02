@@ -203,6 +203,7 @@ class TestATurnsOutcomesMoveTheBreaker:
         "error",
         [
             {"type": "runtime_execution_failed", "reason": "execution_failed:exit_code:1"},
+            {"type": "runtime_execution_failed", "reason": "execution_failed:command_timed_out"},
             {"type": "runtime_execution_failed",
              "reason": "execution_failed:native_sandbox_executable_unreachable"},
             {"type": "runtime_execution_failed", "reason": "execution_failed:edit_failed:old_text_not_found"},
@@ -212,7 +213,7 @@ class TestATurnsOutcomesMoveTheBreaker:
     def test_failing_tests_and_wrong_guesses_pause_nothing(
         self, tmp_path: Path, tool: str, error: dict[str, str]
     ) -> None:
-        """FIXED-1706 — three red test runs paused every command in the middle of a fix."""
+        """Three red test runs paused every command in the middle of a fix."""
         gateway = _gateway(tmp_path)
         envelope = _envelope()
         action = _action(tool, command="python -m pytest")
@@ -313,7 +314,7 @@ class TestADelegatedResultMustProveItsSpawn:
         gateway = _gateway(tmp_path)
         envelope = _envelope()
         owner = gateway.runtime._source_owner(envelope)
-        # GEP-04 — delegation answers to the owner's `subagents` switch. This
+        # Delegation answers to the owner's `subagents` switch. This
         # test is about the spawn/sign/verify/cite loop, so it starts from an
         # owner who has allowed delegation.
         _allow_delegation(gateway.store, owner)

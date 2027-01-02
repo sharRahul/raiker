@@ -66,6 +66,42 @@ describe("keyboardRoom", () => {
     form.remove();
   });
 
+  it("keeps the typing layout until the keyboard goes, so Send does not move under the finger", () => {
+    const view = Object.assign(new EventTarget(), { height: window.innerHeight - 300, pageTop: 0, scale: 1 });
+    vi.stubGlobal("visualViewport", view);
+    const form = document.body.appendChild(document.createElement("form"));
+    form.className = "composer";
+    const box = form.appendChild(document.createElement("textarea"));
+    const stop = watchKeyboard();
+    box.focus();
+    view.dispatchEvent(new Event("resize"));
+    expect(document.documentElement.dataset.keyboard).toBe("composer");
+    box.blur();
+    expect(document.documentElement.dataset.keyboard).toBe("composer");
+    view.height = window.innerHeight;
+    view.dispatchEvent(new Event("resize"));
+    expect(document.documentElement.dataset.keyboard).toBeUndefined();
+    stop();
+    form.remove();
+  });
+
+  it("takes the whole page again after a turn that looked like a keyboard", () => {
+    vi.useFakeTimers();
+    const view = Object.assign(new EventTarget(), { height: 400, pageTop: 0, scale: 1 });
+    vi.stubGlobal("visualViewport", view);
+    const root = document.documentElement.style;
+    const stop = watchKeyboard();
+    view.dispatchEvent(new Event("resize"));
+    window.dispatchEvent(new Event("resize"));
+    expect(root.getPropertyValue("--view-h")).toBe("400px");
+    // The view catches up without an event of its own.
+    view.height = window.innerHeight;
+    vi.advanceTimersByTime(600);
+    expect(root.getPropertyValue("--view-h")).toBe("");
+    stop();
+    vi.useRealTimers();
+  });
+
   it("puts a phone's keyboard away when the phone is turned, and leaves a tablet's", () => {
     vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { height: 800, pageTop: 0, scale: 1 }));
     const box = document.body.appendChild(document.createElement("textarea"));

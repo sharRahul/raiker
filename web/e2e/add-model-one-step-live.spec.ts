@@ -1,9 +1,9 @@
 /**
- * RT-1230-ADD — Add model is one short step.
+ * Add model is one short step.
  *
  * A provider is chosen by name, its form is the whole step, and connecting
  * tests models until one answers. The connection is a real local server (an
- * Ollama on this computer, through its OpenAI-compatible address), so no
+ * Ollama on this computer, through its chat-completions address), so no
  * account or key is involved.
  *
  * Needs a fresh workspace: 02 is about the first model an owner connects.

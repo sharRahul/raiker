@@ -1,4 +1,4 @@
-"""BUG-231 — the audit log, taken out of the product.
+"""The audit log, taken out of the product.
 
 Raiker keeps an append-only, account-scoped audit log and calls it evidence.
 Evidence that cannot leave the product is evidence that cannot be used anywhere

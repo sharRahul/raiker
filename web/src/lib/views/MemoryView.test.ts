@@ -167,7 +167,7 @@ describe("MemoryView", () => {
     );
     expect(screen.getByText("project:alpha scope")).toBeInTheDocument();
     expect(screen.getByText(/normal sensitivity/i)).toBeInTheDocument();
-    // REM-MEM-01 — the card carries what an owner reads at a glance. The
+    // The card carries what an owner reads at a glance. The
     // scores are in the record drawer behind **More**, with the controls that
     // act on them, rather than in a row of eight facts on every card.
     await fireEvent.click(screen.getByRole("button", { name: /^More for/ }));
@@ -346,7 +346,7 @@ describe("MemoryView", () => {
     render(MemoryView, { props: { tab: "suggestions" } });
 
     expect(await screen.findByText("Rahul works on Raiker.")).toBeInTheDocument();
-    // UX-MEM-04 — a reason, not a decimal that reads as a probability.
+    // A reason, not a decimal that reads as a probability.
     expect(screen.getByText("Strong evidence")).toBeInTheDocument();
     expect(screen.queryByText(/97% confidence/i)).toBeNull();
     await fireEvent.click(screen.getByRole("button", { name: /approve relationship/i }));
@@ -438,7 +438,7 @@ describe("MemoryView", () => {
       ),
     );
 
-    // REM-MEM-01 — Forget is in the record drawer, with its own consequence
+    // Forget is in the record drawer, with its own consequence
     // stated, rather than at the same weight as Edit and Pin on the card.
     await fireEvent.click(screen.getByRole("button", { name: /^More for/ }));
     const drawer = screen.getByRole("region", { name: "Memory record" });
@@ -524,7 +524,7 @@ describe("MemoryView", () => {
   });
 });
 
-// BUG-244 — an import used to report the number of records in the file and
+// An import used to report the number of records in the file and
 // write every one of them, so re-importing the same file made a second copy of
 // every sentence and said "4 records" both times. Recall is budgeted: four
 // copies of one sentence occupy four of the slots a turn has for remembering
@@ -578,7 +578,7 @@ describe("MemoryView import review (BUG-244)", () => {
 
     await chooseFile([{ text: "a" }, { text: "already" }, { text: "c" }, { text: "a" }]);
 
-    // UX-MEM-08 — the file's kind, then one row per record with its status.
+    // The file's kind, then one row per record with its status.
     expect(await screen.findByText(/Not a Raiker export/)).toBeInTheDocument();
     const list = screen.getByRole("list", { name: "Records in this file" });
     expect(within(list).getByText("Already stored")).toBeInTheDocument();
@@ -726,7 +726,7 @@ describe("MemoryView import review (BUG-244)", () => {
   });
 });
 
-// MEM-04 — the Observations section. The assertions worth having are the three
+// The Observations section. The assertions worth having are the three
 // that make an empty list readable: a refusal that says so, a failed read that
 // is told apart from "nothing captured", and a delete that reaches the server.
 describe("MemoryView observations (MEM-04)", () => {
@@ -899,12 +899,12 @@ describe("MemoryView observations (MEM-04)", () => {
       ),
     );
   });
-  // MEM-10 — the select opposite lists the spaces that already hold vectors, so
+  // The select opposite lists the spaces that already hold vectors, so
   // on a default install the only honest answer it has is the fallback. These
   // two pin the way out of that: the page says what could build a real space,
   // and says how many memories the run would send.
   /*
-   * REM-MEM-03 — the engine's controls moved to Settings → Memory engine, so
+   * The engine's controls moved to Settings → Memory engine, so
    * what this page owes an owner reading their own memories is the health of
    * recall and one link to repair it. The builder's own behaviour is covered
    * where it now lives, in `settings/MemoryEngine.test.ts`.
@@ -933,7 +933,7 @@ describe("MemoryView observations (MEM-04)", () => {
     await waitFor(() =>
       expect(screen.getByText(/matches words, not meaning/i)).toBeInTheDocument(),
     );
-    // RU-11: recall controls now live on Memory, with no Settings detour.
+    // Recall controls now live on Memory, with no Settings detour.
     expect(screen.getByRole("heading", { name: "Find by meaning" })).toBeInTheDocument();
     expect(screen.queryByLabelText(/embedding model/i)).not.toBeInTheDocument();
     expect(await screen.findByRole("combobox", { name: /recall backend/i })).toBeInTheDocument();
@@ -941,7 +941,7 @@ describe("MemoryView observations (MEM-04)", () => {
 
   // A semantic *space* and semantic *recall* are two claims. The card said
   // "matches meaning" for the first, which is a recall the runtime does not
-  // perform yet — the same defect MEM-03 was raised to remove, one layer in.
+  // perform yet — the same defect this guards against remove, one layer in.
   it("says so when the vectors are semantic and the question is not embedded", async () => {
     stubFetch({
       "GET /api/memory": [],
@@ -970,7 +970,7 @@ describe("MemoryView observations (MEM-04)", () => {
     expect(screen.queryByText(/matches meaning/i)).not.toBeInTheDocument();
   });
 
-  // MEM-07 — six retention classes were stored and stated on every row, and
+  // Six retention classes were stored and stated on every row, and
   // nothing ever swept them. There is still no daemon; this is the confirmed
   // sweep that was meant to stand in for one and never got a surface.
   it("says what is due for expiry and runs the confirmed sweep", async () => {
@@ -1029,7 +1029,7 @@ describe("MemoryView observations (MEM-04)", () => {
   });
 });
 
-// UX-MEM-02/03/05/06 — the lifecycle, the retention summary, recall usage and
+// The lifecycle, the retention summary, recall usage and
 // the pipeline, all read from the one listing the page now asks for with its
 // archived and expired records included.
 describe("MemoryView lifecycle and usage", () => {
@@ -1093,7 +1093,7 @@ describe("MemoryView lifecycle and usage", () => {
     ).toBe(true);
   });
 
-  // DEC-13 step 3 — what is most worth a look, with the server's reasons.
+  // What is most worth a look, with the server's reasons.
   it("leads the overview with the records worth reviewing and why", async () => {
     stubFetch({
       "GET /api/memory": [

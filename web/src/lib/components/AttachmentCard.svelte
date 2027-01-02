@@ -41,7 +41,7 @@
   const isImage = $derived(attachment.kind === "image");
   const size = $derived(formatBytes(attachment.byteSize));
   const badge = $derived(typeLabel(attachment));
-  // QUI-C04 (2026-11-07) — ≈ tokens where the file's size is its text; a PDF,
+  // ≈ tokens where the file's size is its text; a PDF,
   // Word or spreadsheet is not read until the turn, so it shows its size only.
   const tokens = $derived(estimateAttachmentTokens(attachment));
   /** A type family for the mark's colour; the badge text says the same thing in words. */

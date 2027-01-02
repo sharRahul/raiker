@@ -329,9 +329,9 @@ test("a second launch brings the first window forward instead of opening another
   await first.app.close();
 });
 
-// Quiet UI 06 — the desktop's own features: a place in a second window
-// (QUI-F13), the tray and its decision dot (QUI-F11), and Quick Entry's
-// global shortcut (QUI-F01).
+// The desktop's own features: a place in a second window,
+// the tray and its decision dot, and Quick Entry's
+// global shortcut.
 
 test("a project opens in a window of its own on the same origin, and a URL is refused", async () => {
   const { app, page } = await launch(["--raiker-url", base]);

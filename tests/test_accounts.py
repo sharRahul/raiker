@@ -740,7 +740,7 @@ def test_turn_and_event_reads_filter_other_account_session_ids(tmp_path) -> None
 
 
 def test_governed_steps_outside_a_conversation_reach_the_audit_log(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """BUG-87 — the audit log is account-scoped, not conversation-scoped.
+    """The audit log is account-scoped, not conversation-scoped.
 
     Connecting a credential and pinning a model are recorded on runtime
     channels that are not sessions at all. Scoping on the owner's session set

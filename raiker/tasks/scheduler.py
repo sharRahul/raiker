@@ -2,7 +2,7 @@
 
 Both halves matter. Chat can resume a parked turn because a Chat tab is
 watching; a scheduler-launched turn has no client at all, so its continuation
-needs an owner or the task sits in ``waiting_for_approval`` forever (BUG-25).
+needs an owner or the task sits in ``waiting_for_approval`` forever.
 ``resume_approved`` is that owner.
 
 It is deliberately the same machinery a Chat tab uses rather than a second one:
@@ -74,14 +74,14 @@ _LOG = logging.getLogger(__name__)
 # it, or it has already reached a terminal state through some other path.
 NON_RESUMABLE_TASK_STATES = frozenset({"cancelled", "cancelling", "completed", "failed"})
 
-#: BUG-276 — a scheduled telemetry delivery changed its mind about working. Its
+#: A scheduled telemetry delivery changed its mind about working. Its
 #: own kind so the notification centre can group it and an owner can tell it from
 #: a task that finished or an approval that needs a decision.
 TELEMETRY_DELIVERY_KIND = "telemetry_delivery"
 
 
 class TaskResumed(TypedDict):
-    """The owner's retry of a parked run (BUG-25); ``task_status`` and ``summary`` once it ran."""
+    """The owner's retry of a parked run; ``task_status`` and ``summary`` once it ran."""
 
     ok: bool
     reason_code: str | None
@@ -107,7 +107,7 @@ class TaskScheduler:
     async def refresh_model_capacities(self) -> int:
         """Refresh due local-model facts on the resident host's 24-hour cadence."""
         # Paused means no background work of any kind starts, and a capacity
-        # probe is background work that talks to a local runtime (BUG-40).
+        # probe is background work that talks to a local runtime.
         if HostControl(self.workspace_root).is_paused():
             return 0
         owner = self.store.original_account_principal_id()
@@ -123,12 +123,12 @@ class TaskScheduler:
         profiles = result.data.get("profiles", [])
         return len(profiles) if isinstance(profiles, list) else 0
 
-    # ── delivering the record on a cadence (BUG-276) ─────────────────────
+    # ── Delivering the record on a cadence ─────────────────────
 
     async def deliver_due_telemetry(self) -> int:
         """Deliver to every telemetry destination whose next run has come.
 
-        BUG-276. The wire backlog #18 built delivered only when the owner
+        The wire backlog #18 built delivered only when the owner
         pressed **Deliver now**, and a collector that receives while its
         operator is watching is not something a dashboard can be built on.
 
@@ -236,7 +236,7 @@ class TaskScheduler:
             subject_id=subject,
         )
 
-    # ── continuing approved work (BUG-25) ────────────────────────────────
+    # ── Continuing approved work ────────────────────────────────
 
     async def resume_approved(self) -> int:
         """Continue every parked scheduled run whose approval has been decided.
@@ -254,7 +254,7 @@ class TaskScheduler:
         return resumed
 
     async def _resume_paused_step(self, task: TaskRecord) -> int:
-        """RU-14 — continue a step whose turn the owner paused and then released."""
+        """Continue a step whose turn the owner paused and then released."""
         principal_id = task.session_id.removeprefix("sess_inbox_")
         if principal_id == task.session_id:
             return 0
@@ -366,7 +366,7 @@ class TaskScheduler:
         if task.status not in ("waiting_for_approval", "paused"):
             return {"ok": False, "reason_code": f"task_not_resumable:{task.status}"}
         if task.status == "paused" and task.failed_cycles >= ROUTINE_FAILURE_LIMIT:
-            # DEC-12 step 6 — the owner continuing a routine its failures
+            # The owner continuing a routine its failures
             # paused: one run now, then its schedule as before.
             TaskManager(self.store, EventLogWriter(self.store)).resume_paused_routine(task_id)
             current = self.store.load_task(task_id)
@@ -388,7 +388,7 @@ class TaskScheduler:
     async def _resume_task(self, task: TaskRecord) -> int:
         """Continue every resolved-but-unclaimed turn parked under one task.
 
-        C11 — the owner principal comes from the task's ``session_id`` (the
+        the owner principal comes from the task's ``session_id`` (the
         Inbox, which is where it has always been carried) and the parked turn is
         looked for in ``run_session_id`` (the task's own thread, when it has
         one). Reading the two from separate fields is what lets a routine own a
@@ -452,7 +452,7 @@ class TaskScheduler:
         return resumed
 
     def settle_interrupted_runs(self) -> list[str]:
-        """Settle every run a host restart took the worker of (DEC-24 step 3).
+        """Settle every run a host restart took the worker of.
 
         A run lives in this process: the scheduler claims a task (``queued`` →
         ``running``) and awaits its turn. A host that stopped mid-run left the
@@ -471,7 +471,7 @@ class TaskScheduler:
         settled: list[str] = []
         for status in ("running", "continuing", "cancelling"):
             for task in self.store.list_tasks(status=status):
-                # DEC-12 step 4 — settling takes the claim, so a worker that is
+                # Settling takes the claim, so a worker that is
                 # in fact still on this run (another host on the same
                 # workspace) settles nothing when it finishes.
                 if not self.store.fence_task_claim(task.task_id, task.claim_generation):
@@ -486,7 +486,7 @@ class TaskScheduler:
         return settled
 
     def settle_lapsed_runs(self, now: datetime | None = None) -> list[str]:
-        """Settle every running run whose lease has lapsed (DEC-12 step 4).
+        """Settle every running run whose lease has lapsed.
 
         A worker renews its run's heartbeat every :data:`RUN_HEARTBEAT_SECONDS`;
         one that has not for :data:`RUN_LEASE_SECONDS` has no worker left — its
@@ -535,8 +535,7 @@ class TaskScheduler:
     ) -> bool:
         """Record one governed turn's result on the task it belongs to; True when it landed.
 
-        ``claim`` is the generation a scheduled run was claimed at (DEC-12 step
-        4). The result lands only if this worker still holds that claim; one
+        ``claim`` is the generation a scheduled run was claimed at. The result lands only if this worker still holds that claim; one
         whose claim was taken — the run was settled, or claimed again, while it
         was working — records nothing and says so in the log, because its
         outcome would overwrite the state somebody else decided.
@@ -586,7 +585,7 @@ class TaskScheduler:
         summary: str,
         carried: str,
     ) -> None:
-        """Settle one cycle of a routine and move it to its next slot (UX-TASK-02).
+        """Settle one cycle of a routine and move it to its next slot.
 
         The next slot is counted from the routine's anchor in the zone it was
         composed in, so "daily at 09:00" is 09:00 on both sides of a clock
@@ -594,7 +593,7 @@ class TaskScheduler:
         instead of re-armed: its last cycle is the one that just settled, and the
         card says so rather than showing a slot that will never be claimed.
         """
-        # DEC-12 step 6 — a routine re-arms whatever one cycle did, so one that
+        # A routine re-arms whatever one cycle did, so one that
         # fails every cycle used to fail every morning for as long as nobody
         # looked. A cycle that completes starts the count again; at the limit
         # the routine is paused and the owner told, rather than retried blind
@@ -623,7 +622,7 @@ class TaskScheduler:
             return
         next_run_at = format_instant(following)
         manager.store.reschedule_task(task.task_id, next_run_at, carried)
-        # BUG-299 - a routine never reaches a terminal state, so without
+        # A routine never reaches a terminal state, so without
         # this the only trace of what Tuesday's cycle did was a summary
         # string Wednesday's cycle overwrote. The cycle settles; the task
         # stays armed.
@@ -632,7 +631,7 @@ class TaskScheduler:
         )
 
     def _skip_missed(self, task: TaskRecord) -> bool:
-        """Leave a slot the host slept through, when the routine says to (UX-TASK-02).
+        """Leave a slot the host slept through, when the routine says to.
 
         A routine whose missed-run policy is ``skip`` does not run late: the
         claimed slot is settled as *skipped* in its history and the routine
@@ -648,7 +647,7 @@ class TaskScheduler:
             or not missed(task.scheduled_at, datetime.now(UTC))
         ):
             return False
-        # Settling the slot is settling the claim (DEC-12 step 4).
+        # Settling the slot is settling the claim.
         if not self.store.fence_task_claim(task.task_id, task.claim_generation):
             return True
         self._rearm(
@@ -661,19 +660,19 @@ class TaskScheduler:
         return True
 
     async def run_due(self) -> int:
-        # BUG-40 — Pause means "start no new background work". A due task is new
+        # Pause means "start no new background work". A due task is new
         # work, so a paused host leaves it in the queue rather than claiming it;
         # it becomes due the moment the owner resumes. Continuing a run the owner
         # already approved is deliberately *not* gated here: that work is already
         # under way, and abandoning it would make Pause a way to lose a decision.
-        # DEC-12 step 4 — before anything new is claimed, a run nobody is
+        # Before anything new is claimed, a run nobody is
         # working on any more is settled. Done whether or not the host is
         # paused: settling starts no work, and a lapsed run is not progress.
         self.settle_lapsed_runs()
         host = HostControl(self.workspace_root)
         if host.is_paused():
             return 0
-        # PA-D01 — each running goal files the steps that are now due as
+        # Each running goal files the steps that are now due as
         # ordinary queued tasks, which the claim below then picks up. A goal
         # adds no executor of its own; this is the only place it is advanced
         # without an owner action.
@@ -694,7 +693,7 @@ class TaskScheduler:
                     continue
                 await self._run_claimed_task(task)
             except Exception as exc:  # noqa: BLE001 — one task's failure is its own
-                # GCR-39 — this loop had no containment, so a provider, storage
+                # This loop had no containment, so a provider, storage
                 # or runtime exception from one claimed task escaped `run_due`
                 # and the host tick suppressed it. Every task *after* it in the
                 # already-claimed batch was then skipped: claimed, never run,
@@ -818,7 +817,7 @@ class TaskScheduler:
         if principal_id == task.session_id or self.store.get_principal(principal_id) is None:
             TaskManager(self.store, EventLogWriter(self.store)).fail_task(task.task_id, "Scheduled task has no valid owner.")
             return
-        # PA-D02 — a goal step is re-checked against its goal at the moment it
+        # A goal step is re-checked against its goal at the moment it
         # would run: Stop or Pause may have reached the goal since it was filed,
         # and the owner's default model or fallbacks may have moved outside the
         # goal's execution profile. Either way this run does not start.
@@ -835,7 +834,7 @@ class TaskScheduler:
             )
             TaskManager(self.store, EventLogWriter(self.store)).cancel_task(task.task_id, message)
             return
-        # BUG-356 — a scheduled run is new work too, so the active execution
+        # A scheduled run is new work too, so the active execution
         # profile bounds it exactly as it bounds a typed Chat or Build turn.
         # Goal steps were judged above against their goal's pinned profile.
         if not GoalCoordinator(self.workspace_root).is_goal_step(task):
@@ -863,7 +862,7 @@ class TaskScheduler:
         late = late_notice(due_at, datetime.now(UTC), task.schedule_timezone) if due_at else ""
         prompt = task.objective or task.title
         turn_id = new_id("turn_")
-        # C11 — the cycle runs in the task's own conversation, so the
+        # The cycle runs in the task's own conversation, so the
         # routine accumulates a readable thread and anything the owner
         # replied there is already in the context this cycle reads.
         run_session_id = task.run_session_id
@@ -878,7 +877,7 @@ class TaskScheduler:
                     owner_principal_id=principal_id,
                     turn_id=turn_id,
                 )
-        # BUG-299 - the top of this attempt. Written before the turn is
+        # The top of this attempt. Written before the turn is
         # submitted so a cycle that dies inside the gateway still has a
         # beginning in its own history rather than only an end.
         TaskManager(self.store, EventLogWriter(self.store)).mark_task_started(
@@ -905,7 +904,7 @@ class TaskScheduler:
             PromptEnvelope(
                 request_id=new_id("req_"), session_id=run_session_id, turn_id=turn_id,
                 client=ClientMetadata(type="dashboard", name="raiker-scheduler", version="1"),
-                # RR-IDENTITY-01 — a scheduled run addresses the same owner as a
+                # A scheduled run addresses the same owner as a
                 # typed one. The entry point differs; who it is for does not.
                 user=owner_user_metadata(self.store, principal_id),
                 prompt=PromptPayload(
@@ -915,7 +914,7 @@ class TaskScheduler:
                     # for. Every cycle ran as Chat before this, so a task
                     # whose job is "read the repository, make the change, run
                     # the tests" was given the assistant's method for it.
-                    # BR-02 — and which task it is, so a Build cycle can be
+                    # Which task it is, so a Build cycle can be
                     # held to the repository the task was scheduled for.
                     metadata={
                         "surface": task.surface,
@@ -926,10 +925,10 @@ class TaskScheduler:
                 options=PromptOptions(
                     model_profile=task.model_profile or "",
                     model=task.model or "",
-                    # DEC-12 step 6 — the routine's own tool-call limit, when
+                    # The routine's own tool-call limit, when
                     # it has one; otherwise the turn's runaway guard.
                     max_tool_calls=tool_call_budget(task.max_tool_calls) or DEFAULT_MAX_TOOL_CALLS,
-                    # DEC-12 step 6 — and its own cost limit, read at the turn's
+                    # Its own cost limit, read at the turn's
                     # safe boundary before each further model call.
                     max_cost_usd=cost_limit(task.max_run_cost_usd),
                     capability_modes=(
@@ -938,7 +937,7 @@ class TaskScheduler:
                 ),
             )
         )
-        # DEC-12 step 6 — one run is bounded. At the limit the turn is asked to
+        # One run is bounded. At the limit the turn is asked to
         # stop at its next safe boundary, the way the owner's Stop asks.
         minutes = effective_minutes(task.max_run_minutes)
         lease = asyncio.create_task(self._renew_lease(task, run_session_id, principal_id))
@@ -973,7 +972,7 @@ class TaskScheduler:
         # claim was taken while it worked, delivers nothing. The claim's fence
         # lets one settlement through, so a run is delivered at most once.
         if landed and response.status == "completed":
-            # QUI-F06 — and to the channel the owner consented to, through
+            # To the channel the owner consented to, through
             # the channel's own gates. A refused send never fails the run.
             result = response.message or ""
             await asyncio.to_thread(self._deliver, task, f"{late}\n\n{result}" if late else result)
@@ -991,7 +990,7 @@ class TaskScheduler:
 
 
 # How a governed turn's terminal status lands on the task the scheduler ran, and
-# what the owner is told when the turn leaves no message of its own (BUG-09).
+# what the owner is told when the turn leaves no message of its own.
 # Treating every non-`completed` status as a failure was wrong twice over: a run
 # parked on an approval had not failed at all, and a blank message produced a
 # `Task failed` card and audit line that said nothing about why.
@@ -1007,7 +1006,7 @@ RUN_OUTCOMES: dict[str, tuple[str, str]] = {
 }
 
 
-#: DEC-12 step 6 — cycles of a routine in a row that may fail before it is
+#: Cycles of a routine in a row that may fail before it is
 #: paused and the owner told. Three is "this is not a one-off": a provider blip
 #: or a host that woke offline fails once, a broken routine fails every time.
 ROUTINE_FAILURE_LIMIT = 3
@@ -1017,14 +1016,14 @@ ROUTINE_FAILURE_LIMIT = 3
 LOCAL_RUNTIME_WAIT = timedelta(minutes=15)
 LOCAL_RUNTIME_RETRY = timedelta(minutes=1)
 
-#: DEC-24 step 3 — what a run the host stopped in the middle of says.
+#: What a run the host stopped in the middle of says.
 INTERRUPTED_BY_RESTART = (
     "Raiker stopped while this run was in progress, so it did not finish. It was not "
     "run again on its own, because what it did before stopping is not known — check "
     "its conversation before running it again."
 )
 
-#: DEC-12 step 4 — how often a worker renews its run's lease, and how long a
+#: How often a worker renews its run's lease, and how long a
 #: lease lasts unrenewed. Ten missed renewals is not a slow turn; it is a run
 #: with nobody on it.
 RUN_HEARTBEAT_SECONDS = 30.0
@@ -1046,6 +1045,16 @@ MISSED_RUN_SKIPPED = (
 )
 
 
+def _clipped_summary(text: str) -> str:
+    """*text* within the summary limit, ended at a word and marked as cut."""
+    if len(text) <= SUMMARY_MAX_CHARS:
+        return text
+    kept = text[: SUMMARY_MAX_CHARS - 1]
+    whole = kept if text[len(kept)].isspace() else kept.rsplit(None, 1)[0]
+    # One unbroken run of characters has no word to end at.
+    return (whole if len(whole) > SUMMARY_MAX_CHARS // 2 else kept).rstrip() + "…"
+
+
 def run_outcome(status: str, message: str) -> tuple[str, str]:
     """Map one governed turn's result onto ``(task status, stated summary)``.
 
@@ -1056,7 +1065,7 @@ def run_outcome(status: str, message: str) -> tuple[str, str]:
         status,
         ("failed", f"The run ended with an unrecognised status: {status or 'unknown'}."),
     )
-    return task_status, ((message or "").strip()[:SUMMARY_MAX_CHARS] or fallback)
+    return task_status, (_clipped_summary((message or "").strip()) or fallback)
 
 
 def _resume_block_reason(error: str) -> str:
@@ -1089,7 +1098,7 @@ def _next_daily(iso: str) -> str:
     return next_run_after(iso, RECURRING_INTERVALS["daily"])
 
 
-#: BUG-276 — the cadences a telemetry destination may be delivered on, plus the
+#: The cadences a telemetry destination may be delivered on, plus the
 #: one that means it is not. Drawn from `RECURRING_INTERVALS` rather than
 #: redeclared beside it, so the product has one cadence vocabulary: a name the
 #: Tasks board offers is a name a collector offers, with the same meaning.

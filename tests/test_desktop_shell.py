@@ -1,4 +1,4 @@
-"""DESK-03 / DESK-09 / DESK-11 — the desktop window is the default way in.
+"""The desktop window is the default way in.
 
 ``raiker-app`` opens Raiker's own window when one is installed and says why when
 it falls back to the browser; a desktop shell that starts the host learns its URL

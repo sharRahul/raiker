@@ -1,5 +1,5 @@
 /**
- * BR-D01 — a finished Build turn says what its own records support, and nothing
+ * A finished Build turn says what its own records support, and nothing
  * when it changed no files.
  */
 import { render, screen } from "@testing-library/svelte";
@@ -104,7 +104,7 @@ describe("BuildOutcome", () => {
     expect(screen.getByText(/on main from abc1234/)).toBeInTheDocument();
   });
 
-  // RU-J4 — a project's own folder is recorded as "." and read "Ran in ..".
+  // A project's own folder is recorded as "." and read "Ran in ..".
   it("names the project's own folder in words, not as a dot", async () => {
     stubFetch({
       [ROUTE]: outcome({

@@ -130,7 +130,7 @@ export function reachSentence(reach: ExtensionReach): string {
 }
 
 /**
- * REM-EXT-01 — what is installed, grouped by kind.
+ * What is installed, grouped by kind.
  *
  * The overview said how many extensions were usable and named the ones that
  * were not, which answers "is anything wrong" and leaves "what have I got"

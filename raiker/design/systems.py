@@ -1,4 +1,4 @@
-"""DW-06 — owner-selected design systems, versioned, applied only by choice.
+"""Owner-selected design systems, versioned, applied only by choice.
 
 A design system is the owner's brand as data: named colours, font families
 and spacing values, usage rules, the variables a finished design must use, and a

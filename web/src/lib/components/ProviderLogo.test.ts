@@ -16,12 +16,12 @@ const configuredProviders = [
 ];
 
 const officialAsset = new Map([
-  ["anthropic", "/provider-logos/anthropic.svg"],
+  ["anthropic", "/provider-logos/letters-mark.svg"],
   ["ollama", "/provider-logos/ollama.svg"],
   ["ollama-cloud", "/provider-logos/ollama.svg"],
   ["openrouter", "/provider-logos/openrouter.svg"],
   ["huggingface", "/provider-logos/huggingface.svg"],
-  ["openai", "/provider-logos/openai.svg"],
+  ["openai", "/provider-logos/blossom-mark.svg"],
   ["gemini", "/provider-logos/google.ico"],
   ["llama.cpp", "/provider-logos/llamacpp.svg"],
   ["lm-studio", "/provider-logos/lmstudio.svg"],

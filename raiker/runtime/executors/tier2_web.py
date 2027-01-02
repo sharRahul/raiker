@@ -1,6 +1,6 @@
 """The capability-level web read, routed through the one web implementation.
 
-BUG-232: one implementation of "reach the network". Two that do not enforce
+One implementation of "reach the network". Two that do not enforce
 the same controls — HTTPS, the public-address check, pinning, checked
 redirects — are one call site away from making Raiker's central claim false, so
 this executor delegates to the same

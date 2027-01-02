@@ -1,5 +1,5 @@
 /**
- * Voice spec §5.1 — is anyone speaking? Silero VAD v5, in the page.
+ * is anyone speaking? Silero VAD v5, in the page.
  *
  * The model is the MIT-licensed Silero VAD v5 ONNX file shipped with Raiker
  * (`public/voice/silero_vad.onnx`, its digest checked by a backend test), run

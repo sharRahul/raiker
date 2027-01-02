@@ -1,5 +1,5 @@
 /*
- * QUI-F21 — a project's limits on its page: in words, set in a dialog, one per line.
+ * A project's limits on its page: in words, set in a dialog, one per line.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";

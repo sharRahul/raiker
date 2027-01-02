@@ -1,4 +1,4 @@
-"""DEC-11 step 6 — turning a configured environment off stops what runs there.
+"""Turning a configured environment off stops what runs there.
 
 There was no way to turn one off at all short of reconfiguring it, and nothing
 would have stopped its running commands if there were. Off now means: nothing

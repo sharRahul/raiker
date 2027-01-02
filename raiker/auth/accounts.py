@@ -37,7 +37,7 @@ MFA_TICKET_TTL = 300  # 5 minutes
 PASSWORD_RECOVERY_TICKET_TTL = 300  # 5 minutes
 SESSION_TTL = 86400 * 7  # sliding 7 days
 SESSION_ABSOLUTE_TTL = 86400 * 30  # hard 30-day cap
-# BUG-358 — a session from another device is shorter-lived: idle for twelve
+# A session from another device is shorter-lived: idle for twelve
 # hours or seven days old, it signs in again with the password and a code.
 REMOTE_SESSION_IDLE_TTL = 3600 * 12
 REMOTE_SESSION_ABSOLUTE_TTL = 86400 * 7
@@ -106,7 +106,7 @@ class AccountService:
     ) -> LoginResult:
         """Password first; then MFA when enrolled, and always from another device.
 
-        BUG-358 — a password alone never opens a session for a remote request:
+        A password alone never opens a session for a remote request:
         an account without MFA gets the generic failure there, after the same
         password work, so the answer does not say which half was missing.
         """
@@ -140,7 +140,7 @@ class AccountService:
         # With MFA on, the password is only half the sign-in, so it must not
         # clear the failure counter: otherwise signing in again between wrong
         # codes reset it every time and a known password bought unlimited code
-        # guesses (found while building BUG-358). Only a verified code clears it.
+        # guesses. Only a verified code clears it.
         if not account["mfa_enrolled"]:
             self._reset_failures(account["principal_id"])
         self._maybe_rehash(account, password)
@@ -372,7 +372,7 @@ class AccountService:
         """A five-minute session for one sensitive action, after fresh proof.
 
         On this computer the password, or a code, is enough. From another
-        device (BUG-358) both are required. The elevated session records which
+        device both are required. The elevated session records which
         was given: an action that needs fresh MFA (turning MFA off or resetting
         it, changing remote access) refuses one granted on the password alone.
         """
@@ -413,7 +413,7 @@ class AccountService:
         codes = mfa.generate_backup_codes()
         encrypted = mfa.encrypt_secret(self._workspace_root, secret)
         if account["mfa_enrolled"]:
-            # BUG-358 — a reset is staged beside the active enrolment, which
+            # A reset is staged beside the active enrolment, which
             # keeps working (and keeps remote access up) until the new
             # authenticator's first code is confirmed in `activate_mfa`.
             with self._store.connect() as connection:

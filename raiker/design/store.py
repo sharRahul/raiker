@@ -1,4 +1,4 @@
-"""Rows for Raiker Design's structured documents (DW-01, DW-06, DW-08, DW-11).
+"""Rows for Raiker Design's structured documents.
 
 Every read and write names the owner, and an id that belongs to someone else
 reads exactly like one that was never issued. A document's change is written
@@ -309,7 +309,7 @@ def list_systems(store: Any, *, owner: str) -> list[dict[str, Any]]:
 
 # ── Proposals ────────────────────────────────────────────────────────────
 
-#: DW-12 — this host process. A proposal still ``requesting`` under another one
+#: This host process. A proposal still ``requesting`` under another one
 #: was interrupted with its model call in flight: whether the provider answered
 #: is not known, so it reads as ``outcome_unknown`` and is never retried blind.
 HOST_RUN = uuid.uuid4().hex
@@ -342,7 +342,7 @@ def _proposal_view(row: Mapping[str, Any]) -> dict[str, Any]:
 
 def start_proposal(store: Any, *, owner: str, document_id: str, base_version: int, frame_id: str, brief: str,
                    provider: str, model: str) -> str:
-    """DW-12 — the durable receipt, written before the model is asked."""
+    """The durable receipt, written before the model is asked."""
     proposal_id = new_id("dprop_")
     with store.connect() as connection:
         connection.execute(
@@ -497,7 +497,7 @@ def list_handoffs(store: Any, *, owner: str, document_id: str, limit: int = 10) 
 
 
 def asset_usage(store: Any, *, owner: str, asset_id: str) -> list[dict[str, Any]]:
-    """DW-05 — the live documents that place *asset_id*, so removing it is never silent."""
+    """The live documents that place *asset_id*, so removing it is never silent."""
     with store.connect() as connection:
         rows = connection.execute(
             "SELECT document_id, title, doc_json FROM design_documents "

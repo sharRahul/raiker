@@ -4,7 +4,7 @@
  * Invariant: a docked card or tray is measured against what is on the page now,
  * not as of its last tick. A surface that appears after the card does — a
  * composer mounting behind an approval card — is measured in the next frame,
- * not up to a second later with its **Send** covered in between (FIXED-661).
+ * not up to a second later with its **Send** covered in between.
  *
  * Three triggers: any element added or removed (coalesced to one call per
  * frame), a resize, and a slow backstop tick for what no observer reports — a

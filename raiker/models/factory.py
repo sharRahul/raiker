@@ -22,9 +22,9 @@ from raiker.models.endpoint_policy import (
     validate_endpoint_policy,
 )
 from raiker.models.exceptions import ProviderConfigurationError, ProviderPolicyError
-from raiker.models.providers.anthropic_messages import AsyncAnthropicMessagesProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 from raiker.models.providers.codex_app_server import AsyncCodexAppServerProvider
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.messages_api import AsyncAnthropicMessagesProvider
 from raiker.models.subscription_limits import LimitWindowSink
 from raiker.models.transport import ProviderClientPool
 from raiker.models.transport_guard import refuse_metadata_destination
@@ -49,8 +49,8 @@ def capabilities_from_profile(profile: ModelProfile) -> ModelCapabilities:
 
 
 #: Every provider Raiker knows how to build. The three adapters behind them are
-#: the Anthropic Messages API, the Codex app server, and one OpenAI-compatible
-#: client — OpenAI, Gemini, Ollama Cloud, Hugging Face and the hosted APIs below
+#: the Messages API, the subscription client app server, and one chat-completions
+#: client — the chat-completions provider, Gemini, Ollama Cloud, Hugging Face and the hosted APIs below
 #: all speak the latter.
 _PROVIDER_ALIASES = frozenset(
     {
@@ -70,7 +70,7 @@ _PROVIDER_ALIASES = frozenset(
         "gemini",
         "anthropic",
         "chatgpt-codex",
-        # OpenAI-compatible hosted APIs, each its own profile so its key,
+        # Chat-completions hosted APIs, each its own profile so its key,
         # catalogue, readiness and egress decision stay its own.
         "deepseek",
         "groq",
@@ -122,13 +122,13 @@ class ModelProviderFactory:
     allow_private_network_provider: bool = False
     require_api_key_for_hosted: bool = True
     client: httpx.AsyncClient | None = None
-    # GCR-14 — where a provider's HTTP connection comes from when the caller did
+    # Where a provider's HTTP connection comes from when the caller did
     # not hand one in, so a turn, its readiness probe and the catalogue refresh
     # share a connection instead of each paying a TCP connection and TLS
     # handshake. A factory built without a pool builds and closes its own.
     client_pool: ProviderClientPool | None = None
     connection: dict[str, str] | None = None
-    # BUG-254 — where a provider hands on the limit windows it volunteers with a
+    # Where a provider hands on the limit windows it volunteers with a
     # turn. Optional throughout: a factory built without one produces providers
     # that run turns exactly as before and report nothing, which is the honest
     # state for a caller that has no owner to record against.
@@ -177,7 +177,7 @@ class ModelProviderFactory:
         requirements, and the credential. What it returns is the resolved
         configuration — no client, no socket, no process.
 
-        GCR-01/GCR-02: five call sites only ever wanted this answer. Selecting a
+        Five call sites only ever wanted this answer. Selecting a
         model, launching one, saving a connection, `/model use`, and Test all
         asked "would this profile run?" by constructing a live provider and
         throwing it away. Two of them built the provider without the owner's
@@ -228,7 +228,7 @@ class ModelProviderFactory:
         # The destination, bound to the owner's connection.
         #
         # Raiker is owner-authoritative and monitored, not prevention-by-
-        # restriction (docs/architecture/HANDOFF.md, "Security posture"). Saving
+        # restriction. Saving
         # a connection for a provider is a deliberate, authenticated act, and it
         # authorizes that connection's own origin — scheme, host and port — and
         # no other. There is no second, process-wide host list to discover: the
@@ -238,7 +238,7 @@ class ModelProviderFactory:
         # origin the connection was saved for.
         note_legacy_model_egress_allowlist()
         canonical_origin(endpoint)
-        # BUG-349 — a cloud metadata service is never a model destination, for
+        # A cloud metadata service is never a model destination, for
         # any class and with no opt-in. Refused here, by name or literal, so the
         # card says so before anything is dialled; the dial guard refuses a name
         # that only *resolves* to one.
@@ -283,11 +283,11 @@ class ModelProviderFactory:
             raise ProviderConfigurationError("hosted_api_key_missing")
         if provider == "anthropic":
             if api_key:
-                # Anthropic's authentication guide sends every key type —
+                # The hosted provider's authentication guide sends every key type —
                 # workspace, personal and service-account (identity-linked) —
                 # as a bearer token and calls `x-api-key` the legacy header.
                 headers["Authorization"] = f"Bearer {api_key}"
-            # BUG-274 — an identity-linked key authenticates only when the
+            # An identity-linked key authenticates only when the
             # request names the workspace it acts in. Optional: a standard
             # console key needs no workspace and must not be sent an empty one,
             # so the header appears only when the owner supplied a value.
@@ -347,7 +347,7 @@ class ModelProviderFactory:
 
         An explicitly injected client always wins — that is how the tests and the
         embedded hosts hand in a transport. Otherwise the pool answers, and a
-        factory with neither behaves exactly as it did before GCR-14.
+        factory with neither behaves exactly as it did before this was fixed.
         """
         if self.client is not None:
             return self.client

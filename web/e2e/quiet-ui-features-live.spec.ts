@@ -1,5 +1,5 @@
 /**
- * Quiet UI — features and improvements (Quiet UI plan 06, closed 2026-10-26: FIXED-1150 … FIXED-1167),
+ * Quiet UI — features and improvements (2026-10-26),
  * against a running host and a real hosted model.
  *
  * Prerequisites:
@@ -9,12 +9,9 @@
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
  *
- * The desktop-only parts — the tray (QUI-F11), a project in its own window
- * (QUI-F13) and Quick Entry's shortcut (QUI-F01) — are proved in
+ * The desktop-only parts — the tray, a project in its own window
+ * and Quick Entry's shortcut — are proved in
  * `desktop/e2e/shell.spec.ts`; Quick Entry's page is driven here.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Quiet UI features and
- * improvements"): RT-QUI-44 … RT-QUI-56.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -108,7 +105,7 @@ test("RT-QUI-46 — a turn ends with its receipt; the top bar showed it running 
     "List the files and folders at the top of this workspace with the list_directory tool, then tell me how many there are.",
   );
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  // QUI-F04 — while it runs, the top bar names it from every page.
+  // While it runs, the top bar names it from every page.
   const line = page.getByTestId("live-work-line");
   await expect(line).toBeVisible({ timeout: 60_000 });
   await capture(page, `${SHOTS}/46-live-work-line.png`, page.locator("header.topbar"));

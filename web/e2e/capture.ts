@@ -1,5 +1,5 @@
 /**
- * BUG-241 — capturing evidence that contains the thing it is named for.
+ * Capturing evidence that contains the thing it is named for.
  *
  * The app shell gives the routed view its own scrolling container, so the page
  * itself never grows: Playwright's `fullPage: true` captured the viewport and
@@ -58,7 +58,7 @@ export function capturePath(path: string): string {
 }
 
 /**
- * DEC-19 step 5 — every capture says where it came from.
+ * Every capture says where it came from.
  *
  * A screenshot is evidence about one build, one viewport, one theme and one
  * scenario, and the folder held only the picture. Each capture now records
@@ -126,7 +126,7 @@ const MAX_CAPTURE_HEIGHT = 6000;
 /**
  * Wait for the pictures on the page to have arrived.
  *
- * **Found live on 2026-09-13**, in the same shape as BUG-241 above: the Design
+ * **Found live on 2026-09-13**, in the same shape as above: the Design
  * canvas capture showed an asset rail of empty boxes. Nothing was broken — the
  * thumbnails load lazily, the resize below brings them into view, and the
  * screenshot fired before the bytes landed. A capture of a picture gallery with

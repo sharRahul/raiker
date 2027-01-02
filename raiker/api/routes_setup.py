@@ -97,7 +97,7 @@ def create_setup_backup(
 def get_health_facts(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """RU-08 / BUG-364 — what first run sets up, each with the page that fixes it.
+    """What first run sets up, each with the page that fixes it.
 
     The one list Health, first run and ``raiker doctor`` print. Local reads only.
     Voice is read only for a local session, as ``/api/voice/status`` is.
@@ -116,7 +116,7 @@ def get_health_facts(
 def get_setup_system(
     request: Request, _auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """DIST-05 — what this machine can do. Local measurements only; no egress."""
+    """What this machine can do. Local measurements only; no egress."""
     from raiker.app.system_check import system_readiness
 
     workspace = Path(request.app.state.workspace_root)  # type: ignore[attr-defined]
@@ -128,7 +128,7 @@ def get_setup_system(
 def verify_setup(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """DIST-06 — whether each mandatory component works, checked from inside.
+    """Whether each mandatory component works, checked from inside.
 
     Changes nothing and grants nothing: it reads the store, the permission
     registry and the packaged components. A model request is the wizard's own
@@ -154,7 +154,7 @@ def verify_setup(
 def get_importable_models(
     request: Request, auth_data: tuple[ApiSession, Principal] = Depends(_auth)
 ) -> dict[str, Any]:
-    """A6 — models Codex or Claude Code on this computer are set to use.
+    """Models another coding assistant on this computer are set to use.
 
     Reads their settings files only; never a key's value, and changes nothing.
     """

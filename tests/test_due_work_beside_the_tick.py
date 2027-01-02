@@ -1,4 +1,4 @@
-"""DEC-24 step 1 — a long scheduled run no longer holds up every other background pass.
+"""A long scheduled run no longer holds up every other background pass.
 
 The host tick awaited the scheduled-work pass, and a routine's run may last an
 hour. For that hour approved work did not continue, no search index was

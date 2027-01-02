@@ -1,4 +1,4 @@
-"""MCP tools reach the model the way Claude offers them: the server's schema is the input schema."""
+"""MCP tools reach the model unchanged: the server's schema is the input schema."""
 
 from __future__ import annotations
 

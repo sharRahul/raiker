@@ -1,9 +1,9 @@
 <script lang="ts">
   /**
-   * QUI-C07 — what this conversation is working with, beside the transcript.
+   * What this conversation is working with, beside the transcript.
    *
    * Closed by default and opened from Chat's Context toggle. A tab is drawn
-   * only when it has content (`contextTabs`). QUI-C12 — Chat decides where it
+   * only when it has content (`contextTabs`). Chat decides where it
    * sits: over the transcript below 1,920 px, beside it from 1,920 px up.
    */
   import Icon from "./Icon.svelte";

@@ -1,5 +1,5 @@
 /**
- * Settings → Connections → GitHub (ADD-27 GH-19).
+ * Settings → Connections → GitHub.
  *
  * The six states are shown apart, never as one "Connected" light; sign-in shows
  * the code to enter and cancels cleanly; methods are offered only as found on
@@ -186,7 +186,7 @@ describe("Settings → GitHub", () => {
     const steps = await screen.findByTestId("github-issue-routine-plan");
     expect(within(steps).getByText("Runs under the delegation")).toBeInTheDocument();
     expect(screen.getByText(/Never: delete branch, merge/)).toBeInTheDocument();
-    // BR-02 — the task is bound to the repository Build is pointed at now.
+    // The task is bound to the repository Build is pointed at now.
     expect(await screen.findByTestId("github-issue-routine-repository")).toHaveTextContent(
       "Runs in demo — the repository Build is pointed at now, and only there",
     );

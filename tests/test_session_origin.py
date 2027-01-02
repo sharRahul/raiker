@@ -1,4 +1,4 @@
-"""BUG-10 — a task run is not a conversation.
+"""A task run is not a conversation.
 
 Creating a task stores a server-owned "Inbox" session for the run to execute
 in. That session appeared in the sidebar's RECENT CHATS beside real

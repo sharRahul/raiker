@@ -1,4 +1,4 @@
-"""Every path the web client calls is a route the backend serves (OPT-02).
+"""Every path the web client calls is a route the backend serves.
 
 The client's endpoint catalogue (``web/src/lib/api.ts`` and ``web/src/lib/api/``)
 is hand-written, so a backend route renamed or removed left a wrapper that
@@ -21,7 +21,7 @@ from raiker.api.app import create_app
 WEB_LIB = Path(__file__).resolve().parents[1] / "web" / "src" / "lib"
 #: The generated wrappers are derived from the OpenAPI document, so they match it
 #: by construction; they are read too so the parser's floor below still counts
-#: the whole client as the hand-written catalogue shrinks (OPT-02 Stage B).
+#: the whole client as the hand-written catalogue shrinks.
 CLIENT_FILES = [
     WEB_LIB / "api.ts",
     *sorted((WEB_LIB / "api").glob("*.ts")),

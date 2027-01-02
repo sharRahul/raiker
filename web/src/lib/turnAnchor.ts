@@ -1,5 +1,5 @@
 /**
- * MEM-08 — a turn coordinate you can open.
+ * A turn coordinate you can open.
  *
  * `conversation_search` has always returned `session_id` and `turn_id`, chat
  * search has always known which exchange matched (`match_turn_id`), and a
@@ -25,7 +25,7 @@ const WORK_MODE_ROUTES: Record<WorkOrigin, "new-chat" | "build" | "design"> = {
 };
 
 /**
- * REM-THREAD-03 — where a conversation is resumed, from what opened it.
+ * Where a conversation is resumed, from what opened it.
  *
  * Threads and the Sessions inspector both offered "open in chat" for every
  * row, because every session was stored as a chat. A Build conversation opened
@@ -55,7 +55,7 @@ export function conversationLink(
 }
 
 /**
- * REM-THREAD-03 — the technical record behind one conversation.
+ * The technical record behind one conversation.
  *
  * Threads resumes work; Observability's Sessions inspector verifies how it ran.
  * They are different jobs, and a row that offered only the first left the

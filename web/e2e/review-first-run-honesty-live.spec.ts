@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { requireFirstRunWorkspace } from "./hosted-provider";
 
 /**
- * BUG-198's evidence: what stage 02 of the first-run wizard claims about
+ * The evidence: what stage 02 of the first-run wizard claims about
  * backends that are not installed.
  *
  * Deliberately runs against a workspace with **no** model runtime on the host —
@@ -21,7 +21,7 @@ const PASSWORD = "First-run-honesty-1!";
 test("stage 02 labels every offered backend", async ({ page }) => {
   test.setTimeout(300_000);
 
-  // BUG-250 — the defect this records is what stage 02 of the *first-run*
+  // The defect this records is what stage 02 of the *first-run*
   // wizard says, so it needs an instance with no owner. It uses its own port for
   // that reason; the guard is what turns "that port has been used before" from a
   // timeout on a screen that has done its job into a stated skip.

@@ -1,9 +1,9 @@
 /**
- * Live browser verification for BUG-37, BUG-39, BUG-40 and BUG-41.
+ * Live browser verification of these fixes.
  *
  * Runs against a real `raiker-web` on 127.0.0.1:8765 — the actual FastAPI
  * runtime serving the built SPA, answering its own endpoints, holding a real
- * Anthropic credential entered through the product UI. Nothing here is
+ * hosted provider credential entered through the product UI. Nothing here is
  * route-mocked; that suite is `composer.spec.ts`, and it is the one CI runs.
  *
  * Start the server first:
@@ -22,20 +22,20 @@
  *
  * What each part proves:
  *
- * * **BUG-37** — every route is walked at 1024 / 1280 / 1440 px in both
+ * * **Every route is walked at 1024 / 1280 / 1440 px in both
  *   themes and checked for horizontal overflow and console errors, the type
  *   scale and motion tokens are read back off the running document, and Compact
  *   density is shown to actually shorten a table row rather than only the gaps
  *   around it.
- * * **BUG-39** — the Tasks card for a parked scheduled run states that
+ * * **The Tasks card for a parked scheduled run states that
  *   approving continues it automatically, and demotes *Continue now* to the
  *   quiet recovery affordance. The signal itself is a server-side race that a
  *   browser cannot observe directly; it is covered by
  *   `tests/test_scheduler_wakeup.py`.
- * * **BUG-40** — the Host control reports state, names the platform mechanism
+ * * **The Host control reports state, names the platform mechanism
  *   that would start Raiker in the background, states what a quit would
  *   interrupt, and pauses and resumes the host for real.
- * * **BUG-41** — not verified here by construction: its whole point is that the
+ * * **Not verified here by construction: its whole point is that the
  *   *mocked* suite is trustworthy and runs in CI. `npm run test:e2e:mocked` is
  *   its evidence.
  *
@@ -57,7 +57,7 @@ const REPO = join(import.meta.dirname, "..", "..");
 const WORKSPACE = process.env.RAIKER_LIVE_WORKSPACE ?? "";
 
 // Every route the app has. Walked at four widths in two themes, which is the
-// audit BUG-37 asks for and the part no amount of token discipline replaces.
+// audit this spec makes and the part no amount of token discipline replaces.
 const ROUTES = [
   "workbench", "new-chat", "build", "search-chat", "tasks", "projects", "memory", "brain",
   "approvals", "capabilities", "models", "extensions?tab=connectors", "extensions?tab=mcp",
@@ -115,7 +115,7 @@ test("a real Anthropic turn answers, so the rest of this file is evidence", asyn
   await capture(page, join(SHOTS, "185-live-turn-visual-language.png"));
 });
 
-// ── BUG-37 ───────────────────────────────────────────────────────────────
+// ── Design tokens ───────────────────────────────────────────────────────────────
 
 test("the type scale, motion set and density tokens are live on the document", async () => {
   test.setTimeout(60_000);
@@ -271,7 +271,7 @@ test("Compact density shortens a real row, not only the gaps around it", async (
     // Wait for the page's own read to land before touching a control. Choosing
     // while that read is still in flight used to be silently discarded when it
     // resolved — the control showed the new value and the save wrote the old
-    // one. That was FIXED-85, found here; waiting keeps this test measuring
+    // one. Waiting keeps this test measuring
     // density rather than re-testing the fix.
     await loaded.catch(() => undefined);
     const density = await openDensity();
@@ -304,7 +304,7 @@ test("Compact density shortens a real row, not only the gaps around it", async (
   await choose("Comfortable");
 });
 
-// ── BUG-39 ───────────────────────────────────────────────────────────────
+// ── Parked runs ───────────────────────────────────────────────────────────────
 
 test("a parked scheduled run says approving continues it, and offers a recovery", async () => {
   test.setTimeout(120_000);
@@ -356,14 +356,14 @@ test("a parked scheduled run says approving continues it, and offers a recovery"
   await capture(page, join(SHOTS, "193-BUG-39-approval-continues-live.png"));
 });
 
-// ── BUG-40 ───────────────────────────────────────────────────────────────
+// ── Host control ───────────────────────────────────────────────────────────────
 
 test("the Host control reports the host, and pauses and resumes it", async () => {
   test.setTimeout(120_000);
   await page.goto(`${BASE}/#/workbench`);
   await page.getByRole("button", { name: /^Host/ }).click();
 
-  // This runs after the BUG-39 seed, so there is a parked run in the workspace
+  // This runs after the earlier seed, so there is a parked run in the workspace
   // and "needs attention" is the honest state — a control reading "running"
   // while an approval blocks every scheduled routine tells the truth about the
   // process and lies about the product.

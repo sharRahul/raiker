@@ -1,5 +1,5 @@
 /**
- * QUI-G06: running host + real owner UI. Fault injection is limited to the
+ * Running host + real owner UI. Fault injection is limited to the
  * target endpoint; Activity cases supply a synthetic job to avoid downloads.
  * No provider credentials or model inference are needed.
  */

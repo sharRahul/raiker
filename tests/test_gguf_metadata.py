@@ -41,7 +41,7 @@ def test_rejects_non_gguf_and_headers_over_limit(tmp_path: Path) -> None:
 
 
 def test_a_large_modern_vocabulary_fits_the_default_header_limit(tmp_path: Path) -> None:
-    """E2E-2 (2026-11-29) — Qwen3.5 9B was downloaded, then left out of the library.
+    """Qwen3.5 9B was downloaded, then left out of the library.
 
     Its ~250k-token vocabulary and merges make a header of about 10 MB, over the
     old 8 MiB default, so the scan skipped the file and no slot could serve it.

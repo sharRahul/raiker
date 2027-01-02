@@ -1,11 +1,10 @@
 /**
  * A short, ordered list of chat models to recommend from a provider's catalogue.
  *
- * A provider's `/models` answer is a dump, not a menu. OpenAI's lists about a
+ * A provider's `/models` answer is a dump, not a menu. The chat-completions provider's lists about a
  * hundred entries: transcription, realtime voice, audio, text-to-speech,
- * moderation, images, and a dated snapshot beside nearly every model. Hermes
- * Agent's picker shows "the agentic models Hermes recommends for that provider,
- * not the raw /models dump", and that is what this does. It uses rules rather
+ * moderation, images, and a dated snapshot beside nearly every model. This
+ * picks the chat models worth recommending instead. It uses rules rather
  * than a hand-kept list of names, because names change every few weeks and a
  * stale list is worse than none.
  *

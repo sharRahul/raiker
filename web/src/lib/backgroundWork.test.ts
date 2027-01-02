@@ -31,7 +31,7 @@ describe("backgroundSummary", () => {
 });
 
 describe("hasBackgroundWork", () => {
-  // QUI-Q05 — the toggle is drawn only when there is something behind it.
+  // The toggle is drawn only when there is something behind it.
   it("is true only when something is running, waiting or failed today", () => {
     expect(hasBackgroundWork(null)).toBe(false);
     expect(hasBackgroundWork({ active: 0, waiting: 0, failed: 0 })).toBe(false);

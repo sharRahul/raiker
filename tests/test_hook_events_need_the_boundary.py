@@ -1,4 +1,4 @@
-"""SB-4 (beta plan) — every hook event refuses a command hook without an enforced boundary.
+"""Every hook event refuses a command hook without an enforced boundary.
 
 For each event the runtime dispatches, a command hook is configured with the
 owner's decision authority and dispatched on a host whose native boundary does

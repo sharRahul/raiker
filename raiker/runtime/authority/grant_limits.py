@@ -1,4 +1,4 @@
-"""QUI-P03 — **Allow with limits**: a standing grant that names its limits.
+"""**Allow with limits**: a standing grant that names its limits.
 
 A standing grant (``grants.py``) says *this action shape may run unprompted,
 below this risk, until it expires*. That was enough for a Security Settings
@@ -356,7 +356,8 @@ def describe(limits: GrantLimits | None, *, use_count: int = 0) -> list[str]:
         }.get(str(scope), "Covers nothing: its limits could not be read")
     ]
     if "command" in limits:
-        lines.append(f"Only the command {limits['command']['command']}")
+        where = ", in the background" if limits["command"].get("background") else ""
+        lines.append(f"Only the command {limits['command']['command']}{where}")
     if limits.get("targets"):
         lines.append("Only to " + ", ".join(limits["targets"]))
     if limits.get("account"):

@@ -1,9 +1,9 @@
-"""Provider fault-injection matrix against a real local socket (beta plan MD-5).
+"""Provider fault-injection matrix against a real local socket.
 
 Each case is a TCP server on 127.0.0.1 that misbehaves the way a provider
 does in the wild: a 429 carrying ``Retry-After``, a 500, an answer that stops
 mid-stream, a reset connection, a malformed event, an exhausted quota. The
-real OpenAI-compatible and Anthropic adapters talk to it over the network
+real chat-completions and the hosted provider adapters talk to it over the network
 stack (no mock transport), and every case asserts two things:
 
 * the failure arrives as the typed provider error that the router and the
@@ -32,9 +32,9 @@ from raiker.models.exceptions import (
     ProviderStreamError,
     ProviderTimeoutError,
 )
-from raiker.models.providers.anthropic_messages import AsyncAnthropicMessagesProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 from raiker.models.providers.http import retry_after_seconds
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.messages_api import AsyncAnthropicMessagesProvider
 
 Writer = Callable[[asyncio.StreamReader, asyncio.StreamWriter], Awaitable[None]]
 
@@ -297,7 +297,7 @@ def test_retry_after_reads_an_http_date() -> None:
 
 
 def test_a_prompt_longer_than_the_context_is_named_not_a_bare_400() -> None:
-    """MD-3, 2026-11-07 — llama-server refused a 9,459-token turn sized at 8,192."""
+    """Llama-server refused a 9,459-token turn sized at 8,192."""
     from raiker.models.exceptions import (
         ProviderConfigurationError,
         provider_error_code,

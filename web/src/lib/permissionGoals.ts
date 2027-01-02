@@ -1,5 +1,5 @@
 /*
- * UX-PERM-05 — the Permissions page's effective posture, said by goal.
+ * The Permissions page's effective posture, said by goal.
  *
  * The page answers "can Raiker use *this capability*" sixty-odd times. An owner
  * arrives with a coarser question — *can Raiker edit my files? send a message
@@ -83,7 +83,7 @@ export function goalSummaries(gates: CapabilityGate[]): GoalSummary[] {
     // Usable means it can run at all. Never is a mode of a usable capability,
     // but for this question it answers the same as off: Raiker cannot.
     const runnable = reported.filter((gate) => isAvailable(gate) && isReady(gate));
-    // Unknown is never read as permission (NEW-PERM-03): one unrecognised mode
+    // Unknown is never read as permission: one unrecognised mode
     // on a runnable capability makes the whole goal unknown, not open.
     if (runnable.some((gate) => !isDecisionMode(gate.decision_mode))) {
       return {

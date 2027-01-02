@@ -18,8 +18,8 @@ afterEach(() => {
   resetModelSetup();
 });
 
-// C18 — "continue working" reads threads, not sessions: the owner's own
-// conversations *and* the threads a routine is advancing on its own (C11).
+// "continue working" reads threads, not sessions: the owner's own
+// conversations *and* the threads a routine is advancing on its own.
 const SESSION = {
   session_id: "sess_1",
   title: "Draft the quarterly note",
@@ -106,12 +106,12 @@ function routes(overrides: Record<string, unknown> = {}) {
     "GET /api/work-threads": [SESSION],
     "GET /api/tasks": [],
     "GET /api/approvals": [],
-    // NEW-HOME-01 — every one of these cases used to run with no diagnostics
+    // Every one of these cases used to run with no diagnostics
     // route at all, so the read 404'd and the board reported zero runtime
     // issues from it. The default is now a readiness check that actually
     // answers, and the failure is a case of its own below.
     "GET /api/diagnostics": DIAGNOSTICS,
-    // DEC-02 — the server's attention feed, read whole and empty by default.
+    // The server's attention feed, read whole and empty by default.
     "GET /api/attention": { items: [], unknown: [] },
     "GET /api/projects": {
       projects: [
@@ -135,7 +135,7 @@ function routes(overrides: Record<string, unknown> = {}) {
 }
 
 describe("WorkbenchView", () => {
-  // QUI-H01 / QUI-Q02 — the composer replaces the five start cards. It hands
+  // The composer replaces the five start cards. It hands
   // its message to Chat; Home itself never sends a prompt.
   it("opens with a composer that hands its message to Chat and opens Chat", async () => {
     stubFetch(routes());
@@ -200,7 +200,7 @@ describe("WorkbenchView", () => {
     expect(screen.getByLabelText("Ask Raiker")).toHaveFocus();
   });
 
-  // QUI-H02 — the four starters belong to a first day, and to nothing else.
+  // The four starters belong to a first day, and to nothing else.
   it("shows the four starters only while the workspace has nothing in it", async () => {
     stubFetch(routes({ "GET /api/work-threads": [], "GET /api/projects": { projects: [], active_project_id: null } }));
     const first = render(WorkbenchView);
@@ -220,7 +220,7 @@ describe("WorkbenchView", () => {
     expect(screen.queryByRole("list", { name: "Ways to start" })).toBeNull();
   });
 
-  // QUI-H01 — a greeting for the time of day, and one fact only when true.
+  // A greeting for the time of day, and one fact only when true.
   it("greets the owner by name and states a waiting decision once", async () => {
     stubFetch(
       routes({
@@ -264,7 +264,7 @@ describe("WorkbenchView", () => {
     vi.useRealTimers();
   });
 
-  // QUI-H04 — one dismissible line after an update, never on a first sighting.
+  // One dismissible line after an update, never on a first sighting.
   it("says once that Raiker was updated, and the line can be dismissed", async () => {
     localStorage.setItem("raiker.whats-new.seen-version", "1.3.0");
     stubFetch(routes({ "GET /api/host/update": { installation: { version: "1.4.0" } } }));
@@ -278,7 +278,7 @@ describe("WorkbenchView", () => {
     localStorage.removeItem("raiker.whats-new.seen-version");
   });
 
-  // QUI-H05 — a backup is recommended only when there is none or it is stale,
+  // A backup is recommended only when there is none or it is stale,
   // and then the rail is not an all-clear.
   it("recommends a first backup in the attention rail", async () => {
     stubFetch(routes({ "GET /api/backups": { backups: [], key_fingerprint: "" } }));
@@ -290,7 +290,7 @@ describe("WorkbenchView", () => {
     expect(within(rail).queryByText("Nothing needs you right now.")).toBeNull();
   });
 
-  // QUI-H01 — the week's finished work, named rather than counted.
+  // The week's finished work, named rather than counted.
   it("names the work finished this week", async () => {
     const recent = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
     stubFetch(
@@ -334,7 +334,7 @@ describe("WorkbenchView", () => {
   });
 
   it("shows a standing agent whose cycle is running as one row, with its cadence", async () => {
-    // REM-HOME-01 — Workbench deliberately placed a repeating task in *both*
+    // Workbench deliberately placed a repeating task in *both*
     // Running now and Standing agents, on the reasoning that "a cycle is
     // running" and "an agent is standing" are two different facts. They are.
     // What the board actually rendered was the same row twice, under two
@@ -448,6 +448,8 @@ describe("WorkbenchView", () => {
 
     const rail = await screen.findByRole("complementary", { name: "Needs your attention" });
     expect(await within(rail).findByText(/still checking Raiker itself/i)).toBeInTheDocument();
+    // Loading is not something to act on.
+    expect(within(rail).queryByText("Health check")).toBeNull();
     expect(within(rail).queryByText(/could not read/i)).toBeNull();
     expect(within(rail).queryByText(/nothing needs you right now/i)).toBeNull();
   });
@@ -503,7 +505,7 @@ describe("WorkbenchView", () => {
     expect(await screen.findByText("Running now")).toBeInTheDocument();
   });
 
-  // DEC-02 — what has no tile of its own comes from the server's feed.
+  // What has no tile of its own comes from the server's feed.
   it("lists what else waits on the owner from the server's feed", async () => {
     stubFetch(routes({
       "GET /api/attention": {
@@ -615,7 +617,7 @@ describe("WorkbenchView", () => {
     );
   });
 
-  // QUI-Q01 — each gap is a sentence with its fix, not a count in a tile.
+  // Each gap is a sentence with its fix, not a count in a tile.
   it("names each runtime configuration gap once, with the action that fixes it", async () => {
     stubFetch(
       routes({
@@ -639,7 +641,7 @@ describe("WorkbenchView", () => {
     );
   });
 
-  // BUG-357 — the default-model gap offers the model Chat already uses, and
+  // The default-model gap offers the model Chat already uses, and
   // sets it only when pressed.
   it("offers Chat's model as the default and sets it only when asked", async () => {
     const fetch = stubFetch(
@@ -699,7 +701,7 @@ describe("WorkbenchView", () => {
   });
 
   it("offers a routine's own thread to continue, and says it is one", async () => {
-    // Before C11 a routine's cycles ran in a hidden shared transcript, so there
+    // Once, a routine's cycles ran in a hidden shared transcript, so there
     // was nothing here to continue and no way to tell a routine from a chat.
     stubFetch(routes({ "GET /api/work-threads": [SESSION, ROUTINE_THREAD] }));
     render(WorkbenchView);

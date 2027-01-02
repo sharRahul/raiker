@@ -1,4 +1,4 @@
-/** QUI-G06: keep refusal evidence and never infer a write's outcome from a lost response. */
+/** Keep refusal evidence and never infer a write's outcome from a lost response. */
 import { ApiError } from "./api";
 import { failure } from "./errorCopy";
 import { endpointRefusal } from "./mcpEndpoint";

@@ -1,5 +1,5 @@
 /**
- * BUG-340 — where a model's requests are processed, said once for every surface.
+ * Where a model's requests are processed, said once for every surface.
  *
  * A runtime on this machine is not the same claim as a model on this machine:
  * Ollama lists its cloud models beside its local ones, and a prompt sent to
@@ -63,7 +63,7 @@ export function inferenceSentence(location: InferenceLocation): string {
 }
 
 /**
- * QUI-C04 — the composer's short label for where the next message goes.
+ * The composer's short label for where the next message goes.
  *
  * The same three answers `inferenceSentence` gives, in the few words that fit
  * beside a composer; the full sentence is its tooltip.
@@ -87,7 +87,7 @@ export function remoteDestinations(
 }
 
 /**
- * QUI-F17 — the composer's label, said for what is about to be sent.
+ * The composer's label, said for what is about to be sent.
  *
  * Attached files go wherever the message goes, so a remote model with files
  * attached says that the files leave too; a local one says they stay.

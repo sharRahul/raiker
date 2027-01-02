@@ -1,4 +1,4 @@
-"""The seven lifecycle events BUG-223 wired, proved one at a time.
+"""Seven lifecycle events, proved one at a time.
 
 ``tests/test_hooks_surface.py`` derives the dispatched set from the source, which
 catches a *missing* call site. It cannot catch a call site that exists and never
@@ -381,7 +381,7 @@ def test_a_failed_delegation_still_fires_its_stop(
     assert "hook_executed" in _hook_events(SQLiteStore(workspace), "sess_spawn")
 
 
-# ── Notification / PostToolBatch / InstructionsLoaded (FIXED-305) ────────────
+# ── Notification / PostToolBatch / InstructionsLoaded ────────────
 #
 # The three events that close backlog #14. All three observe: each fires after
 # the thing it describes has already happened, so what is proved here is that the

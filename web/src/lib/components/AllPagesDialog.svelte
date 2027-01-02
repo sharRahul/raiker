@@ -11,11 +11,11 @@
    * Owner decision, 2026-11-06: the top-bar trigger is a settings cog.
    * This launcher still leads its Settings group with a direct Settings link.
    *
-   * **UX-SETPOP-04 — grouped by what an owner comes to do.** Review, Connect,
+   * Grouped by what an owner comes to do.** Review, Connect,
    * Settings, then Diagnostics & help last, read from `PRODUCT_AREAS` on the
    * route registry rather than from which sidebar group a row used to sit in.
    *
-   * **UX-SETPOP-02 — the palette finds; More lists.** This window had a search
+   * The palette finds; More lists.** This window had a search
    * box of its own beside the command palette's, two places answering "where is
    * that page" with different indexes. The palette already finds every page,
    * every Settings section and the commands beside them, so the box here opens
@@ -152,7 +152,7 @@
         <h2 id="all-pages-h">More</h2>
         <p class="where">You are on <strong>{here.label}</strong></p>
       </div>
-      <!-- FIXED-1409 — the ✕ every other panel and dialog closes with. -->
+      <!-- The ✕ every other panel and dialog closes with. -->
       <button type="button" class="btn btn-ghost btn-sm close" aria-label="Close" onclick={close}><Icon name="x" size="sm" /></button>
     </header>
     <button type="button" class="find" onclick={search}>
@@ -198,7 +198,7 @@
         <section aria-labelledby={`all-pages-${group.id}`}>
           <h3 id={`all-pages-${group.id}`}>{group.label}</h3>
           {#if group.id === "settings"}
-            <!-- REM-POPUP-01 — the one destination the old gear icon promised
+            <!-- The one destination the old gear icon promised
                  and the window would not go to. Its sections follow as deep
                  links, which is how an owner finds *a* setting; this is how they
                  open *Settings*. -->

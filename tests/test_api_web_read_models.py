@@ -213,7 +213,7 @@ class TestCheckpointRestorePlan:
 
 
 class TestConversationBranch:
-    """GAP-CHAT C14 — branch from here, held to what makes it safe.
+    """Branch from here, held to what makes it safe.
 
     A branch is a *second* conversation seeded from a checkpoint. The original is
     never rewritten and nothing that followed the checkpoint is discarded, which
@@ -384,7 +384,7 @@ class TestDiagnosticsExport:
 
 
 class TestSupportExportIsCheckedNotTrusted:
-    """DEC-24 step 4 — a bundle that still holds something secret is refused."""
+    """A bundle that still holds something secret is refused."""
 
     def test_the_residual_scan_names_paths_and_never_values(self) -> None:
         from raiker.api.redaction import REDACTED_VALUE, residual_secret_paths
@@ -436,7 +436,7 @@ def _one_second_after(timestamp: str) -> str:
     return (moment + timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-# BUG-11 — "the gate is closed" was told to owners whose gate was already open.
+# "the gate is closed" was told to owners whose gate was already open.
 #
 # A surface that needs `runtime_enabled` has three distinct ways of being shut,
 # and each needs a different action. Naming them apart is the whole fix: an

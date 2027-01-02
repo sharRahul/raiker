@@ -1,5 +1,5 @@
 /**
- * BUG-285 — what a turn says when it did not finish.
+ * What a turn says when it did not finish.
  *
  * The reported symptom was a model that passed Ollama's own provider test and
  * ran under `ollama run`, and a Chat turn that ended with **"Could not reach

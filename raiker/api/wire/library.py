@@ -1,4 +1,4 @@
-"""QUI-F15 — what the Library routes answer with."""
+"""What the Library routes answer with."""
 
 from __future__ import annotations
 

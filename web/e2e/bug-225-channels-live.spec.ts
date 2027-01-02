@@ -1,5 +1,5 @@
 /**
- * BUG-225 — the channel surface, against a real instance.
+ * The channel surface, against a real instance.
  *
  * The finding this closes is not "channels do not exist". The outbound
  * executor, the inbound receiver, the `external_channel_runtime` capability and
@@ -27,7 +27,7 @@ import { LIVE_BASE as BASE } from "./live";
 const SHOTS = "../../docs/plans/screenshots/working";
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -157,7 +157,7 @@ test("turning it on is a second decision, and a test delivery runs the governed 
   await webhookRow(page).getByRole("button", { name: "Turn on" }).click();
   await expect(webhookRow(page)).toContainText("On", { timeout: 30_000 });
 
-  // UX-MSG-04 — the address is the channel's, set once; the test names none.
+  // The address is the channel's, set once; the test names none.
   await webhookRow(page).getByRole("button", { name: "Delivery address" }).click();
   await webhookRow(page).getByLabel("Delivery address").fill("https://hooks.example.invalid/x");
   await webhookRow(page).getByRole("button", { name: "Save address" }).click();

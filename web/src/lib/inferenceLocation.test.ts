@@ -1,4 +1,4 @@
-// BUG-340 — a model is described by where it runs, not by where its runtime runs.
+// A model is described by where it runs, not by where its runtime runs.
 import { describe, expect, it, vi } from "vitest";
 import { composerDataLabel, inferenceLocation, inferenceSentence, remoteDestinations } from "./inferenceLocation";
 

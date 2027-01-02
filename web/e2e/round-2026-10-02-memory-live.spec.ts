@@ -1,9 +1,8 @@
 /**
- * The 2026-10-02 memory round: §3.9 of the release-readiness review (UX-MEM-01
- * to UX-MEM-08) and UX-PERM-05, driven against a running host.
+ * The 2026-10-02 memory round: Memory and Permissions, driven against a running host.
  *
  * Runs against a workspace reset with `scripts/reset_live_workspace.py`, with
- * Anthropic connected through Models from `RAIKER_LIVE_ANTHROPIC_KEY` — the key
+ * the hosted provider connected through Models from `RAIKER_LIVE_ANTHROPIC_KEY` — the key
  * typed into the Connect dialog, never written here.
  */
 import { writeFileSync } from "node:fs";
@@ -113,7 +112,7 @@ test("a real turn is given a memory, and the record links back to it", async ({ 
   const answers = page.locator(".message-bubble-raiker");
   const before = await answers.count();
   // Asked plainly. Recall's lexical leg needs every content word of the prompt
-  // in the record, so "Answer in one sentence." would recall nothing (BUG-313).
+  // in the record, so "Answer in one sentence." would recall nothing.
   await sendTurn(page, "What is my favourite tea?");
   await expect(page.getByTestId("turn-control")).toBeHidden({ timeout: 240_000 });
   await expect.poll(async () => answers.count(), { timeout: 60_000 }).toBeGreaterThan(before);
@@ -207,7 +206,7 @@ test("Permissions says what Raiker can do by goal", async ({ page }) => {
   await expect(goals.getByText(/remember things about you/)).toBeVisible();
   await capture(page, join(SHOTS, "09-permissions-goals.png"), goals);
   await goals.getByRole("button", { name: /Change: .*read web pages/ }).click();
-  // 2026-11-15 — the link opens Web fetch in Permissions' detail pane (QUI-L06).
+  // 2026-11-15 — the link opens Web fetch in Permissions' detail pane.
   await expect(page.getByRole("article", { name: /Web fetch/ }).first()).toBeInViewport({ timeout: 30_000 });
   expect(seen.failures).toEqual([]);
   expect(seen.consoleErrors).toEqual([]);

@@ -1,5 +1,5 @@
 /**
- * COMPOSER-19 — what the composer can offer, declared once and typed.
+ * What the composer can offer, declared once and typed.
  *
  * The composer's bar had grown by accretion: every capability Raiker gained
  * arrived as one more permanent control, because a permanent control is the
@@ -130,7 +130,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "add",
     surfaces: ["build"],
     gate: "code_map_indexing",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=code_map_indexing",
     priority: 30,
   },
   {
@@ -159,12 +159,12 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "add",
     surfaces: ["design"],
     gate: "image_generation",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=image_generation",
     priority: 60,
   },
 
   // ── Tools: ask Raiker to do a kind of thing ──────────────────────────────
-  // WEB-DECISION-04/05 — research is three reads, not one button. They are
+  // Research is three reads, not one button. They are
   // listed rather than collapsed because they fail differently: search needs a
   // provider, a URL read needs a reachable public address, and extraction needs
   // a page that is not built in the browser. One "Web" row could only report
@@ -178,7 +178,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     surfaces: ["chat", "build", "design", "tasks"],
     gate: "web_fetch",
     readinessTool: "web_search",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=web_fetch",
     priority: 10,
   },
   {
@@ -190,7 +190,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     surfaces: ["chat", "build", "design", "tasks"],
     gate: "web_fetch",
     readinessTool: "web_fetch",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=web_fetch",
     priority: 11,
   },
   {
@@ -202,7 +202,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     surfaces: ["chat", "build", "design", "tasks"],
     gate: "web_fetch",
     readinessTool: "web_extract",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=web_fetch",
     priority: 12,
   },
   {
@@ -214,7 +214,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     surfaces: ["chat", "build", "design", "tasks"],
     gate: "web_fetch",
     readinessTool: "weather_lookup",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=web_fetch",
     priority: 13,
   },
   {
@@ -225,7 +225,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "tools",
     surfaces: ["build"],
     gate: "shell_execution",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=shell_execution",
     priority: 20,
   },
   {
@@ -257,7 +257,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "tools",
     surfaces: ["chat"],
     gate: "image_generation",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=image_generation",
     priority: 50,
   },
   {
@@ -268,11 +268,11 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "tools",
     surfaces: ["chat", "build"],
     gate: "task_management_runtime",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=task_management_runtime",
     priority: 60,
   },
   {
-    // QUI-C11 — the draft becomes a task that starts now, and the chat stays free.
+    // The draft becomes a task that starts now, and the chat stays free.
     id: "run-background",
     label: "Run in background",
     hint: "Works on what you typed as a task while you keep chatting.",
@@ -280,7 +280,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "tools",
     surfaces: ["chat"],
     gate: "task_management_runtime",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=task_management_runtime",
     priority: 55,
   },
   {
@@ -291,7 +291,7 @@ export const COMPOSER_CAPABILITIES: readonly ComposerCapability[] = [
     group: "tools",
     surfaces: ["chat", "build"],
     gate: "scheduled_routines",
-    enableHref: "#/capabilities",
+    enableHref: "#/capabilities?item=scheduled_routines",
     priority: 70,
   },
   {

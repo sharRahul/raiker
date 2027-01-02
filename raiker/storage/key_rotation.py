@@ -1,4 +1,4 @@
-"""BUG-354 — rotate the workspace key in place.
+"""Rotate the workspace key in place.
 
 ``.raiker/app.key`` is the one secret a workspace has: SHA-256 of it is the
 SQLCipher key of ``raiker.db``, and Fernet under it seals Raiker's own at-rest

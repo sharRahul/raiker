@@ -61,28 +61,28 @@ const bridge = Object.freeze({
     ipcRenderer.send(FOCUS_CHANNEL);
   },
   /**
-   * DIST-10 — close this window so a verified update can start the new version.
+   * Close this window so a verified update can start the new version.
    * It quits only the window; the host is already stopping on its own route.
    */
   quitForUpdate(): void {
     ipcRenderer.send(QUIT_FOR_UPDATE_CHANNEL);
   },
-  /** QUI-F11 — how many decisions wait, for the tray's dot. A count, nothing else. */
+  /** How many decisions wait, for the tray's dot. A count, nothing else. */
   setAttention(count: number): void {
     if (Number.isInteger(count) && count >= 0) ipcRenderer.send(ATTENTION_CHANNEL, count);
   },
   setIconTone(tone: "light" | "dark"): void {
     if (tone === "light" || tone === "dark") ipcRenderer.send("raiker:icon-tone", tone);
   },
-  /** QUI-F11 — keep running in the tray when the window is closed. */
+  /** Keep running in the tray when the window is closed. */
   setMinimizeToTray(enabled: boolean): void {
     ipcRenderer.send(TRAY_PREFERENCE_CHANNEL, enabled === true);
   },
-  /** QUI-F13 — open one of Raiker's own places (a route hash) in a new window. */
+  /** Open one of Raiker's own places (a route hash) in a new window. */
   openWindow(hash: string): void {
     if (typeof hash === "string" && hash.startsWith("#/")) ipcRenderer.send(OPEN_WINDOW_CHANNEL, hash);
   },
-  /** QUI-F01 — close this window (Quick Entry's Esc and Send). */
+  /** Close this window (Quick Entry's Esc and Send). */
   closeWindow(): void {
     ipcRenderer.send(CLOSE_WINDOW_CHANNEL);
   },

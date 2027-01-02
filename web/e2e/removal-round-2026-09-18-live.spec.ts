@@ -12,20 +12,20 @@ import { LIVE_BASE as BASE, ANTHROPIC_KEY, ANTHROPIC_MODEL as MODEL } from "./li
 /**
  * The 2026-09-18 pass of the removal and simplification review, driven live.
  *
- * Five rows of §18.3, each of which is a claim about what an owner sees on a
+ * Five rows, each of which is a claim about what an owner sees on a
  * page rather than about a function's return value — which is why each is
  * checked here and not only in a unit test:
  *
- * * **REM-THREAD-03** — a thread resumes on the surface it was done on, and the
+ * * **A thread resumes on the surface it was done on, and the
  *   technical record behind it is a link beside the row rather than the row's
  *   destination.
- * * **REM-SESSIONS** — the inspector is the inspector: one routed way back, and
+ * * The inspector is the inspector: one routed way back, and
  *   no second "Open" into Chat on every row.
- * * **REM-MEM-01** — a memory card offers Edit, Pin and More, not seven equally
+ * * **A memory card offers Edit, Pin and More, not seven equally
  *   prominent controls.
- * * **REM-OBSERVE** — Observability opens with what is wrong, and the resting
+ * * Observability opens with what is wrong, and the resting
  *   state of a healthy install is below it.
- * * **REM-LIVE** — Work in action has a non-animated equivalent carrying the
+ * * Work in action has a non-animated equivalent carrying the
  *   same records.
  *
  * Preconditions:

@@ -1,10 +1,10 @@
 /**
- * BUG-50 against a running `raiker-web` — the evidence behind that entry.
+ * A live check against a running `raiker-web` — the evidence behind that entry.
  *
- * FIXED-91 caches one keyed SQLCipher connection per workspace and worker
+ * This caches one keyed SQLCipher connection per workspace and worker
  * thread, so a burst of cheap reads pays key derivation once. It had explicit
  * invalidation but no eviction: the cache was keyed by workspace and grew
- * without bound. BUG-50's own words for who that hurts are "a long-lived host
+ * without bound. The own words for who that hurts are "a long-lived host
  * serving many instances, each of which is its own workspace" — and that is
  * exactly what this spec builds, through the product's own surface.
  *
@@ -21,7 +21,7 @@
  *     took a process from 4 open descriptors to 154 and released none.
  *  2. The owner's own workspace still works afterwards, across every route and
  *     with its data intact — the bound evicts stale workspaces, it does not
- *     break the one in use. That is the whole of BUG-50's "UI when closed": no
+ *     break the one in use. That is the whole of the "UI when closed": no
  *     user-visible change under normal use.
  *
  * The descriptor count is read from `/proc/<pid>/fd`, which is why that test is
@@ -32,12 +32,12 @@
  * **On the hosted model.** The last test drives a real hosted turn and is the
  * only part of this file that needs a provider credential. It skips, with the
  * reason stated in the run, when `RAIKER_LIVE_ANTHROPIC_KEY` is absent or the
- * provider rejects it — nothing above it depends on a model, because what BUG-50
+ * provider rejects it — nothing above it depends on a model, because what this work
  * changes is below the model entirely.
  *
  * Prerequisites:
  *   npm --prefix web run build
- *   (connect Anthropic on the Models page first)
+ *   (connect the hosted provider on the Models page first)
  *     python -m raiker.api.serve --workspace <ws> --port 8765 --no-browser \
  *     --rate-limit-per-minute 6000
  *   RAIKER_LIVE_HOST_PID=<pid of that host> [RAIKER_LIVE_ANTHROPIC_KEY=…] \
@@ -89,7 +89,7 @@ async function openDashboard(target: Page) {
 }
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —
@@ -152,7 +152,7 @@ test("serving thirty more instance workspaces keeps the host's descriptors bound
     });
     expect(created.ok(), `instance ${name}: ${created.status()}`).toBeTruthy();
     // Serve the mounted instance too, so its own app is exercised and not just
-    // created — this is the "host serving many instances" BUG-50 names.
+    // created — this is the "host serving many instances" case.
     const served = await page.request.get(`${BASE}/instances/${name}/api/health`);
     expect(served.ok()).toBeTruthy();
   }

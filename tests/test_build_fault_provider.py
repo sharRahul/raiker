@@ -1,4 +1,4 @@
-"""BR-D06 — a provider that fails after an accepted write, driven through the real routes.
+"""A provider that fails after an accepted write, driven through the real routes.
 
 The model proposes one write, the owner accepts it, the write lands, and the
 provider then fails on the continuation. The turn's transcript can say anything;

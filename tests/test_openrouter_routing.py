@@ -3,7 +3,7 @@
 Two preferences an owner can act on: keep requests away from providers that
 store prompts (``data_collection: deny``), and what to prefer when several
 providers serve a model (``sort``). Live on 2026-10-18 ``deny`` moved
-``openai/gpt-4o-mini`` from OpenAI to Azure and made ``openrouter/free`` fail
+``openai/gpt-4o-mini`` from the chat-completions provider to Azure and made ``openrouter/free`` fail
 with 429, which is why nothing is denied by default: the owner chooses it.
 """
 

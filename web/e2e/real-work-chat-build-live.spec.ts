@@ -32,7 +32,7 @@ import { refreshHostedReadiness, signInAsOwner } from "./hosted-provider";
 import { roundName } from "./naming";
 import { LIVE_BASE as BASE, ANTHROPIC_KEY, useAnthropic } from "./live";
 
-// BUG-250 — named per run, so a round that has already worked in this
+// Named per run, so a round that has already worked in this
 // workspace cannot find its own leftovers and assert on them. The suite shares
 // one workspace by design; this is what keeps a shared workspace honest.
 const PROJECT = roundName("Staging rotation");
@@ -47,7 +47,7 @@ let context: BrowserContext;
 let page: Page;
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * The waits this used to carry — for the username field to become enabled, and
  * for "signed in" rather than "on the workbench" — are now the helper's, so
@@ -305,6 +305,6 @@ test("Build writes a program, the folder changes, and the program actually runs"
 // transcript survives a reload, and it does not. `sessionId` in `BuildView` is
 // only ever set from the streaming response and is never restored from the URL,
 // so reloading Build opens an empty conversation and the work is only reachable
-// again through Search chats. That is BUG-242, raised from this round rather
+// again through Search chats. That gap is recorded rather
 // than asserted as working — the conversation is not lost, but the page an owner
 // was just working on does not come back.

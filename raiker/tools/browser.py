@@ -1,6 +1,6 @@
 """A built-in headless browser, for pages that build themselves with script.
 
-Two tools, the way Claude's own browser splits them:
+Two tools:
 
 * ``browser`` reads: open a page, read its text, list its links and controls,
   follow a link, go back, scroll, take a screenshot. It answers to the

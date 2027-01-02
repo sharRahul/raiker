@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Voice profiles made concrete for this machine, and the one to recommend.
 
-Voice spec §4. A profile chooses the *speech* components only — the model that
+A profile chooses the *speech* components only — the model that
 thinks is always the owner's own choice and never part of a profile. Here a
 profile becomes a concrete component list for this machine (which engine
 build, which Whisper file, which speaking model), each marked installable or
@@ -119,7 +119,7 @@ def resolve(
         if model is None:
             plain = [item for item in choices if not item.english_only]
             # Balanced lists small first and large-v3-turbo second: the bigger
-            # one only when a GPU has room for it beside the model (spec §4).
+            # one only when a GPU has room for it beside the model.
             big = next((item for item in plain if item.tier == "large-v3-turbo"), None)
             if profile_id == "balanced" and big is not None and _gpu_room(hardware) >= 6 * GIB:
                 model = big

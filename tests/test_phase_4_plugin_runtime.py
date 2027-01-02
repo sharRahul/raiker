@@ -100,9 +100,9 @@ def _run_action(principal_id: str, *, action_type: str = _CAP, **args: object) -
 def _write_entry(ws: Path, name: str, body: str) -> str:
     (ws / name).parent.mkdir(parents=True, exist_ok=True)
     # Bytes, not text: `write_text` writes `\r\n` on Windows, and the digest
-    # below is of the body as written here (BUG-310).
+    # below is of the body as written here.
     (ws / name).write_bytes(body.encode("utf-8"))
-    # BUG-308 (CR-05) — the owner pins the bytes that may run, not only the id.
+    # The owner pins the bytes that may run, not only the id.
     # Cleared after every test by `_no_pins_between_tests`.
     os.environ[_DIGESTS_ENV] = f"{_PLUGIN}:{hashlib.sha256(body.encode()).hexdigest()}"
     return name
@@ -116,7 +116,7 @@ def _no_pins_between_tests(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_an_unpinned_entrypoint_does_not_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """BUG-308 (CR-05) — the allowlist names the plugin; the pin names the bytes."""
+    """The allowlist names the plugin; the pin names the bytes."""
     ws = _ws(tmp_path)
     ran: list[list[str]] = []
 

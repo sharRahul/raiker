@@ -1,4 +1,4 @@
-"""DW-07 / DW-D05 — the Design agent proposes typed operations; it never edits.
+"""The Design agent proposes typed operations; it never edits.
 
 The owner names a frame and writes a brief. The owner's chosen model is shown
 that frame as data and answers with a plan and a list of operations in the

@@ -74,7 +74,7 @@ def skill_load(
     }
 
 
-#: TOOL-70 — how many skills one search names.
+#: How many skills one search names.
 MAX_SKILL_HITS = 8
 
 
@@ -84,7 +84,7 @@ def skill_search(
     *,
     owner_principal_id: str | None = None,
 ) -> dict[str, Any]:
-    """The owner's skills that match *query*, best first (TOOL-70).
+    """The owner's skills that match *query*, best first.
 
     The system context lists active skills one line each; this searches their
     names, descriptions and instructions, so a turn finds the skill a task

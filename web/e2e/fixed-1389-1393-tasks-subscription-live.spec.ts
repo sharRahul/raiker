@@ -1,21 +1,21 @@
 /**
- * FIXED-1389 to FIXED-1395 — the 2026-11-14 round, against a real host.
+ * The 2026-11-14 round, against a real host.
  *
- * RT-1114-01  Anthropic connects through Add model with an identity-linked key
+ * The hosted provider connects through Add model with an identity-linked key
  *             and the workspace ID the provider asks for, and Chat answers.
- * RT-1114-02  The Tasks composer is one bar: no pill rows above the input, the
+ * The Tasks composer is one bar: no pill rows above the input, the
  *             timing behind one control, templates under the card.
- * RT-1114-03  Choosing "At a time" opens the details with the start time.
- * RT-1114-04  A task created from the new composer is filed on the board.
- * RT-1114-05  ChatGPT sign-in with a code shows the real device code that the
- *             owner's Codex returned, and Cancel ends it.
- * RT-1114-06  ChatGPT browser sign-in hands the owner the auth.openai.com page.
- * RT-1114-07  Settings › Updates, Security and Advanced open with their own
+ * Choosing "At a time" opens the details with the start time.
+ * A task created from the new composer is filed on the board.
+ * subscription sign-in with a code shows the real device code that the
+ *             owner's the subscription client returned, and Cancel ends it.
+ * subscription browser sign-in hands the owner the auth.openai.com page.
+ * Settings › Updates, Security and Advanced open with their own
  *             names; Work › Library and Threads empty states are carded.
  *
  * Needs `RAIKER_LIVE_ANTHROPIC_KEY` and `RAIKER_LIVE_ANTHROPIC_WORKSPACE`, read
  * from the environment and never written here, and a host started with
- * `RAIKER_CODEX_PATH` pointing at a Codex CLI for RT-1114-05/06.
+ * `RAIKER_CODEX_PATH` pointing at a subscription client for the two sign-in cases.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { capture, captureElement } from "./capture";
@@ -41,7 +41,7 @@ test("RT-1114-01 Anthropic connects with its workspace and Chat answers", async 
   // A workspace that already holds the connection (a rerun) skips straight on.
   if (await connect.isVisible().catch(() => false)) {
     await page.getByLabel("Anthropic API key").fill(ANTHROPIC_KEY);
-    // BUG-274 — an identity-linked key names the workspace it acts in.
+    // An identity-linked key names the workspace it acts in.
     const advanced = page.locator(".sso-toggle");
     if (await advanced.isVisible().catch(() => false)) {
       if ((await advanced.getAttribute("aria-expanded")) === "false") await advanced.click();
@@ -77,7 +77,7 @@ test("RT-1114-02/03/04 the Tasks composer is one bar and files work", async ({ p
   await page.goto(`${BASE}/#/tasks`);
   const composer = page.getByRole("group", { name: "Plan work" });
   await expect(composer).toBeVisible({ timeout: 30_000 });
-  // RT-1114-02 — no timing pills inside the card; one schedule control instead.
+  // No timing pills inside the card; one schedule control instead.
   await expect(composer.getByRole("group", { name: "When to run" })).toHaveCount(0);
   await expect(composer.getByRole("group", { name: "Start from a template" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Start from a template" })).toBeVisible();
@@ -89,7 +89,7 @@ test("RT-1114-02/03/04 the Tasks composer is one bar and files work", async ({ p
   expect(toggleBox && createBox && Math.abs(toggleBox.y + toggleBox.height / 2 - (createBox.y + createBox.height / 2))).toBeLessThan(8);
   await capture(page, `${OUT}/02-tasks-composer.png`);
 
-  // RT-1114-03 — At a time opens the details with the start time.
+  // At a time opens the details with the start time.
   await toggle.click();
   const menu = page.getByRole("dialog", { name: "Schedule" });
   await expect(menu.getByRole("group", { name: "When to run" })).toBeVisible();
@@ -100,7 +100,7 @@ test("RT-1114-02/03/04 the Tasks composer is one bar and files work", async ({ p
   await menu.getByRole("button", { name: "Done", exact: true }).click();
   await expect(menu).toBeHidden();
 
-  // RT-1114-04 — a one-pass task from the new composer is filed.
+  // A one-pass task from the new composer is filed.
   await chooseModelForTurn(page, /Haiku/, "Plan work");
   await composer.getByLabel("What should Raiker do?").fill("Reply with the single word READY.");
   await expect(create).toBeEnabled({ timeout: 60_000 });
@@ -121,7 +121,7 @@ test("RT-1114-05/06 ChatGPT sign-in hands the owner a code and a page", async ({
   await expect(row).toBeVisible({ timeout: 30_000 });
   await capture(page, `${OUT}/05-chatgpt-row.png`);
 
-  // RT-1114-05 — device code from the real Codex App Server. Codex fetches the
+  // Device code from the real subscription app server. The subscription client fetches the
   // code from auth.openai.com itself; on a host whose network refuses that
   // service, the card must say so in words rather than as a reason code.
   await row.getByRole("button", { name: "Sign in with a code" }).click();
@@ -141,7 +141,7 @@ test("RT-1114-05/06 ChatGPT sign-in hands the owner a code and a page", async ({
   }
   await expect(row.getByRole("button", { name: "Sign in with ChatGPT" })).toBeVisible();
 
-  // RT-1114-06 — the browser sign-in page is handed to the owner's browser.
+  // The browser sign-in page is handed to the owner's browser.
   const popup = page.waitForEvent("popup", { timeout: 30_000 }).catch(() => null);
   await row.getByRole("button", { name: "Sign in with ChatGPT" }).click();
   const again = row.getByRole("link", { name: "Open sign-in again" });

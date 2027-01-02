@@ -13,6 +13,7 @@ from raiker.runtime.executors import (
     REAL_EXECUTOR_CAPABILITIES,
     build_default_executor_registry,
 )
+from raiker.runtime.executors.base import ExecutionResult
 from raiker.runtime.executors.tier2_shell import ProcessExecutor, ShellExecutor
 from raiker.runtime.executors.tier6_domains import FinanceRuntimeExecutor, MedicalRuntimeExecutor
 from raiker.storage.sqlite import SQLiteStore
@@ -142,6 +143,37 @@ def test_shell_executor_uses_durable_command_lifecycle(tmp_path: Path) -> None:
     assert run is not None
     assert run.receipt_digest
     assert service.store.get_receipt("principal_owner", run_id) is not None
+
+
+def test_an_approved_shell_command_can_run_in_the_background(tmp_path: Path) -> None:
+    ws = _ws(tmp_path)
+    bootstrap_owner("owner", "Owner", workspace_root=ws)
+    service = CommandService(ws)
+    executor = ShellExecutor(ws, command_service=service)
+    principal = Principal(**service.sqlite.get_principal("principal_owner"))  # type: ignore[arg-type]
+
+    def run(command: str) -> ExecutionResult:
+        return executor.execute(
+            GovernedAction(
+                action_id="act_background_shell", principal_id="principal_owner", action_type="shell",
+                tool_or_service_name="shell", arguments={"command": command, "background": True},
+                session_id="sess_build", turn_id="turn_build",
+                authority_kind="approval", authority_id="approval_shell",
+            ),
+            principal,
+        )
+
+    try:
+        started = run("git --version")
+        assert started.ok is True and started.artifacts["background"] is True
+        stored = service.store.load("principal_owner", str(started.artifacts["run_id"]))
+        # The lease is what lets the host reclaim it if Raiker goes away.
+        assert stored is not None and stored.lease_expires_at is not None
+        assert stored.authority_id == "approval_shell"
+        refused = run("git --version && git --version")
+        assert refused.reason_code == "command_background_one_program"
+    finally:
+        service.shutdown()
 
 
 def test_process_executor_uses_same_durable_authority_path(tmp_path: Path) -> None:

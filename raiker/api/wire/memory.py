@@ -12,7 +12,7 @@ from raiker.control.views.memory import MemoryControlView, ObservationView
 
 
 class SimilarMemory(TypedDict):
-    """FIXED-1439 — the approved memory a proposal closely repeats."""
+    """The approved memory a proposal closely repeats."""
 
     memory_id: str
     text: str
@@ -33,9 +33,9 @@ class MemoryProposal(TypedDict):
     confidence: float
     decision: str
     created_at: str
-    #: FIXED-1439 — set when an approved memory says nearly the same thing.
+    #: Set when an approved memory says nearly the same thing.
     similar_memory: SimilarMemory | None
-    #: RU-10 — the conversation and turn that proposed it, so the answer it
+    #: The conversation and turn that proposed it, so the answer it
     #: came from can offer Keep and Not this in place. Empty for a correction
     #: or an import.
     source_session_id: str
@@ -144,7 +144,7 @@ class RememberedMemory(TypedDict):
 
 
 class CorrectionProposed(TypedDict):
-    """QUI-F20 — a correction waiting in Suggestions until the owner decides it."""
+    """A correction waiting in Suggestions until the owner decides it."""
 
     ok: bool
     candidate_id: str
@@ -195,7 +195,7 @@ class MemoryImportDuplicate(TypedDict):
 
 
 class MemoryImportRecord(TypedDict):
-    """UX-MEM-08 — one record of the file, and what importing it would do.
+    """One record of the file, and what importing it would do.
 
     ``status`` is ``new``, ``duplicate`` (already stored word for word),
     ``duplicate_in_file`` or ``similar`` (stored already, differing only in
@@ -211,7 +211,7 @@ class MemoryImportRecord(TypedDict):
 
 
 class MemoryImportPreview(TypedDict):
-    """What an import would change, before it changes anything (BUG-244, UX-MEM-08)."""
+    """What an import would change, before it changes anything."""
 
     ok: bool
     total: int
@@ -239,7 +239,7 @@ class MemoryImportResult(TypedDict):
 
 
 class MemoryImportBatch(TypedDict):
-    """UX-MEM-08 — one import receipt."""
+    """One import receipt."""
 
     batch_id: str
     file_name: str
@@ -289,9 +289,9 @@ class MemoryIntegrity(TypedDict):
     index_engine_mismatch_count: int
     conversation_index_count: int
     stale_conversation_index_count: int
-    #: DEC-24 step 6 — the text indexes SQLite reports as damaged.
+    #: The text indexes SQLite reports as damaged.
     damaged_text_indexes: list[str]
-    #: DEC-24 step 6 — stored vectors that cannot be read as their own dimensions.
+    #: Stored vectors that cannot be read as their own dimensions.
     damaged_vector_count: int
 
 
@@ -344,7 +344,7 @@ class IncognitoSet(TypedDict):
 
 
 class RecallModeSet(TypedDict):
-    """MEM-MODE-02 — the owner's ambient-recall mode, as stored."""
+    """The owner's ambient-recall mode, as stored."""
 
     ok: bool
     recall_mode: Literal["off", "brief", "search_when_relevant"]
@@ -356,7 +356,7 @@ class EmbeddingBackendSet(TypedDict):
 
 
 class EmbeddingIndexBuilt(TypedDict):
-    """One governed embedding run (MEM-10), as the executor reported it."""
+    """One governed embedding run, as the executor reported it."""
 
     ok: bool
     operation: Literal["index_memories"]
@@ -440,7 +440,7 @@ class MemoryCorrected(TypedDict):
 
 
 class MemorySource(SourceExcerptView):
-    """The passage a memory was drawn from, or the stated reason it cannot be opened (BUG-27)."""
+    """The passage a memory was drawn from, or the stated reason it cannot be opened."""
 
     ok: bool
     memory_id: str

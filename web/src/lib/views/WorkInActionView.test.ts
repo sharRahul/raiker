@@ -5,7 +5,7 @@ import { stubFetch, stubFetchPending } from "../test-helpers";
 import { formatTimestamp } from "../format";
 
 /**
- * REM-LIVE — the animated floor is a choice now, and the list is the default.
+ * The animated floor is a choice now, and the list is the default.
  *
  * It was the only way to read this page, it duplicated what Tasks and Chats
  * already show, and it honoured no reduced-motion preference. The records it
@@ -86,6 +86,23 @@ describe("WorkInActionView", () => {
 
   // A percentage the runtime did not record is not zero. Drawing it at zero
   // would read as "started and got nowhere".
+  it("shows a task's result as plain text, without its formatting marks", async () => {
+    stubFetch({
+      "GET /api/brain": {
+        generated_at: "2026-09-18T00:00:00Z",
+        illustrative_motion_notice: "",
+        nodes: [
+          { node_id: "task:t", node_type: "task", label: "Plan a day", status: "completed", detail: "Ideas:\n\n1. **Read a book**", progress_percent: null, is_real: true },
+        ],
+        edges: [],
+      },
+    });
+    render(WorkInActionView);
+    const table = await screen.findByRole("table", { name: "Live work" });
+    expect(table).toHaveTextContent(/Read a book/);
+    expect(table).not.toHaveTextContent(/\*\*/);
+  });
+
   it("says a missing progress figure is not recorded rather than drawing it at zero", async () => {
     stubFetch({
       "GET /api/brain": {
@@ -104,7 +121,7 @@ describe("WorkInActionView", () => {
     expect(within(table).queryByRole("progressbar")).toBeNull();
   });
 
-  // BUG-09 — a run that ended dropped off this page entirely, so the reason it
+  // A run that ended dropped off this page entirely, so the reason it
   // ended was visible nowhere. A blocked run is live work, not a finished one.
   it("says how the last runs ended and keeps approval-blocked work in the active list", async () => {
     stubFetch({
@@ -129,7 +146,7 @@ describe("WorkInActionView", () => {
     expect(screen.getByText(/Done · No reason was recorded for this outcome\./i)).toBeInTheDocument();
   });
 
-  // REM-LIVE — the choice is a viewing preference, so it is remembered in this
+  // The choice is a viewing preference, so it is remembered in this
   // browser and nowhere else. It never reaches the workspace or the record.
   it("remembers the chosen view for this browser only", async () => {
     stubFetch({

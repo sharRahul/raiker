@@ -215,7 +215,7 @@ it("exposes local-processing disclosure and an honest unsupported state", () => 
   expect(screen.getAllByText(/You can keep typing/).length).toBeGreaterThan(0);
 });
 
-// ── BUG-256 — the disclosure has to match the runtime that is actually in use ──
+// ── The disclosure has to match the runtime that is actually in use ──
 
 describe("on-device dictation", () => {
   it("says the audio stays here when the local runtime is the one in use", async () => {

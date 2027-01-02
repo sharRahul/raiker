@@ -1,4 +1,4 @@
-"""Conversation transcript export (BUG-22).
+"""Conversation transcript export.
 
 A transcript that can only be read inside the app is not the owner's — it is
 the app's. This module turns one governed conversation into a file the owner
@@ -24,7 +24,7 @@ route exists precisely so the owner sees it *before* the file is produced:
   below rather than by a rendering engine, so producing one opens no process,
   loads no font file, and reaches no network.
 
-**A declared part is exported as the thing it is (BUG-300).** A turn can declare
+**A declared part is exported as the thing it is.** A turn can declare
 that a section of its answer *is* a table or a series
 (:mod:`raiker.runtime.typed_parts`), and until this an export read the answer as
 one string — so an exported transcript of such a turn showed the raw
@@ -120,7 +120,7 @@ class TranscriptMessage(View):
     status: str | None = None
     sources: tuple[TranscriptSource, ...] = ()
     unresolved_citation_count: int = 0
-    #: BUG-300 — the parts this answer declared, empty when it declared none.
+    #: The parts this answer declared, empty when it declared none.
     #: Empty is the ordinary case and means "render ``text`` as prose", which is
     #: what every renderer below did before the typed channel existed.
     parts: tuple[ContentPart, ...] = ()
@@ -235,7 +235,7 @@ def build_transcript(
                 redact_secret_like_text(summary),
                 (sources_by_turn or {}).get(turn_id, ()),
             )
-            # BUG-300 — split *after* redaction, so a secret pasted into a cell
+            # Split *after* redaction, so a secret pasted into a cell
             # is replaced before the cell becomes a cell. The prompt above is
             # deliberately not split: the typed channel is how a *model*
             # declares the shape of its answer, and an owner who types a fence
@@ -309,7 +309,7 @@ def _field(record: Any, name: str) -> Any:
     return getattr(record, name, None)
 
 
-# ── Declared parts, shared across the three media (BUG-300) ──────────────────
+# ── Declared parts, shared across the three media ──────────────────
 #
 # Each renderer below decides what a table *looks like* in its own medium. What
 # they must not each decide separately is what a part *is*, which is why the
@@ -675,7 +675,7 @@ _LINE_HEIGHT = 14
 _BODY_SIZE = 10
 _MAX_LINES = (_PAGE_HEIGHT - 2 * _MARGIN) // _LINE_HEIGHT
 
-# BUG-300 — a declared table is laid out in Courier, the one base-14 font whose
+# A declared table is laid out in Courier, the one base-14 font whose
 # every glyph is the same width. Columns in a proportional font would need the
 # font's metrics to align, and embedding a metrics table to draw a transcript is
 # exactly the dependency this writer exists to avoid. Courier's advance is 0.6em,
@@ -896,7 +896,7 @@ def _assemble_pdf(page_streams: list[bytes]) -> bytes:
     )
     objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
     objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
-    # Base-14 as well, so a declared table still embeds nothing (BUG-300).
+    # Base-14 as well, so a declared table still embeds nothing.
     objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>")
     objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>")
     for index, stream in enumerate(page_streams):

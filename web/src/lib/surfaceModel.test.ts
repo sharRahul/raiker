@@ -146,7 +146,7 @@ describe("a surface's remembered model", () => {
   });
 });
 
-// UX-MODEL-03 — Reset to default must outlive the page: it clears the
+// Reset to default must outlive the page: it clears the
 // surface's stored preference rather than only the picker's local choice.
 describe("forgetSurfaceModel", () => {
   it("clears the stored preference with an empty profile and model", async () => {

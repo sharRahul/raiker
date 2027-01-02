@@ -1,18 +1,16 @@
 """RAIKER.md — reviewed global and project-root instruction files.
 
-The owner-approved design is in ``docs/architecture/RAIKER_MD_INSTRUCTIONS.md``
-(it began as the plan ``RAIKER_PROJECT_INSTRUCTIONS_DESIGN.md``).
-In short:
+The design in short:
 
 * Two files only: the account's global file under the data folder
   (``.raiker/user-instructions/<user id>/RAIKER.md``) and the project root's
   ``RAIKER.md``. The project's file may import others with a line that is only
   ``@relative/path.md`` (inside the project, up to three deep), and a
   ``RAIKER.md``/``AGENTS.md``/``CLAUDE.md`` in a subfolder (two levels down) is
-  added under its path, as Claude Code reads per-folder files. All of them are
+  added under its path. All of them are
   one source with one digest: a change to any of them asks for a new review. A project root with no ``RAIKER.md``
-  is read for ``AGENTS.md``, then ``CLAUDE.md``, then ``.cursorrules``, then Cursor's
-  ``.cursor/rules`` folder (RU-16), under the same review: one source per project, the
+  is read for ``AGENTS.md``, then ``CLAUDE.md``, then ``.cursorrules``, then another assistant's
+  ``.cursor/rules`` folder, under the same review: one source per project, the
   first present, never merged. The folder's ``.mdc``/``.md`` files are one source, in name order.
 * A project uses file instructions only after the owner turns them on for it.
 * Discovering a file does not approve it. The owner reviews the exact bytes
@@ -42,10 +40,10 @@ from raiker.context.redaction import redact_text
 
 FILENAME: Final = "RAIKER.md"
 #: A project root's names, in order. The first present is the project's file.
-#: ``.cursorrules`` is Cursor's single-file rules. Its ``.cursor/rules`` folder is
+#: ``.cursorrules`` is another assistant's single-file rules. Its ``.cursor/rules`` folder is
 #: the last fallback (:data:`CURSOR_RULES`), read as one source.
 PROJECT_FILENAMES: Final = (FILENAME, "AGENTS.md", "CLAUDE.md", ".cursorrules")
-#: Cursor's rules folder, relative to a project root, and what counts in it.
+#: Another assistant's rules folder, relative to a project root, and what counts in it.
 CURSOR_RULES: Final = ".cursor/rules"
 CURSOR_RULE_SUFFIXES: Final = (".mdc", ".md")
 #: Bumped when what the model is shown for the same bytes changes (the
@@ -229,7 +227,7 @@ def _safe_directory(path: Path) -> bool | None:
 
 
 def _read_cursor_rules(directory: Path) -> FileRead:
-    """Cursor's ``.cursor/rules`` folder as one source, or say why not.
+    """Another assistant's ``.cursor/rules`` folder as one source, or say why not.
 
     Each ``.mdc``/``.md`` file directly in the folder is read pinned, as a
     single file is; they are joined in name order under their names, and the

@@ -84,7 +84,7 @@
   --view-h: 100dvh;
   --view-top: 0px;
   --topbar-h: 56px;
-  /* DESK-06 — room the macOS window buttons (close, minimise, zoom) occupy at
+  /* Room the macOS window buttons (close, minimise, zoom) occupy at
      the window's top-left in Raiker's desktop window. */
   --desktop-window-buttons-w: 80px;
   --desktop-window-buttons-h: 28px;
@@ -130,7 +130,7 @@
   --text-sm: 0.82rem;
   --text-md: 0.9rem;
   --text-base: 1rem;
-  /* QUI-F12 — conversation text's own size, 100% unless Settings › Personalisation
+  /* Conversation text's own size, 100% unless Settings › Personalisation
      says otherwise (applied by `applyAppearance`). */
   --chat-text-scale: 1;
   --text-lg: 1.12rem;
@@ -330,7 +330,7 @@
   --neutral-soft: #efefef;
   --neutral-border: #d3d3d4;
 
-  /* ── Chart series (BUG-288) ──────────────────────────────────────────────
+  /* ── Chart series ──────────────────────────────────────────────
      Six colours for the typed chart part, defined here for the reason every
      other colour is: a component that picks its own cannot follow the theme.
      Ordered so the first two — the pair a two-series chart uses — are the
@@ -413,7 +413,7 @@
 
      A popover sits above a docked tray: a menu is the thing the owner opened
      this moment, a tray is waiting for them. The approval card rises to sit
-     just above a composer (FIXED-621), exactly where a composer's menus open. */
+     just above a composer, exactly where a composer's menus open. */
   /* A persona's mark: its initial on a fill, the same in both themes. */
   --persona-text: #FFFFFF;
   --persona-slate: #475569;
@@ -555,7 +555,7 @@
 
 /* System preference drives the default when the user hasn't chosen. */
 /* ── Large displays ──
-   QUI-L14 — from 1,920 px up, content keeps its maximum widths and the extra
+   From 1,920 px up, content keeps its maximum widths and the extra
    room becomes margin. A larger monitor never makes a line longer or a control
    bigger; work surfaces (Chat, Build, Design, the Knowledge Map) are already
    `width: 100%` and compose the room themselves. */
@@ -960,7 +960,7 @@ code,
   }
 }
 
-/* FIXED-1396 — a route change moves focus to the main landmark so keyboard and
+/* A route change moves focus to the main landmark so keyboard and
    screen-reader users start on the new page (App.svelte). The landmark is a
    focus *target*, not a control: it drew the global ring around the whole
    content area, a blue frame that appeared on some pages and not others. */
@@ -1072,6 +1072,17 @@ time {
 }
 .modal-scrim {
   animation: raiker-scrim var(--motion-enter) var(--ease-enter);
+}
+/* An on-screen keyboard is drawn over the page (`keyboardRoom.ts`). The scrim
+   still covers everything, but what it holds is centred in the part left and
+   scrolls when that is too short, so a dialog's buttons stay in reach. */
+html .modal-scrim.modal-scrim:not(button) {
+  border-bottom: calc(100dvh - var(--view-h)) solid transparent;
+  place-items: safe center;
+  overflow-y: auto;
+}
+dialog.modal-card[open] {
+  bottom: calc(100dvh - var(--view-h));
 }
 .modal-scrim .modal-card,
 .modal-card[role="dialog"] {
@@ -1200,7 +1211,7 @@ dialog.modal-card[open]::backdrop {
   background: var(--surface);
   box-shadow: var(--shadow-2);
 }
-/* FIXED-1403 — a menu entry is a row, not a button. `.menu-item` never reset
+/* A menu entry is a row, not a button. `.menu-item` never reset
    the global button chrome, so overflow menus and the composer's + and Tools
    menus drew every entry as its own bordered, centred box. */
 .menu-item {
@@ -1468,7 +1479,7 @@ dialog.modal-card[open]::backdrop {
   inline-size: 1.05rem;
   block-size: 1.05rem;
   /* …and it has to keep that size. Found 2026-09-05, once the sweeps started
-     covering Settings (FIXED-416): Privacy and Security put their checkbox in a
+     covering Settings: Privacy and Security put their checkbox in a
      `display: flex` row beside a label, and a flex item shrinks by default. At
      390px the labels are long, so the boxes were squeezed back to the user
      agent's own 13px — under the 24px minimum the rule below sets, and at two
@@ -1736,7 +1747,7 @@ dialog.modal-card[open]::backdrop {
   margin-inline-start: calc(var(--control-x) * -0.72);
 }
 
-/* FIXED-1406 — one Settings card, defined once. Each section kept a private
+/* One Settings card, defined once. Each section kept a private
    copy of this rule, and the two that lacked one (Voice, Command downloads)
    rendered as loose text on the page while their neighbours were cards. A
    section's own copy still wins where it tunes the padding.
@@ -1748,6 +1759,12 @@ dialog.modal-card[open]::backdrop {
   border-radius: var(--r-lg);
   padding: var(--card-pad-y, var(--space-4)) var(--card-pad-x, var(--space-4));
   margin-bottom: var(--space-3);
+}
+@media (min-width: 75rem) and (max-height: 56.25rem) {
+  .settings-card {
+    --card-pad-y: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
 }
 .settings-card .card-heading h3 { margin: 0; }
 .settings-card .card-heading { margin-bottom: var(--space-2); }
@@ -1994,7 +2011,7 @@ dialog li { font-size: var(--text-sm); line-height: 1.5; }
   color: var(--accent);
 }
 
-/* QUI-L07 — a segmented control: one choice among a few, side by side, for a
+/* A segmented control: one choice among a few, side by side, for a
    list that would otherwise be several tabs. The pressed segment is marked by
    fill and by `aria-pressed`, never by colour alone. */
 .segmented {
@@ -2019,6 +2036,11 @@ dialog li { font-size: var(--text-sm); line-height: 1.5; }
 }
 .segment:hover {
   color: var(--text-1);
+}
+/* On a phone the choices stay on one line; a longer set scrolls sideways. */
+@media (max-width: 40rem) {
+  .segmented { flex-wrap: nowrap; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .segment { flex: none; padding-inline: 0.6rem; white-space: nowrap; }
 }
 .segment[aria-pressed="true"] {
   background: var(--surface);
@@ -2175,7 +2197,7 @@ dialog li { font-size: var(--text-sm); line-height: 1.5; }
   height: 1.5rem;
 }
 
-/* ── Drop targets (BUG-252) ──
+/* ── Drop targets ──
    Every surface that accepts an upload accepts a dropped file, and says so the
    same way: a dashed accent outline while a file is over it. One rule rather
    than one per surface, because a gesture that looks different in each place
@@ -2268,7 +2290,7 @@ dialog li { font-size: var(--text-sm); line-height: 1.5; }
   outline-offset: 2px;
 }
 
-/* ── Desktop window chrome (DESK-06) ──
+/* ── Desktop window chrome ──
    `data-desktop-shell` is set only inside Raiker's desktop window
    (`lib/desktopShell.ts`). The window has no native title bar: the top bar is
    where it is dragged from, so everything in it that can be pressed opts back
@@ -2397,6 +2419,13 @@ dialog li { font-size: var(--text-sm); line-height: 1.5; }
 :root[data-tight] .composer .composer-upper { grid-area: 1 / 1; padding: 0; }
 :root[data-tight] .composer .bar-right { grid-area: 1 / 2; flex-wrap: nowrap; }
 :root[data-tight] .composer .prompt-input { height: 1.6rem !important; min-height: 0; }
+/* An upright phone with its keyboard up has about half a page. Build's header
+   takes a third of that, so it waits until the keyboard has gone, and a long
+   message scrolls in its box: the button that sends it stays in view. */
+@media (max-width: 40rem) {
+  :root[data-keyboard] .build-header { display: none; }
+  :root[data-keyboard] .composer .prompt-input { max-height: max(3rem, calc(var(--view-h) - 20rem)); overflow-y: auto; }
+}
 @media (max-height: 480px) and (pointer: coarse) {
   :root .composer.working:not(:focus-within) .composer-card {
     display: grid;

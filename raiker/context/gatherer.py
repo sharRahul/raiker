@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 # Capability gates the bundle reports, keyed by the capability the owner actually
 # switches and valued by the model-exposed tools that capability governs.
 #
-# BUG-57: each gate is reported with the tools it governs, so the model never
+# Each gate is reported with the tools it governs, so the model never
 # has to infer from a capability name which tool it covers, and a gate the owner
 # turned on is never reported as off.
 #
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 CAPABILITY_GATE_TOOLS: dict[str, tuple[str, ...]] = {
     "file_write_execution": ("write_file", "edit_file", "create_document"),
     "patch_apply_execution": ("apply_patch",),
-    # B11/BUG-67 — the git write path. The model is told whether it may commit
+    # The git write path. The model is told whether it may commit
     # and whether it may publish *separately*, because they are separate owner
     # decisions: an agent that can commit and cannot push should propose the
     # commit and say so, not attempt a push it will be refused.
@@ -55,7 +55,7 @@ CAPABILITY_GATE_TOOLS: dict[str, tuple[str, ...]] = {
     "connector_outlook_runtime": ("outlook_read",),
     "advisor_model_runtime": ("consult_advisor",),
     "mcp_connector_runtime": ("mcp__<server>__<tool>",),
-    # GEP-04 — delegation answers to a real switch now, so the model has to be
+    # Delegation answers to a real switch now, so the model has to be
     # told about it. A model that does not know delegation is off spends a tool
     # call finding out.
     "subagents": ("spawn_subagent",),
@@ -101,7 +101,7 @@ def _token_estimate(content: str) -> int:
     return max(1, len(content) // 4)
 
 
-# CR-13 — the memory classifier's classes, folded onto the context model's four
+# The memory classifier's classes, folded onto the context model's four
 # levels. The fine class travels in the item's metadata as ``content_class`` so
 # nothing is lost in the folding.
 _CONTENT_CLASS_TO_CONTEXT_SENSITIVITY: dict[str, str] = {
@@ -132,7 +132,7 @@ def _attachment_sensitivity(text: str, declared: str) -> tuple[str, str]:
 
 
 class ContextGatherer:
-    """Builds a bounded, deterministic, safe Phase 1/2 context bundle.
+    """Builds a bounded, deterministic, safe context bundle.
 
     Only safe local metadata is gathered. No graph runtime, semantic search, external
     channel, remote/container/cloud, plugin execution, or scheduled automation context is
@@ -204,7 +204,7 @@ class ContextGatherer:
             store, owner_principal_id, session_id=session_id, turn_id=turn_id
         )
 
-        # MEM-MODE-02 — the owner's ambient-recall mode, with Incognito over
+        # The owner's ambient-recall mode, with Incognito over
         # it. Resolved once so the brief, searched recall, project memory and
         # the disclosure all answer to the same decision.
         disclosure = self._memory_disclosure(store, owner_principal_id, session_id)
@@ -290,7 +290,7 @@ class ContextGatherer:
             return bundle
         return replace(bundle, memory_disclosure=disclosure)
 
-    # --- memory recall mode (MEM-MODE-02) -------------------------------------------
+    # --- memory recall mode -------------------------------------------
 
     @staticmethod
     def _memory_disclosure(
@@ -305,7 +305,7 @@ class ContextGatherer:
             return {}
         mode = store.get_memory_recall_mode(owner_principal_id)
         incognito = store.is_memory_incognito(owner_principal_id)
-        # PA-D02 — a goal step whose execution profile keeps personal memory
+        # A goal step whose execution profile keeps personal memory
         # away from a hosted model recalls nothing, the same as Incognito.
         withheld = session_memory_withheld(store, session_id)
         incognito = incognito or withheld == "incognito"
@@ -357,7 +357,7 @@ class ContextGatherer:
         compact: bool = False,
         lesson_project_id: str | None = None,
     ) -> ContextItem | None:
-        """MEM-BRIEF-01 — the bounded Memory Brief as one context item.
+        """The bounded Memory Brief as one context item.
 
         A small context window gets half the brief (four items, 200 tokens):
         the highest-ranked memories still arrive, and the rest stay reachable
@@ -487,7 +487,7 @@ class ContextGatherer:
         # the model's view until the owner turns incognito off.
         if memory_enabled and store.is_memory_incognito(owner_principal_id):
             memory_enabled = False
-        # MEM-MODE-02 — under Off or Brief only, the project's memories are not
+        # Under Off or Brief only, the project's memories are not
         # listed here: Off recalls nothing ambiently, and Brief only reaches
         # them through the bounded brief, which already admits this project.
         if not include_memory:
@@ -501,7 +501,7 @@ class ContextGatherer:
 
         repository = selected_repository_subpath(store, owner_principal_id)
         if repository:
-            # BD-5 — where the repository is, said as a path. Tool paths are
+            # Where the repository is, said as a path. Tool paths are
             # relative to the workspace, and a model that assumed the repository
             # was the working folder asked for `stats.py`, failed to find it
             # three times, and had its file reads contained.
@@ -510,14 +510,14 @@ class ContextGatherer:
                 f"paths are relative to the workspace, so its file stats.py is {repository}/stats.py."
             )
         if checks:
-            # BR-D01 — the owner's checks. The turn is recorded as verified only
+            # The owner's checks. The turn is recorded as verified only
             # when each ran, exactly as written, after the last change and passed.
             lines.append(
                 "Checks the owner declared for this project. After your last file change, "
                 "run each one exactly as written with the command tool, then report its result:"
             )
             lines.extend(f"- {check}" for check in checks)
-            # The folder a check counts in (BR-D01 wrong-path): the selected
+            # The folder a check counts in (wrong-path): the selected
             # repository's, never the workspace root by accident.
             subpath = repository
             if subpath:
@@ -546,7 +546,7 @@ class ContextGatherer:
             title=f"Project context: {project['name']}",
             content="\n".join(lines),
             # The model must use this path as named; masking an ID-shaped run
-            # folder told it a folder that does not exist (BD-5).
+            # folder told it a folder that does not exist.
             exact=(repository,) if repository else (),
             metadata={
                 "project_id": project_id,
@@ -571,7 +571,7 @@ class ContextGatherer:
         metadata only, keeping raw prompts out of ambient context. The model can
         use the exposed memory tools when it needs the full governed record.
 
-        RAIKER-2020: conversations whose text matches this prompt come first,
+        Conversations whose text matches this prompt come first,
         from anywhere in the owner's history; recency only fills the remaining
         slots, so age alone never puts a matching conversation out of reach.
         """
@@ -817,7 +817,7 @@ class ContextGatherer:
         prompt_text: str,
         owner_principal_id: str | None,
     ) -> ContextItem | None:
-        """B9 — where the code is, ranked against this turn's prompt.
+        """Where the code is, ranked against this turn's prompt.
 
         The files that best answer the prompt and the declarations inside them,
         with line numbers, so ``read_file`` can go straight to the right place
@@ -969,7 +969,7 @@ class ContextGatherer:
     ) -> ContextItem:
         capped = content[: self.config.max_item_chars]
         if source_type == "attachment" and trust_level == "untrusted_external":
-            # CR-13 — an attached file's class comes from what it says, carried
+            # An attached file's class comes from what it says, carried
             # beside its provenance and injection scan. Classified before
             # redaction: a credential that redaction is about to remove is
             # exactly the fact the label must keep.
@@ -1255,7 +1255,7 @@ class ContextGatherer:
             header + text,
             {
                 "kind": "document",
-                # C4 — the name the owner knows this file by. The citation
+                # The name the owner knows this file by. The citation
                 # ledger labels a chip with it, and a chip labelled with an
                 # opaque attachment id would be provenance nobody can read.
                 "filename": str(record.get("filename") or ""),
@@ -1283,7 +1283,7 @@ class ContextGatherer:
         Resolved exactly the way ``evaluate_activation_requirement`` resolves it
         (``raiker/runtime/authority/activation.py``): the principal's own row for
         an account, the latest row otherwise, and no row at all means a fresh
-        install with the runtime on. FIXED-63 left one runtime and one question,
+        install with the runtime on. An earlier change left one runtime and one question,
         so this is a status, not a mode name.
         """
         try:
@@ -1310,11 +1310,11 @@ class ContextGatherer:
         checkpoint_count = store.count_checkpoints(session_id)
         task_count = store.count_tasks(session_id)
         pending_approvals = store.count_pending_approvals(session_id)
-        # BUG-57: nothing here is a fixed string about posture. A constant that
+        # Nothing here is a fixed string about posture. A constant that
         # says everything is off argues the model out of tools the owner enabled
         # before it reads its own schema.
         runtime_status = self._runtime_status(store, owner_principal_id)
-        # §13.1 of the release-readiness review — this item goes to whichever
+        # This item goes to whichever
         # provider answers the turn, hosted ones included. The absolute paths
         # named the owner's account directory and where their encrypted store
         # lives, and no answer needs either: file tools take workspace-relative
@@ -1374,7 +1374,7 @@ class ContextGatherer:
     ) -> ContextItem:
         """Report the owner's live capability gates, named beside the tools they govern.
 
-        BUG-57: each line is read from the same store the Permissions page
+        Each line is read from the same store the Permissions page
         writes, so what the model is told is what the owner decided.
         """
         lines = [
@@ -1505,7 +1505,7 @@ class ContextGatherer:
         self, root: Path, store: SQLiteStore, owner_principal_id: str | None
     ) -> ContextItem:
         candidates = store.list_memory_candidates(owner_principal_id=owner_principal_id)
-        # BUG-71 — read the live gate and decision mode rather than a literal.
+        # Read the live gate and decision mode rather than a literal.
         # This item is what the model quotes when a user asks whether it can
         # remember something, so a hard-coded "read_only" made it contradict the
         # owner's own Permissions page.
@@ -1602,7 +1602,7 @@ class ContextGatherer:
 
     @staticmethod
     def _connector_accounts(store: SQLiteStore, owner_principal_id: str | None, connector_id: str) -> str:
-        """QUI-F07 — the owner's names for this connection's accounts, when there is more than one.
+        """The owner's names for this connection's accounts, when there is more than one.
 
         Labels only, never a credential, so the model can say which account it
         means (``account`` on ``connector_write``) and the approval names it.

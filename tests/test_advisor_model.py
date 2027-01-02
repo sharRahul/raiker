@@ -426,11 +426,11 @@ class TestModelAdvisorApi:
 
 
 class TestAdvisorReadiness:
-    """BUG-82 — the advisor is a second model, and it must be checkable.
+    """The advisor is a second model, and it must be checkable.
 
     It is chosen in the same UI as the chat model and was never readiness-checked:
     no probe, no state, no chip, no row in ``GET /api/model-readiness``. Worse, it
-    resolved its model the way the chat chain did *before* FIXED-139 — from the
+    resolved its model the way the chat chain did *before* it was fixed — from the
     single ``ModelSessionState`` only — so a hosted advisor the owner pinned
     through the UI resolved to the profile's ``<model>`` placeholder and every
     consult was refused ``advisor_model_unresolved``.
@@ -508,7 +508,7 @@ class TestAdvisorReadiness:
         assert view["advisor_profile_id"] == profile_id
         assert view["advisor_model"] == model
         # Never checked yet, and the view says exactly that rather than leaving
-        # the selector silent — which is the state BUG-82 was reported in.
+        # the selector silent — which is the state this guards against.
         assert view["advisor_readiness_state"] == "not_configured"
         assert view["advisor_readiness_remediation"]
 

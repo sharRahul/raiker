@@ -5,9 +5,9 @@ import { signInAsOwner } from "./hosted-provider";
 import { LIVE_BASE as BASE } from "./live";
 
 /**
- * BUG-208 slice A: the guide is reachable from inside the product.
+ * The guide is reachable from inside the product.
  *
- * Before this, `docs/guide/` could only be read from a repository checkout, so
+ * Before this, the user guide could only be read from a repository checkout, so
  * a page header explaining what a project *is* had nowhere to move to. This
  * asserts the destination exists — from the sidebar, and from a deep link — and
  * that a page renders as Markdown rather than as its source.
@@ -22,7 +22,7 @@ test("the guide opens from the gear's window and from a deep link", async ({ pag
     if (m.type() === "error") consoleErrors.push(m.text());
   });
 
-  // BUG-248 — the shared sign-in, which finishes the wizard from whichever of
+  // The shared sign-in, which finishes the wizard from whichever of
   // its five stages a used workspace resumes on. The copy this replaced clicked
   // "Skip for now", a control that no longer exists anywhere in the app, and
   // then assumed the remaining stages came in a fixed order.
@@ -33,8 +33,8 @@ test("the guide opens from the gear's window and from a deep link", async ({ pag
   // work (Core and Knowledge) and everything you set up once moved behind the
   // gear. `getByRole("link", { name: "Guide" })` then waited out its full
   // five-minute timeout for a link that is no longer drawn, and blamed the
-  // click. Same shape as the five sweeps whose route lists had gone stale
-  // (FIXED-416): a harness asserting a shell that had moved under it.
+  // click. Same shape as the five sweeps whose route lists had gone stale:
+  // a harness asserting a shell that had moved under it.
   //
   // The gear's own window is the route now, so this still tests reachability
   // rather than a hash somebody typed — which is what the deep link below is

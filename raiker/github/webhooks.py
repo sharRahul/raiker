@@ -1,11 +1,11 @@
-"""GitHub webhook deliveries to a configured App (ADD-27 GH-43).
+"""GitHub webhook deliveries to a configured App.
 
 Off unless the operator configured the App with webhooks enabled and a webhook
 secret. A delivery is accepted only if all of these hold, checked in order:
 
 1. it is no larger than :data:`MAX_BODY`;
 2. ``X-Hub-Signature-256`` is ``sha256=`` and the HMAC-SHA256 of the raw body
-   under the webhook secret, compared in constant time (P16);
+   under the webhook secret, compared in constant time;
 3. ``X-GitHub-Event`` is one this receiver handles;
 4. ``X-GitHub-Delivery`` has not been seen before (a replay claims nothing);
 5. the installation it names belongs to this App, or is being created.

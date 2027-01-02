@@ -43,14 +43,18 @@ for (const size of SIZES) {
   });
 
   test(`every page fits ${size.name}`, async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
     await page.setViewportSize({ width: 1280, height: 900 });
     await signInAsOwner(page, BASE);
     await page.setViewportSize(size);
     for (const route of ROUTES) {
       await page.goto(`${BASE}/#/${route}`);
       await expect(page.locator("main")).toBeVisible();
-      await page.waitForTimeout(700);
+      // A page still loading proves nothing about the page, and the loading line
+      // itself takes a moment to appear: it has to stay away.
+      const loading = page.locator("main").getByText(/^(Opening this page|Loading|Reading|(Still )?[Cc]hecking)\b.*(…|\.\.\.)$/).filter({ visible: true });
+      let quiet = 0;
+      await expect.poll(async () => (quiet = (await loading.count()) === 0 ? quiet + 1 : 0), { intervals: [250], timeout: 30_000 }).toBeGreaterThanOrEqual(5);
       const spill = await page.evaluate(() => {
         const edge = window.innerWidth + 1;
         const out: string[] = [];

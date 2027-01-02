@@ -1,9 +1,9 @@
-"""Owner-scoped, payload-bound idempotency keys for requests that create (§13.2 item 6).
+"""Owner-scoped, payload-bound idempotency keys for requests that create.
 
 A creating request that is sent twice — a double click, a retry after a dropped
 connection, a tab that resubmitted — made two of whatever it created. For a
 task that is two routines, each running on its own schedule and each able to
-send a message. §13.2 item 6 asks for idempotency keys that are *owner-scoped*
+send a message. The design asks for idempotency keys that are *owner-scoped*
 and *payload-bound*, with a reused key on changed arguments refused.
 
 So a request may carry ``Idempotency-Key``:

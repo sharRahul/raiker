@@ -1,7 +1,7 @@
 /**
  * llama.cpp slot alias -> the library model it serves ("Local GGUF" ->
  * "Qwen3.5-9B"), learnt each time the model profiles are read, so every label,
- * menu and receipt that only holds the alias names the real model (E2E-2).
+ * menu and receipt that only holds the alias names the real model.
  */
 const servedNames = new Map<string, string>();
 
@@ -81,9 +81,9 @@ function word(value: string): string {
 }
 
 /**
- * The models in a provider's catalogue that could answer a turn (BUG-258).
+ * The models in a provider's catalogue that could answer a turn.
  *
- * "Choose where Raiker thinks" listed OpenAI's whole catalogue — 124 entries —
+ * "Choose where Raiker thinks" listed the chat-completions provider's whole catalogue — 124 entries —
  * and *defaulted* to `text-embedding-ada-002`, because the list arrives in the
  * provider's own order and the first entry wins. An owner who accepted the
  * default pinned a model that cannot answer anything, and found out at their
@@ -153,8 +153,7 @@ export function imageCandidates(models: string[]): string[] {
 
 /**
  * What to call the model a profile runs: a llama.cpp slot is named for the
- * library model it serves ("Qwen3.5-9B"), not its alias "Local GGUF"
- * (E2E-2, 2026-11-29).
+ * library model it serves ("Qwen3.5-9B"), not its alias "Local GGUF".
  */
 export function profileModelName(profile: { model: string; served_model_name?: string | null }): string {
   const served = (profile.served_model_name ?? "").trim();

@@ -31,7 +31,7 @@ _SECURITY_HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"permissions-policy", b"geolocation=(), microphone=(self), camera=()"),
 )
 
-#: CR-07 — the one header the review found missing, and the only one that limits
+#: The one header the review found missing, and the only one that limits
 #: what an injected string can *reach* rather than how the browser labels it.
 #:
 #: Everything Raiker's page needs is its own origin. The script bundle, the
@@ -39,7 +39,7 @@ _SECURITY_HEADERS: tuple[tuple[bytes, bytes], ...] = (
 #: default is `'self'` and the exceptions below are each a thing the product
 #: actually does:
 #:
-#: * ``style-src 'self'`` with no inline allowance (BUG-307). The policy first
+#: * ``style-src 'self'`` with no inline allowance. The policy first
 #:   shipped with ``'unsafe-inline'`` on the belief that Svelte writes component
 #:   state into ``style`` *attributes*. It does not: Svelte 5 sets a dynamic
 #:   style through the CSSOM (``element.style.cssText`` and
@@ -141,7 +141,7 @@ class SecurityHeadersMiddleware:
                         headers.append((key, value))
                 if policed and b"content-security-policy" not in existing:
                     headers.append((b"content-security-policy", _CONTENT_SECURITY_POLICY))
-                # BUG-358 — sign-in answers carry tickets, codes and session
+                # Sign-in answers carry tickets, codes and session
                 # cookies; no browser or proxy in between may keep a copy.
                 if no_store and b"cache-control" not in existing:
                     headers.append((b"cache-control", b"no-store"))
@@ -155,11 +155,11 @@ class SecurityHeadersMiddleware:
         await self.app(scope, receive, wrapped)
 
 
-#: DEC-25 — how long a request body may take (see :class:`MaxBodySizeMiddleware`).
+#: How long a request body may take (see :class:`MaxBodySizeMiddleware`).
 BODY_IDLE_SECONDS = 30.0
 BODY_BASE_SECONDS = 30.0
 BODY_MIN_BYTES_PER_SECOND = 64 * 1024
-#: DEC-25 — uploads to a large-body route that may be in flight at once. Each
+#: Uploads to a large-body route that may be in flight at once. Each
 #: may hold tens of megabytes while its route decodes it, so the bound on one
 #: body is not a bound on memory until the number of them is bounded too.
 MAX_CONCURRENT_LARGE_BODIES = 4
@@ -181,7 +181,7 @@ class MaxBodySizeMiddleware:
     paths — used so the attachment-upload endpoint can accept a base64 image
     without loosening the tight default for every other route.
 
-    CR-06 — a declared ``Content-Length`` is a claim by the sender, and the two
+    A declared ``Content-Length`` is a claim by the sender, and the two
     ways of getting past it are the two ordinary ways of sending a body: omit the
     header, or send ``Transfer-Encoding: chunked``, which has no
     ``Content-Length`` at all. Checking the declaration alone would let an
@@ -193,7 +193,7 @@ class MaxBodySizeMiddleware:
     count of bytes received: the body stream is wrapped, and the request is
     refused at the moment it goes over whatever it said it would be.
 
-    DEC-25 — a cap on bytes says nothing about *time*. A sender that dribbles
+    A cap on bytes says nothing about *time*. A sender that dribbles
     one byte every few seconds never crosses it, and holds a connection and a
     route's buffer for as long as it likes. So the body also has a deadline:
     each part must arrive within ``idle_seconds`` of the last, and the whole body
@@ -209,7 +209,7 @@ class MaxBodySizeMiddleware:
     nothing here decompresses, so the byte cap could only count the compressed
     size of whatever a later decoder expanded.
 
-    DEC-25 — the caps bound one body; the routes with a larger cap
+    The caps bound one body; the routes with a larger cap
     (``path_overrides``) can each hold tens of megabytes while they decode, so
     at most ``max_large_bodies`` of them run at once. One more is answered 503
     ``request_body_concurrency_limited`` with ``Retry-After`` before any of it
@@ -245,7 +245,7 @@ class MaxBodySizeMiddleware:
         limit = self._path_overrides.get(str(scope.get("path", "")), self._max_bytes)
         for key, value in scope.get("headers", []):
             if key.lower() == b"content-encoding" and value.strip().lower() not in (b"", b"identity"):
-                # DEC-25 — no route decompresses a request body, so an encoded
+                # No route decompresses a request body, so an encoded
                 # one would reach a JSON parser as bytes it cannot read, and the
                 # cap above would be counting compressed bytes. Refused here, by
                 # name, so a later route that does decompress has to bound the
@@ -371,7 +371,7 @@ SIGN_IN_PATHS: Final = frozenset(
 SESSION_RATE_MULTIPLIER: Final = 5
 
 
-#: How many proven sessions the proxy listener keeps a bucket for (BUG-359).
+#: How many proven sessions the proxy listener keeps a bucket for.
 PROVEN_SESSION_LIMIT: Final = 64
 
 
@@ -426,7 +426,7 @@ class RateLimitMiddleware:
         self._loopback_only = loopback_only
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._last_sweep = time.monotonic()
-        # BUG-359 limit 4 — sessions the auth check has accepted on the proxy
+        # Sessions the auth check has accepted on the proxy
         # listener, by digest, most recent last. Only a credential that was
         # answered without a 401 or 403 earns a bucket of its own, so a forged
         # token per request cannot mint fresh windows: it stays in the shared
@@ -441,7 +441,7 @@ class RateLimitMiddleware:
             peer_is_loopback,
         )
 
-        # BUG-347 — every request on a proxy listener comes from the proxy's
+        # Every request on a proxy listener comes from the proxy's
         # own (loopback) peer, and the address it reports identifies nobody, so
         # they share one bucket of their own rather than this computer's. A
         # private-network listener sees the real peer and keys on it.
@@ -453,11 +453,11 @@ class RateLimitMiddleware:
         return "unknown"
 
     def _safe_loopback_read(self, scope: Scope) -> bool:
-        """Whether this request may bypass the abuse window (BUG-88).
+        """Whether this request may bypass the abuse window.
 
         The socket peer is the only identity considered; a forwarding header
-        never names who the client is. It can only take the exemption away
-        (BUG-347), as does arriving on the proxy listener.
+        never names who the client is. It can only take the exemption away,
+        as does arriving on the proxy listener.
         """
         if not self._loopback_only or str(scope.get("method", "GET")).upper() not in {
             "GET",
@@ -465,7 +465,7 @@ class RateLimitMiddleware:
             "OPTIONS",
         }:
             return False
-        # BUG-347 — a request on the proxy listener, or one carrying forwarding
+        # A request on the proxy listener, or one carrying forwarding
         # headers, is someone else relayed by a proxy, so it is not exempt.
         from raiker.api.proxy_guard import is_local_request
 

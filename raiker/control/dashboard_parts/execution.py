@@ -1,6 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Execution environments: what exists, what is selected, and resetting one
-(GCR-43).
+"""Execution environments: what exists, what is selected, and resetting one.
 
 One part of :class:`raiker.control.dashboard.DashboardService`, which inherits it. Every method
 is typed against the whole store (``self: DashboardService``), so a call into another
@@ -48,7 +47,7 @@ class ExecutionService:
         project_id: str | None,
         user_id: str | None,
     ) -> ExecutionBoundaryView:
-        """DEC-06 step 1 — Project → repository → environment → model, resolved here.
+        """Project → repository → environment → model, resolved here.
 
         ``project_id`` is the one input the client supplies, because Build's
         project travels with each turn rather than living in a server
@@ -91,7 +90,7 @@ class ExecutionService:
                 provider = None
         model = effective.model if effective.model and "<" not in effective.model else None
 
-        # FIXED-1621 — the same rule the git tools apply, so the button names
+        # The same rule the git tools apply, so the button names
         # the folder a turn's git calls will actually use.
         project_repo_label: str | None = None
         if repo is None and project is not None:
@@ -108,7 +107,7 @@ class ExecutionService:
             except Exception:  # noqa: BLE001 — an unreadable grant names no folder
                 project_repo_label = None
 
-        # BUG-316 — where a path or a command that names no folder starts: the
+        # Where a path or a command that names no folder starts: the
         # workspace, unless the project has a folder of its own, which the turn
         # binds to (`TaskTreeAuthority`, `_in_task_copy`).
         works_in = Path(self.store.paths.workspace_root).resolve().name or "this workspace"
@@ -465,7 +464,7 @@ class ExecutionService:
     def set_execution_environment_enabled(
         self: DashboardService, profile_id: str, enabled: bool, owner_principal_id: str
     ) -> ControlResult:
-        """Turn a configured environment off or back on (DEC-11 step 6).
+        """Turn a configured environment off or back on.
 
         Off means three things, in this order: nothing new is placed there —
         command resolution already refuses a disabled profile and never falls
@@ -504,7 +503,7 @@ class ExecutionService:
         *,
         move_to: str | None = None,
     ) -> ControlResult:
-        """Remove a configured environment (DEC-11 step 6).
+        """Remove a configured environment.
 
         "Deletion requires no active references or an explicit migration
         choice." Two things can depend on a profile:
@@ -570,7 +569,7 @@ class ExecutionService:
     def reset_execution_environment(
         self: DashboardService, profile_id: str, session_id: str, *, recreate: bool, owner_principal_id: str
     ) -> ControlResult:
-        """Take a session's persistent boundary away, on the owner's word (BUG-194).
+        """Take a session's persistent boundary away, on the owner's word.
 
         Only a boundary that *is* persistent can be reset, and the refusal says
         which it is: offering the control on a profile that rebuilds itself

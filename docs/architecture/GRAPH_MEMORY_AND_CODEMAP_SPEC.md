@@ -214,6 +214,9 @@ Query types:
 
 Graph nodes/edges must track source file hashes. If files change, affected graph entries become stale until re-indexed.
 
+> Part of the design target: a name here that is not in `EVENT_TYPES`
+> (`raiker/contracts/models.py`) is not emitted.
+
 Events:
 
 - `graph_index_started`

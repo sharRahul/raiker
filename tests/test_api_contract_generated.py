@@ -1,4 +1,4 @@
-"""The contract gate that is derived rather than transcribed (GCR-42).
+"""The contract gate that is derived rather than transcribed.
 
 ``web/src/lib/apiTypes.ts`` is a hand-maintained mirror of the backend DTOs and
 says so in its own header. The guard standing behind it —
@@ -43,7 +43,7 @@ def test_the_gate_actually_pairs_a_meaningful_share_of_the_mirror() -> None:
     source = API_TYPES.read_text(encoding="utf-8")
     interfaces = parse_interfaces(source)
     matched = pairs(interfaces, backend_dataclasses())
-    # OPT-01 — a mirror that became an alias of a generated, verified type is
+    # A mirror that became an alias of a generated, verified type is
     # covered by generation rather than pairing, and counts toward the floor.
     aliased = re.findall(r"^export type (?:\{ \w+ \}|\w+ = \w+);$", source, re.M)
     covered = len(matched) + len(aliased)

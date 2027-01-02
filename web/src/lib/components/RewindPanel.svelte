@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
-   * B18 — the rewind funnel, in one component, wherever the rewind is asked for.
+   * the rewind funnel, in one component, wherever the rewind is asked for.
    *
-   * The executor, the capability and the route have existed since Workstream B:
+   * The executor, the capability and the route have existed since an earlier fix:
    * `POST /api/checkpoints/{id}/restore` raises an ordinary approval for
    * `checkpoint_restore_execution`, and a cross-principal restore takes the
    * human-only lifecycle instead. What did not exist was a way to reach it from
@@ -14,8 +14,6 @@
    * So the funnel lives here rather than in the Checkpoints page, and Chat,
    * Build and Checkpoints all open the same one. A rewind therefore reads
    * identically wherever it is asked for, exactly as a diff does since
-   * FIXED-312.
-   *
    * Three properties this keeps, and they are the reason it is a funnel rather
    * than a button:
    *
@@ -46,7 +44,7 @@
     /** The checkpoint to rewind to, or null when the panel is closed. */
     checkpointId?: string | null;
     subtitle?: string | null;
-    /** QUI-L11 — what made the checkpoint and when, e.g. "File edit · 2 hours ago". */
+    /** What made the checkpoint and when, e.g. "File edit · 2 hours ago". */
     source?: string | null;
     scrollIntoViewOnOpen?: boolean;
     onclose: () => void;
@@ -131,7 +129,7 @@
   {:else if planError}
     <PageState state="error" title="Preflight unavailable" detail={planError} />
   {:else if plan}
-    <!-- QUI-L11 — Recovery shows, before a restore: where the checkpoint came
+    <!-- Recovery shows, before a restore: where the checkpoint came
          from and when, what will be undone, what stays as it is, the safety
          checkpoint, and then Restore — never the dominant button. -->
     {#if source}<p class="source"><Icon name="checkpoints" size="sm" /> {source}</p>{/if}

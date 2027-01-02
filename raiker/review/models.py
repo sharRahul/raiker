@@ -24,7 +24,7 @@ CATEGORIES = frozenset(
 )
 CONFIDENCES = frozenset({"low", "medium", "high"})
 
-# Phase 2.6 review-to-action proposal enumerations. Proposals are safe, in-memory
+# Review-to-action proposal enumerations. Proposals are safe, in-memory
 # descriptions of what *could* be done; they never apply fixes or mutate files.
 PROPOSAL_ACTION_TYPES = frozenset(
     {
@@ -40,7 +40,7 @@ PROPOSAL_ACTION_TYPES = frozenset(
 )
 PROPOSAL_RISK_LEVELS = frozenset({"low", "medium", "high"})
 
-# Phase 3 Slice A proposal lifecycle statuses. None of these imply execution
+# Proposal lifecycle statuses. None of these imply execution
 # approval; ``approved``/``approved_for_execution``/``ready_to_apply``/``execute``
 # are deliberately excluded and must never be added.
 PROPOSAL_LIFECYCLE_STATUSES = frozenset(
@@ -53,7 +53,7 @@ PROPOSAL_LIFECYCLE_STATUSES = frozenset(
     }
 )
 
-# Phase 3 Slice B approval planning preview statuses. These are preview/planning
+# Approval planning preview statuses. These are preview/planning
 # labels only and never imply execution approval.
 APPROVAL_PREVIEW_STATUSES = frozenset(
     {

@@ -1,4 +1,4 @@
-"""RU-11: an owner can withhold memory from one saved conversation."""
+"""An owner can withhold memory from one saved conversation."""
 
 from pathlib import Path
 from typing import Any

@@ -10,7 +10,7 @@ to see it. Three properties this file exists to hold:
    closed for the whole runtime, silently, is not.
 2. **A rule that can never fire has to say so.** ``HOOK_EVENTS`` is what a config
    may name; ``DISPATCHED_HOOK_EVENTS`` is what this build emits. They are equal
-   since BUG-223, and the set is still derived here from the source rather than
+   since that was fixed, and the set is still derived here from the source rather than
    trusted, so it cannot drift from the code the next time they diverge.
 3. **A rule that cannot change an outcome has to say so.** Only ``PreToolUse``
    and ``PreCompact`` decisions are honoured, and only from a handler holding
@@ -135,7 +135,7 @@ def test_from_config_still_refuses_an_invalid_config(workspace: Path) -> None:
         )
 
 
-# ── 1b. The owner can turn every hook off (BUG-222) ─────────────────────────
+# ── 1b. The owner can turn every hook off ─────────────────────────
 
 
 def _disable_hooks(workspace: Path, principal_id: str = "principal_owner") -> None:
@@ -230,7 +230,7 @@ def test_the_published_dispatched_events_match_the_code() -> None:
 def test_every_accepted_event_has_a_summary_and_no_accepted_event_is_dead() -> None:
     assert set(HOOK_EVENT_SUMMARIES) == HOOK_EVENTS
     assert DISPATCHED_HOOK_EVENTS <= HOOK_EVENTS
-    # BUG-223 closed the last gap: every event the schema accepts now has a call
+    # An earlier change closed the last gap: every event the schema accepts now has a call
     # site. The machinery that would report one as dead is kept and still tested
     # below, because what makes a future gap visible is worth more than the fact
     # that there is not one today.
@@ -306,7 +306,7 @@ def test_the_read_model_reports_authority_reach_and_provenance(workspace: Path) 
     assert rules["PostToolUse"]["can_decide"] is False
     assert rules["PostToolUse"]["handlers"][0]["decision_authority"] is False
 
-    # SessionEnd is dispatched now (BUG-223) but still cannot change an outcome:
+    # SessionEnd is dispatched now but still cannot change an outcome:
     # by the time a conversation is being archived or deleted there is nothing
     # left to refuse.
     assert rules["SessionEnd"]["dispatched"] is True

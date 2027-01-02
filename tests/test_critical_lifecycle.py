@@ -1,4 +1,4 @@
-"""Workstream F / Slice F7 (ZT-7) — critical approval lifecycle.
+"""Critical approval lifecycle.
 
 F7 replaces the router's old silent flat-deny of AI-proposed critical actions
 with a parked approval whose resting state is deny:
@@ -13,7 +13,7 @@ These tests pin the whole lifecycle and its invariants:
 * a human *reject*, a TTL *expiry*, a *tampered* payload, or a *revoked* session
   all resolve to deny, and never execute;
 * a human *approve* (with step-up satisfied) executes the target through the
-  Workstream A relay, re-governed at execution time;
+  earlier relay, re-governed at execution time;
 * step-up: an MFA-enrolled human must present fresh verification before approval
   can execute — the approval stays pending until they do ("verify harder");
 * no confirmation can smuggle a critical action past the floor: the relay alone
@@ -142,7 +142,7 @@ def test_ai_critical_action_is_parked_and_owner_notified(tmp_path: Path) -> None
     assert approval is not None
     assert approval["status"] == "pending"
     assert approval["critical"] == 1
-    # Immutable intent + bounded TTL captured at park time (A1 reused).
+    # Immutable intent + bounded TTL captured at park time (reused).
     assert approval["action_payload_sha256"] is not None
     assert approval["expires_at"] is not None
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 #
-# GCR-02 — count the sockets a running `raiker-web` holds open.
+# Count the sockets a running `raiker-web` holds open.
 #
 # Provider validation used to construct a live provider and drop it, and both
-# the Anthropic and OpenAI-compatible providers create an `httpx.AsyncClient`
+# the hosted model providers create an `httpx.AsyncClient`
 # in `__post_init__` when none is supplied. Their execution methods close it in
 # `finally`; the validation paths never did. So repeated model selection and
 # launch validation left unclosed clients and their connection pools behind.

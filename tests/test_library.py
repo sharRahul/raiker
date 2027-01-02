@@ -1,4 +1,4 @@
-"""The Library and Pin to project (Quiet UI 06, QUI-F15; 04, Block toolbar).
+"""The Library and Pin to project (from a block's toolbar).
 
 What these hold:
 

@@ -1,4 +1,4 @@
-"""Production critical-risk classification (User-Centric Zero Trust, ZT-7 / F6).
+"""Production critical-risk classification (User-Centric Zero Trust).
 
 Historically ``RiskLevelValue.CRITICAL`` was assigned only in tests, so the
 router's critical floor had no production callers. This module is the canonical,
@@ -8,8 +8,8 @@ during risk resolution and elevates any matching action to the critical floor �
 where its resting state is deny and only a notified human may resolve it.
 
 The table is **data, not scattered conditionals**. An action is critical when it
-matches any of the five criteria from the plan (each carries a stable code and a
-ZT reference so coverage is traceable):
+matches any of the five criteria below (each carries a stable code and a
+reference so coverage is traceable):
 
 * **(a)** enabling or relaxing Tier-2 execution (shell / process / network /
   web-fetch), including threat-model acknowledgments and confirmation-token
@@ -20,7 +20,7 @@ ZT reference so coverage is traceable):
   :data:`CRITICAL_EXTERNAL_SEND_UNRESOLVED`;
 * **(c)** a checkpoint restore that would overwrite changes made by a *different*
   principal since the checkpoint — :data:`CRITICAL_CROSS_PRINCIPAL_RESTORE`;
-* **(d)** creating or broadening a standing approval grant (F3) —
+* **(d)** creating or broadening a standing approval grant —
   :data:`CRITICAL_GRANT_MUTATION`;
 * **(e)** any operation on vault/credential material or on an egress allowlist —
   :data:`CRITICAL_VAULT_OR_EGRESS`.
@@ -69,7 +69,7 @@ class CriticalMatch:
 TIER2_CAPABILITIES: frozenset[str] = frozenset({
     "shell_execution",
     "process_execution",
-    # BUG-308 — relaxing code-with-the-host's-network is relaxing shell.
+    # Relaxing code-with-the-host's-network is relaxing shell.
     "host_network_code_execution",
     "web_fetch",
 })
@@ -99,7 +99,7 @@ _RELAXED_GATE_STATES: frozenset[str] = frozenset({
 })
 
 # External send / calendar-invite action types whose recipients are checked
-# against the account allowlist (Workstream E). An empty allowlist means every
+# against the account allowlist. An empty allowlist means every
 # recipient is non-allowlisted → fail-closed critical.
 _EXTERNAL_SEND_ACTIONS: frozenset[str] = frozenset({
     "email_send",
@@ -110,7 +110,7 @@ _EXTERNAL_SEND_ACTIONS: frozenset[str] = frozenset({
 })
 
 # Argument keys that carry one or more recipient/attendee identities, at any
-# depth (CR-11). Compared case-insensitively. The flat seven were the whole
+# depth. Compared case-insensitively. The flat seven were the whole
 # contract once; a connector that nests its recipients — ``message.to``,
 # ``attendees: [{"email": ...}]``, ``toRecipients: [{"emailAddress": ...}]`` —
 # or names them differently would have yielded an empty set and read as "sends
@@ -206,7 +206,7 @@ def _recipient_fields(arguments: Mapping[str, Any]) -> tuple[list[str], int, int
     return identities, unresolved, fields
 
 
-# Standing-grant mutation action types (F3). Grants are *born* from a critical,
+# Standing-grant mutation action types. Grants are *born* from a critical,
 # human-decided action — that is what makes their later unprompted use legitimate.
 _GRANT_MUTATION_ACTIONS: frozenset[str] = frozenset({
     "standing_grant_create",
@@ -288,7 +288,7 @@ def classify_critical(
     if action_type in _EXTERNAL_SEND_ACTIONS:
         recipients, unresolved, _fields = _recipient_fields(args)
         if not recipients:
-            # CR-11 — a send whose destination cannot be read is not a send to
+            # A send whose destination cannot be read is not a send to
             # nobody. Fail closed: the human-confirmation floor sees it.
             return CriticalMatch(
                 code=CRITICAL_EXTERNAL_SEND_UNRESOLVED,

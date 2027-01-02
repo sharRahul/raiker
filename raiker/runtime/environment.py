@@ -64,13 +64,13 @@ TIMEZONE_SETTING = "general.timezone"
 #: the key above. Written by the web app on first sight of a new device value.
 DEVICE_TIMEZONE_SETTING = "general.device_timezone"
 
-#: Presentation only (ENV-DECISION-05). Locale decides `7 September 2026` versus
-#: `September 7, 2026`; it decides nothing about scheduling — and, since DEC-21
+#: Presentation only. Locale decides `7 September 2026` versus
+#: `September 7, 2026`; it decides nothing about scheduling — and, since that was fixed
 #: General, nothing a model is told either. The interface reads it; the bundle
 #: does not.
 LOCALE_SETTING = "general.language"
 
-#: DEC-21 General — the language the owner wants answers in, the one language
+#: The language the owner wants answers in, the one language
 #: setting that reaches a model. Separate from the date format above and from
 #: the speech language, which are about the interface and the microphone.
 ANSWER_LANGUAGE_SETTING = "general.answer_language"
@@ -135,7 +135,7 @@ class EnvironmentContext:
     day_of_week: str
     utc_offset: str
     display_date: str
-    #: DEC-21 General — the owner's answer language as a code from
+    #: The owner's answer language as a code from
     #: :data:`ANSWER_LANGUAGES`, or ``None`` to follow each message.
     answer_language: str | None = None
     location: str | None = None
@@ -170,7 +170,7 @@ class EnvironmentContext:
     def model_dict(self) -> dict[str, Any]:
         """The bundle as a model may see it: :meth:`to_dict` without the place.
 
-        DEC-21 General — the owner's default weather location is for the
+        The owner's default weather location is for the
         weather lookup and the Settings page that shows it; a model is told
         only whether one is set.
         """
@@ -183,7 +183,7 @@ class EnvironmentContext:
         """The bundle as the model reads it.
 
         ``compact`` is for a model whose context window is 16,384 tokens or
-        less (FIXED-1436 / FIXED-1464 carry the rest of the small-window
+        less (other modules shorten the rest of the small-window
         prompt): the same facts and the same rule in three lines, about a third
         of the tokens. Nothing a turn needs to resolve a relative date is
         dropped; only the restated labels and provenance prose are.
@@ -227,7 +227,7 @@ class EnvironmentContext:
                 "the owner asks for another language"
             )
         if self.location:
-            # DEC-21 General — that a default exists, never the place. The
+            # That a default exists, never the place. The
             # place goes to the weather service when a weather lookup omits
             # one, and nowhere else: Settings promises it is used only then,
             # and every turn to a hosted model would otherwise carry it.

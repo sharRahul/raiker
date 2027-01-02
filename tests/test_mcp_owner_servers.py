@@ -1,7 +1,7 @@
-"""MCP-HOST — a server the owner registers runs as the owner, as in Claude Code and Codex.
+"""a server the owner registers runs as the owner.
 
-Claude Code's sandbox "covers shell commands only"; its local MCP servers "run
-with your full access", governed by permission rules on each tool. Codex governs
+Another assistant's sandbox "covers shell commands only"; its local MCP servers "run
+with your full access", governed by permission rules on each tool. The subscription client governs
 MCP tools by per-tool approval and allow/deny lists. Raiker now does the same:
 an owner-registered stdio server starts with its own command outside the command
 sandbox, so it can drive the applications it exists to drive; a server Raiker
@@ -188,7 +188,7 @@ def test_an_action_cannot_run_another_command_under_an_owner_servers_name(
 def test_a_server_the_owner_allows_is_offered_while_others_still_ask(
     tmp_path: Path, mode: str, call_mode: str, offered: bool, trusted_asks: bool
 ) -> None:
-    """MCP-HOST — Codex's per-server approval mode, Claude Code's per-server allow rule.
+    """The subscription client's per-server approval mode, another assistant's per-server allow rule.
 
     Under Ask every server's tools are offered and each call asks, unless the
     owner let that server run without asking; Deny offers nothing."""

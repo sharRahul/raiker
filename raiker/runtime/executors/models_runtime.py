@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from raiker.runtime.authority.router import GovernedAction
     from raiker.storage.sqlite import SQLiteStore
 
-# Phase 4 slice 7: hosted / private-network model runtime.
+# Hosted / private-network model runtime.
 #
 # These executors govern the *connectivity* side of off-machine model access:
 # a bounded, metadata-only check that one of the owner's saved model
@@ -231,7 +231,7 @@ Embedder = Callable[[str, str, str], "EmbeddingResponse"]
 _MAX_EMBED_TEXT_LEN = 20000
 _PREVIEW_LEN = 120
 
-# CR-04 — sensitivity is read from the text, not taken from the caller.
+# Sensitivity is read from the text, not taken from the caller.
 #
 # The embed path accepted an action-supplied ``sensitivity`` and checked only
 # that it was a string, so ``"public"`` on a credential sent the credential to a
@@ -378,7 +378,7 @@ class ModelProviderExecutor:
         embedding_model = f"{provider}:{provider_model}"
         content_hash = VectorIndex.compute_content_hash(text)
         if operation == "embed_query":
-            # MEM-10 read half. A search vector is useful only for this search:
+            # A search vector is useful only for this search:
             # persisting it would turn every question into a memory record, and
             # putting it in artifacts would copy a high-dimensional derivative
             # of owner text into the durable audit log. Return it only through
@@ -440,7 +440,7 @@ class ModelProviderExecutor:
         )
 
     def _index_memories(self, action: GovernedAction, principal: Principal) -> ExecutionResult:
-        """MEM-10 - build a semantic recall space out of the memories that exist.
+        """Build a semantic recall space out of the memories that exist.
 
         ``project_memory`` embeds one named memory, which is the right shape for
         a turn and the wrong one for an owner: a workspace with two hundred

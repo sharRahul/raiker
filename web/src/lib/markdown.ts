@@ -18,7 +18,7 @@
  *    fixed allowlist, and `href`, which must match `http(s):` or `mailto:` or
  *    the link is downgraded to plain text. `javascript:`, `data:` and
  *    `vbscript:` URLs can never be emitted. A caller that owns its own text may
- *    additionally opt in to in-app `#/…` addresses (`inAppLinks`, BUG-301);
+ *    additionally opt in to in-app `#/…` addresses (`inAppLinks`);
  *    that form carries no colon, so it cannot express a scheme, and the option
  *    is off for every model-authored answer.
  * 3. **No remote fetches.** Images render as a labelled link, never an `<img>`,
@@ -85,7 +85,7 @@ export function escapeHtml(text: string): string {
 const SAFE_URL = /^(?:https?:\/\/|mailto:)\S+$/i;
 
 /**
- * BUG-301 — an address inside this app, accepted only when the caller opts in.
+ * An address inside this app, accepted only when the caller opts in.
  *
  * The guide's chapters point at each other, and a caller that owns its own
  * content (`HelpPanel`, which resolves those references against the chapter
@@ -113,7 +113,7 @@ const BLOCK_MARKERS = {
 };
 
 /**
- * C6 — the citation ids this render is allowed to turn into chips.
+ * the citation ids this render is allowed to turn into chips.
  *
  * Module-scoped because `renderInline` is reached from a dozen block emitters
  * and threading an option through all of them would be worse than one variable
@@ -125,7 +125,7 @@ const BLOCK_MARKERS = {
 let activeCitations: ReadonlySet<string> = new Set();
 
 /**
- * BUG-301 — whether this render may emit an in-app address.
+ * Whether this render may emit an in-app address.
  *
  * Module-scoped for the same reason `activeCitations` is: one synchronous pass
  * sets it and clears it, which is cheaper than threading an option through a
@@ -141,7 +141,7 @@ export interface MarkdownOptions {
   /** Source ids that may render as clickable chips. Anything else stays text. */
   citations?: ReadonlySet<string>;
   /**
-   * BUG-301 — allow `#/…` addresses inside this app to become anchors.
+   * Allow `#/…` addresses inside this app to become anchors.
    *
    * Off by default and off for every model-authored answer. The one caller
    * that sets it is the Guide, whose text ships with the build and whose
@@ -302,7 +302,7 @@ function renderFence(
   const token = named ? language.toLowerCase() : "";
   const source = body.join("\n");
 
-  // BUG-23 — every block carries a language label and a keyboard-operable copy
+  // Every block carries a language label and a keyboard-operable copy
   // action, and its contents are highlighted by the locally-shipped grammar
   // scanner. The rules of this file are unchanged: the classes below are
   // literals, `data-lang` is the normalised token matched against
@@ -310,7 +310,7 @@ function renderFence(
   // emits. The copy button carries no handler — Markdown.svelte delegates one
   // click listener on the wrapper, so no source-derived script can ride along.
   const label = named ? languageLabel(language) : "Code";
-  // BUG-23 / composer polish — the copy action is a glyph, not a word. A
+  // The copy action is a glyph, not a word. A
   // transcript full of "Copy code" reads as chrome competing with the answer;
   // the icon is the same affordance, quieter, and still fully labelled for a
   // screen reader and a tooltip. All three states ship in the markup and CSS

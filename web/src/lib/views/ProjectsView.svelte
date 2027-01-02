@@ -75,7 +75,7 @@
 
 
   let detail = $state<ProjectDetail | null>(null);
-  /** QUI-L11 — this project's recent activity, read when Evidence opens. */
+  /** This project's recent activity, read when Evidence opens. */
   let projectActivity = $state<EventView[] | null>(null);
   let activityError = $state<string | null>(null);
   let activityFor = "";
@@ -98,7 +98,7 @@
     );
   });
   /**
-   * REM-PROJ-02 — the project's own sections, rather than one long column.
+   * The project's own sections, rather than one long column.
    *
    * The detail stacked context, files, sessions, images, tasks and checkpoints
    * on top of each other, all open, every time: an owner who came to read the
@@ -115,7 +115,7 @@
     { id: "overview", label: "Overview" },
     { id: "files", label: "Files" },
     { id: "work", label: "Work" },
-    // QUI-F15 — the project's Library: its images, then everything else made
+    // The project's Library: its images, then everything else made
     // in it (documents, designs, pinned blocks, pull requests).
     { id: "assets", label: "Project library" },
     { id: "evidence", label: "Evidence" },
@@ -131,7 +131,7 @@
    * is saved.
    */
   let contextBaseline = $state("");
-  // BR-D01 — the project's checks, one command per line, and as they were read.
+  // The project's checks, one command per line, and as they were read.
   let checksText = $state("");
   let checksBaseline = $state("");
   const CHECKS_PLACEHOLDER = ["pytest -q", "npm test"].join("\n");
@@ -141,7 +141,7 @@
   );
   let detailError = $state<string | null>(null);
   /*
-   * BUG-282 — the images made while this project was the working one.
+   * The images made while this project was the working one.
    *
    * `POST /api/images` carries `project_id` now, so a generated picture belongs
    * somewhere; this is the half that makes the belonging visible. The filter is
@@ -172,7 +172,7 @@
     else contextDrafts.delete(id);
   }
 
-  // UX-PROJ-06 / UX-PROJ-07 — the project a lifecycle dialog is open for.
+  // The project a lifecycle dialog is open for.
   let moveTarget = $state<ProjectView | null>(null);
   let deleteTarget = $state<ProjectView | null>(null);
 
@@ -181,7 +181,7 @@
   let archiveError = $state<string | null>(null);
 
   /*
-   * UX-PROJ-09 — "current" is one thing: the Work project every composer reads,
+   * "current" is one thing: the Work project every composer reads,
    * never the account-level selection the server also keeps. "Recently active"
    * (when work last happened) and "archived" (whether the project takes new
    * work) are separate facts.
@@ -190,7 +190,7 @@
   const WORK_MODE_NAMES = { "new-chat": "Chat", build: "Build", design: "Design" } as const;
 
   /*
-   * UX-PROJ-05 — archived projects have their own list.
+   * Archived projects have their own list.
    *
    * Archive kept every card exactly where it was, so archiving looked like it
    * had done nothing and there was no way back. Active and Archived are two
@@ -205,7 +205,7 @@
   const currentProject = $derived(
     activeProjects.find((p) => p.project_id === currentProjectId) ?? null,
   );
-  // BUG-251 — the folder can be browsed to. Typing an absolute path is still
+  // The folder can be browsed to. Typing an absolute path is still
   // allowed; it is no longer the only way.
   let browsing = $state(false);
 
@@ -247,7 +247,7 @@
   /*
    * "New chat in this project" opens Chat in that project.
    *
-   * RR-PROJECT-01 — *what a turn may retrieve* and *where the conversation is
+   * *what a turn may retrieve* and *where the conversation is
    * filed* are different things, and only the first is a boundary. This sets
    * the shared Work project — filing, visible in the composer's picker before
    * Send, re-filing nothing that exists — and retrieval stays owner-wide.
@@ -285,7 +285,7 @@
       if (checksText === submittedChecks) checksText = checksBaseline;
     } catch (e) {
       if (e instanceof ApiError && e.reasonCode === "project_conflict") {
-        // §13.2 item 6 — nothing was written, and the owner's text is kept.
+        // Nothing was written, and the owner's text is kept.
         contextErrors[id] =
           `Not saved: ${selected.project.name}'s context was changed somewhere else since this page opened it. ` +
           "Your draft is kept. Reopen the project and compare with the latest saved context before saving.";
@@ -323,7 +323,7 @@
     creating = true;
     createError = null;
     try {
-      // RU-21 — a new project is its own folder under ~/Raiker Projects.
+      // A new project is its own folder under ~/Raiker Projects.
       await api.createProject(name, null, true, true);
       newName = "";
       await load();
@@ -422,7 +422,7 @@
   });
 
   /*
-   * NEW-PROJ-01 — which selection a response belongs to.
+   * Which selection a response belongs to.
    *
    * A project home is four independent reads — the detail, the files, the tasks
    * and the images — sharing one set of view variables. Invariant: everything
@@ -454,7 +454,7 @@
     // The three reads are independent, so they run together and each count
     // settles the moment its own read lands. Read one after another, a slow
     // gallery kept *Loading file count…* on screen long after the files had
-    // arrived (2026-11-15 round, RT-1115-05).
+    // arrived (2026-11-15 round).
     const filesRead = (async () => {
       try {
         const loaded = await api.projectFiles(projectId);
@@ -614,7 +614,7 @@
     }
   }
 
-  /** QUI-F13 — this project, in a window of its own (desktop only). */
+  /** This project, in a window of its own (desktop only). */
   function openProjectWindow(projectId: string) {
     desktopBridge()?.openWindow?.(`#/projects?project=${encodeURIComponent(projectId)}`);
   }
@@ -626,7 +626,7 @@
   }
 
   /**
-   * UX-BUILD-05 — open the project a `#/projects?project=<id>` link names.
+   * Open the project a `#/projects?project=<id>` link names.
    *
    * Build, Chat, Design and Tasks name the Project a turn runs inside and link
    * to it; this is the half that makes the link land. An id that names no owned
@@ -715,11 +715,11 @@
   {#if createError}
     <span class="error" role="alert">{createError}</span>
   {/if}
+  <p use:explain class="sub where-hint" data-testid="project-folder-hint">
+    A new project gets its own folder in <code>Raiker Projects</code> in your home folder, so you can open it in
+    your own editor too.
+  </p>
 </form>
-<p use:explain class="sub where-hint" data-testid="project-folder-hint">
-  A new project gets its own folder in <code>Raiker Projects</code> in your home folder, so you can open it in
-  your own editor too.
-</p>
 
 {#if attachOpen}
   <form
@@ -810,7 +810,7 @@
         onselect={(id: string) => (listView = id as ListView)}
         label="Which projects to show"
       />
-      <!-- UX-PROJ-09 — the one "current", said once, with what it means. -->
+      <!-- The one "current", said once, with what it means. -->
       <p class="current-line" role="status">
         {#if currentProject !== null}
           <strong>Current project:</strong> {currentProject.name} — new chats, Build work and
@@ -840,7 +840,7 @@
         />
       </div>
     {/if}
-    <!-- FIXED-1431 — QUI-L12: projects are rows, like threads and goals, so
+    <!-- Projects are rows, like threads and goals, so
          Work's three lists read the same way and a long list scans down one
          edge instead of across a grid. -->
     <div class="project-list" id={`panel-${listView}`} role="tabpanel" aria-labelledby={`tab-${listView}`}>
@@ -883,12 +883,15 @@
                  rather than inside the sentence about the work.
                  The counts and the age use the shared work vocabulary, in
                  the order a thread and a task use. -->
+            <!-- A folder named like its project is not named twice. -->
+            {#if (p.root_kind === "attached" ? p.root_label : p.root_subpath) !== p.name}
             <code
               class="project-root mono"
               title={p.root_kind === "attached"
                 ? "Build edits a copy of this folder. If it is a git repository, Build's git tools work here; commits and pushes still ask. Detach the folder to end that."
                 : undefined}
             >{p.root_kind === "attached" ? p.root_label : p.root_subpath}</code>
+            {/if}
             <WorkMeta
               detail={`${p.session_count} chat${p.session_count === 1 ? "" : "s"}`}
               activityAt={p.is_archived
@@ -901,7 +904,7 @@
                   : "created"}
             />
           </button>
-          <!-- REM-PROJ-01 / UX-PROJ-02 — five actions at equal weight is not a
+          <!-- Five actions at equal weight is not a
                card, it is a menu with the lid off. "Start in Build", "New chat",
                "Archive", "Move" and "Delete" each looked like the thing to press
                next, so the two an owner wants many times a day sat beside the
@@ -949,7 +952,7 @@
                     run: () => void archiveProject(p),
                   },
                   { label: "Move…", run: () => (moveTarget = p) },
-                  // QUI-F13 — the desktop window can show a project in a
+                  // The desktop window can show a project in a
                   // second window beside the first.
                   ...(desktopBridge()?.openWindow
                     ? [{ label: "Open in new window", run: () => openProjectWindow(p.project_id) }]
@@ -1044,7 +1047,7 @@
         {#if detailSection === "overview"}
         <h3 class="kicker">Project context</h3>
         <p class="sub">Instructions and shared files are included only in chats already assigned to this project. Project memory follows this folder's setting or its nearest ancestor.</p>
-        <!-- REM-PROJ-02 — the two context fields as two fields. A `<textarea>`
+        <!-- The two context fields as two fields. A `<textarea>`
              sizes itself from its `cols` default, so it sat at about a fifth of
              the card with the memory control beside it, reading as a caption on
              a dropdown rather than as the project's instructions. -->
@@ -1066,7 +1069,7 @@
           </select>
         </label>
         </div>
-        <!-- UX-PROJ-04 — the files every chat here can read, by name. The
+        <!-- The files every chat here can read, by name. The
              ids are provenance, kept one disclosure away for anyone tracing
              a record, never the label. -->
         <h4 class="mini-h">Shared files</h4>
@@ -1120,7 +1123,7 @@
         <!-- The overview ends with what the project *is*: how many of each kind
              of thing is under it, so a section is opened deliberately rather
              than to find out whether it holds anything. -->
-        <!-- QUI-F21 — what work filed here may reach. -->
+        <!-- What work filed here may reach. -->
         <ProjectLimits projectId={detailProjectId} />
         <!-- RAIKER.md — reviewed global and project-root instruction files. -->
         <InstructionFiles projectId={detailProjectId} />
@@ -1148,7 +1151,7 @@
         {#if detail.sessions.length === 0}
           <p class="sub">No chats yet — start one with New chat and it is filed here.</p>
         {:else}
-          <!-- UX-PROJ-08 — a row is the conversation: its title, where it was
+          <!-- A row is the conversation: its title, where it was
                done, how long it is and when it last moved, and pressing it
                resumes it on the surface that owns it. -->
           <ul class="session-rows">
@@ -1188,10 +1191,10 @@
           <a class="cross-link" href="#/tasks">Open Tasks</a>
         {/if}
 
-        <!-- BUG-282 / the Work project — "generated images belong to the Project
+        <!-- "generated images belong to the Project
              automatically when created there". They are material, so they sit
              with the project's own things rather than in a gallery of their
-             own; REM-PROJ-02 gives them the Assets section beside Files. -->
+             own; this gives them the Assets section beside Files. -->
         {:else if detailSection === "assets"}
         <h3 class="kicker">Images</h3>
         {#if imagesLoading}
@@ -1203,7 +1206,7 @@
             No images yet — pictures generated in Design while this is the current project land here.
           </p>
         {:else}
-          <!-- NEW-PROJ-02 — the strip showed eight pictures and offered no way
+          <!-- The strip showed eight pictures and offered no way
                to open one of them: the only continuation was a bare `#/design`,
                so finding the image you had just been looking at meant searching
                the whole account's Design history for it. Each one is now a link
@@ -1257,7 +1260,7 @@
           </ul>
           <a class="cross-link" href={`#/checkpoints?project=${encodeURIComponent(detail.project.project_id)}`}>Open Recovery for this project</a>
         {/if}
-        <!-- QUI-L11 — what happened in this project, newest first, from the
+        <!-- What happened in this project, newest first, from the
              same audit record Diagnostics › Audit log reads. -->
         <h3 class="kicker">Activity</h3>
         {#if projectActivity === null}
@@ -1388,6 +1391,9 @@
     margin-bottom: var(--space-4);
     flex-wrap: wrap;
   }
+  /* Opened, the explanation takes the line under the controls. */
+  .create-row .where-hint { flex: 1 0 100%; margin: 0; }
+  .attach-form { margin-bottom: var(--space-4); }
   .create-row .input {
     max-width: 22rem;
   }
@@ -1565,7 +1571,7 @@
   .checks-input { min-height: 4rem; font-family: var(--font-mono); font-size: var(--text-sm); }
   .saved-context { white-space: pre-wrap; overflow-wrap: anywhere; }
   .context-field > span.sub { font-weight: 400; }
-  /* REM-PROJ-02 — the project's counts, so a section is opened deliberately
+  /* The project's counts, so a section is opened deliberately
      rather than to find out whether it holds anything. */
   .section-counts {
     display: flex; flex-wrap: wrap; gap: var(--space-4);

@@ -1,4 +1,4 @@
-"""BUG-88 — what the Knowledge Map may see, and what it may copy.
+"""What the Knowledge Map may see, and what it may copy.
 
 The source picker used to browse the workspace root, so opening it listed
 everything under the Raiker installation and offered any of it for indexing.
@@ -188,7 +188,7 @@ class TestGrants:
         assert "brain_source_folder_granted" in by_type
         assert "brain_source_folder_revoked" in by_type
         # The audit log is account-scoped, so these reach the page an owner
-        # opens to confirm exactly this (FIXED-151).
+        # opens to confirm exactly this.
         visible = {event.event_type for event in service.list_events(user_id="user_a")}
         assert {"brain_source_folder_granted", "brain_source_folder_revoked"} <= visible
 

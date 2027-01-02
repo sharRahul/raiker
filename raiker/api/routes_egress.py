@@ -67,7 +67,7 @@ class GitGrantRequest(StrictRequest):
     scope: str = Field(default="once")
     session_id: str | None = None
     reason: str = Field(default="", max_length=500)
-    # GH-17 — what the grant lends for. Each one left out is not narrowed.
+    # What the grant lends for. Each one left out is not narrowed.
     operation: Literal["push", "fetch"] | None = None
     repository: str | None = Field(default=None, max_length=200)
     branch: str | None = Field(default=None, max_length=255)
@@ -220,7 +220,7 @@ async def test_blocklist(
         # The addresses are the evidence for the verdict; they are the machine's
         # own DNS answer, not content from the host.
         "addresses": list(decision.addresses),
-        # DEC-21 — the verdict in words, and which rule (from which of the
+        # The verdict in words, and which rule (from which of the
         # three sources) said it, so a refusal can be acted on without reading
         # a reason code or guessing which list it is on.
         "explanation": "" if decision.allowed else _explanation(decision.reason_code),

@@ -1,4 +1,4 @@
-"""TOOL-01 — what happened to this conversation's background commands.
+"""What happened to this conversation's background commands.
 
 A command started with ``run_command`` in the background used to be known to a
 later turn only if the model remembered to poll ``background_run``. Each turn
@@ -41,7 +41,9 @@ def background_notice(
     finished: list[str] = []
     running: list[str] = []
     for run in runs:
-        if getattr(run, "turn_id", "") == turn_id:
+        # A foreground run holds no lease. Named here, one that hit its time
+        # limit reads as a background run that failed.
+        if getattr(run, "turn_id", "") == turn_id or run.lease_expires_at is None:
             continue
         state = str(getattr(run.state, "value", run.state))
         label = f"`{run.safe_display}` (run {run.run_id})"

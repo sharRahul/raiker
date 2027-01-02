@@ -1,7 +1,7 @@
 <script lang="ts">
-  // BUG-40 — the menu-bar control, in the app.
+  // The menu-bar control, in the app.
   //
-  // `docs/architecture/DESKTOP_DISTRIBUTION_DESIGN.md` asks for a tray/menu-bar control that
+  // The owner needs a tray/menu-bar control that
   // shows running / paused / needs attention / stopped and offers Open, Pause,
   // Restart and Quit, with quitting reporting waiting work before it stops.
   // This is that control, mounted in the top bar rather than in the OS tray: a
@@ -11,7 +11,7 @@
   // a signed installer to get. "Open Raiker" is the one tray action with no
   // meaning here: you are already looking at it.
   //
-  // BUG-44 adds the other half of "understand whether it is running": what
+  // This adds the other half of "understand whether it is running": what
   // *this* Raiker is. A signed release from a channel, an unsigned test build,
   // or a source checkout — read from the record the build wrote inside the
   // artifact, so the panel cannot claim provenance the installation does not
@@ -39,7 +39,7 @@
 
   let host = $state<HostStatusView | null>(null);
 
-  // BUG-358 — the running host's own account of how it is reached.
+  // The running host's own account of how it is reached.
   function accessLine(access: HostStatusView["access"] | undefined): string {
     if (!access || access.mode === "local" || access.address === null) {
       return access?.state === "pending_restart"
@@ -142,7 +142,7 @@
     source_checkout: "neutral",
     no_channel: "neutral",
     unsigned_build: "neutral",
-    // REM-SET-UPDATES — an installation nobody has checked is unknown, not
+    // An installation nobody has checked is unknown, not
     // current. It reached this map as `up_to_date` and was drawn in the same
     // tone as a host that had asked and been told there was nothing newer.
     not_checked: "neutral",
@@ -190,7 +190,7 @@
     (trigger ?? returnFocusTo)?.focus();
   }
 
-  // RU-13 — register the per-user host from here, not only from a terminal.
+  // Register the per-user host from here, not only from a terminal.
   async function keepRunning(action: "install" | "uninstall") {
     busy = true;
     notice = null;
@@ -294,7 +294,7 @@
                prose at the foot of the navigation rail, which is chrome saying
                the same thing on every page whether or not it is what the owner
                came to check. It belongs with the rest of the host's posture. -->
-          <!-- BUG-358 — what the running host reports, not a promise: how other
+          <!-- What the running host reports, not a promise: how other
                devices reach it is set in Settings → Security → Remote access. -->
           {#if elsewhere}<dt>You are on</dt><dd>Another device</dd>{/if}
           <dt>Reachable from</dt>
@@ -340,7 +340,7 @@
         {/if}
       </div>
 
-      <!-- BUG-44 — what this installation is. Never a claim the record does
+      <!-- What this installation is. Never a claim the record does
            not support: no record means "source checkout", stated plainly. -->
       <div class="build" aria-label="Install and updates">
         <h4>Install &amp; updates</h4>

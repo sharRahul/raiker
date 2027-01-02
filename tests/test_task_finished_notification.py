@@ -1,11 +1,11 @@
-"""GAP-CHAT C10 — background work finished and nobody was told.
+"""Background work finished and nobody was told.
 
 `channel-connectors.json` declares ten surfaces and `external_channels_enabled`
 is hardcoded `False`, so a scheduled routine ran, ended, and left nothing but a
 card the owner had to think to go and look at. The plan calls the notification
-path the cheapest half of C10 and the one that makes routines useful, and this
+path the cheapest kind of notice and the one that makes routines useful, and this
 is it — over what already exists rather than a new channel: the owner-scoped
-`notifications` table, the browser notice BUG-255 built, and the owner's
+`notifications` table, the browser notice an earlier fix built, and the owner's
 optional OS hook.
 
 The rule that keeps it from being noise is the one pinned hardest here. Every
@@ -54,7 +54,7 @@ def _notices(store: SQLiteStore) -> list[dict[str, object]]:
     return [
         item
         for item in store.list_notifications("principal_owner")
-        # QUI-F05 — a run that did not complete is its own kind, switched apart.
+        # A run that did not complete is its own kind, switched apart.
         if item["kind"] in (TASK_FINISHED_KIND, TASK_FAILED_KIND)
     ]
 
@@ -199,7 +199,7 @@ class TestANoticeNeverFailsTheTask:
 
 
 class TestDeliveryIsSeparateFromOutcome:
-    """DEC-12 step 5 — whether the owner was told, beside whether it worked."""
+    """Whether the owner was told, beside whether it worked."""
 
     def _scheduled(self, manager: TaskManager, session_id: str) -> str:
         task = manager.create_task(

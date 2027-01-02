@@ -1,4 +1,4 @@
-// PA-D02 — Settings is the only place a profile is made, changed or activated.
+// Settings is the only place a profile is made, changed or activated.
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ExecutionProfiles from "./ExecutionProfiles.svelte";

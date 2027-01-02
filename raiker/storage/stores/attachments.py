@@ -1,5 +1,5 @@
 # mypy: disable-error-code="misc"
-"""Uploaded attachments and generated images (GCR-11).
+"""Uploaded attachments and generated images.
 
 One part of :class:`raiker.storage.sqlite.SQLiteStore`, which inherits it. Every method
 is typed against the whole store (``self: SQLiteStore``), so a call into another
@@ -118,7 +118,7 @@ class AttachmentStore:
         nobody can see afterwards is the failure this product is written
         against.
 
-        BUG-277 — `source_generation_id` and `kind` are what make a history out
+        `source_generation_id` and `kind` are what make a history out
         of a list. A refusal carries them too: an edit that was denied is still
         a thing the owner asked of a particular image, and dropping the subject
         from the record would leave the refusal unattributable to the asset it
@@ -163,7 +163,7 @@ class AttachmentStore:
         """Newest first. ``None`` disables owner scoping; an empty string fails
         closed rather than dropping the predicate (see ``load_attachment``).
 
-        UX-DESIGN-01 — ``deleted`` chooses which of the two lists: the gallery
+        ``deleted`` chooses which of the two lists: the gallery
         (``False``) or Recently deleted (``True``), newest deletion first. The
         two never mix, so a picture put away cannot reappear as a version or a
         sibling in the gallery it was taken out of.
@@ -222,7 +222,7 @@ class AttachmentStore:
                 "DELETE FROM image_generations WHERE generation_id = ? AND owner_principal_id = ?",
                 (generation_id, owner_principal_id),
             )
-            # DEC-07 step 4 — a reverted version shares its bytes with the
+            # A reverted version shares its bytes with the
             # version it restored. They go only when no picture is left that
             # points at them.
             shared = attachment_id and connection.execute(
@@ -235,7 +235,7 @@ class AttachmentStore:
                     (attachment_id, owner_principal_id),
                 )
             if journal:
-                # BUG-324 — also kept outside the database, so a restore honours it.
+                # Also kept outside the database, so a restore honours it.
                 queue_deletion(connection, IMAGE_PURGE, generation_id, owner_principal_id)
         if journal:
             flush_deletions(self)
@@ -251,7 +251,7 @@ class AttachmentStore:
     ) -> dict[str, Any] | None:
         """Go back to ``target`` as a new version on top of ``head``.
 
-        DEC-07 step 4. Nothing in the history is rewritten or removed: the new
+        Nothing in the history is rewritten or removed: the new
         row's parent is the head the owner was looking at, it carries the
         target's picture and prompt, and it names the target it restored. No
         provider is contacted — the picture already exists.

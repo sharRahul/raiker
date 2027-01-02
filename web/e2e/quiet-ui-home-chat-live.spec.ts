@@ -1,5 +1,5 @@
 /**
- * Quiet UI — Home and Chat (docs/plans/QUIET_UI_PLAN.md),
+ * Quiet UI — Home and Chat,
  * against a running host and a real hosted model.
  *
  * Prerequisites:
@@ -8,9 +8,6 @@
  *   2. `RAIKER_LIVE_ANTHROPIC_KEY` (and, for an identity-linked key,
  *      `RAIKER_LIVE_ANTHROPIC_WORKSPACE_ID`) in this run's environment only.
  *      The key is typed into the product's own dialog; none is written here.
- *
- * Live cases (docs/architecture/WEB_APP_LIVE_TEST.md, "Quiet UI Home and
- * Chat"): RT-QUI-01 … RT-QUI-09.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -49,7 +46,7 @@ test("RT-QUI-01 — a first-day Home: greeting, composer, four starters, a backu
   const rail = page.getByRole("complementary", { name: "Needs your attention" });
   await expect(rail.getByText("There is no backup of this workspace yet.")).toBeVisible({ timeout: 30_000 });
   await expect(rail.getByRole("link", { name: "Make a backup" })).toHaveAttribute("href", "#/settings?tab=backups");
-  // QUI-Q01 — with no model the gap is named with its fix.
+  // With no model the gap is named with its fix.
   await expect(rail.getByText("No default model is chosen.")).toBeVisible();
   await capture(page, `${SHOTS}/01-home-first-day.png`);
 });
@@ -73,9 +70,9 @@ test("RT-QUI-02 — Anthropic connects through Models and the composer says wher
   await keepModelAvailable(page, card, MODEL);
   await page.goto(`${BASE}/#/new-chat`);
   await chooseModelForTurn(page, /Haiku|claude/i);
-  // QUI-C04 — said in the composer before anything is sent.
+  // Said in the composer before anything is sent.
   await expect(page.getByText("Goes to Anthropic")).toBeVisible({ timeout: 30_000 });
-  // QUI-C10 — an empty conversation's four starters; a question fills the box.
+  // An empty conversation's four starters; a question fills the box.
   const starters = page.getByRole("list", { name: "Ways to start" });
   await expect(starters.getByRole("listitem")).toHaveCount(4);
   await starters.getByRole("button", { name: "Plan my week" }).click();
@@ -97,7 +94,7 @@ test("RT-QUI-03 — Home's composer opens Chat and the message is answered there
   // Found live: the hand-off was judged before Chat read its own model, and a
   // stale "Set up a model" dialog stayed over a turn that had answered.
   await expect(page.getByRole("heading", { name: /Set up a model|Repair model connection/ })).toHaveCount(0);
-  // QUI-Q05 — there is a conversation to leave now, so New chat is offered.
+  // There is a conversation to leave now, so New chat is offered.
   await expect(page.getByRole("button", { name: "New chat", exact: true })).toBeVisible();
   await capture(page, `${SHOTS}/03-home-handoff-answered.png`);
 });

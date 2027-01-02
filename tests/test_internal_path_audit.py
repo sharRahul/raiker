@@ -14,7 +14,7 @@ def test_known_raiker_internal_writers_use_the_storage_boundary() -> None:
         "raiker/app/uninstall.py",
         "raiker/auth/app_key.py",
         "raiker/auth/vault_key_file.py",
-        # GCR-43 — the service's parts that write under `.raiker`. The service
+        # The service's parts that write under `.raiker`. The service
         # module itself is no longer listed: its one remaining `.raiker` path is
         # `_project_migration_area`, which must see a symlinked `.raiker` in
         # order to refuse it, and `internal_io_path` resolves symlinks away. It

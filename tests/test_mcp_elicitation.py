@@ -319,7 +319,7 @@ def test_the_answer_route_is_the_owners_and_checks_the_form(tmp_path: Path) -> N
 
 
 def test_an_answer_racing_expiry_is_either_received_or_refused() -> None:
-    """Review 05 §8 — any answer the API accepts is the one the call returns."""
+    """Any answer the API accepts is the one the call returns."""
     import threading
 
     from raiker.runtime import mcp_elicitation as me

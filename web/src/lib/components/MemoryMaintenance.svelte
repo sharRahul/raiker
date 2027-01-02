@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Review 07 §4 — memory maintenance, reviewed before anything changes.
+   * memory maintenance, reviewed before anything changes.
    *
    * "Check" reads a preview: near-copies of one fact (the newest stays) and
    * expired memories, each with where it came from. Nothing changes until the

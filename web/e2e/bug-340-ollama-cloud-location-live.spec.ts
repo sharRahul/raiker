@@ -1,5 +1,5 @@
 /**
- * BUG-340 — a cloud Ollama model was described as never leaving the device.
+ * A cloud Ollama model was described as never leaving the device.
  *
  * A running Ollama lists its cloud models (`gpt-oss:20b-cloud`, served from
  * ollama.com) beside the ones it runs here. First-run setup recommended it with
@@ -56,7 +56,7 @@ test("choosing a cloud Ollama model in setup names ollama.com and never claims t
     await page.waitForTimeout(500);
   }
   await expect(title).toHaveText(/Where should I think\?/, { timeout: 30_000 });
-  // QUI-W03 — the providers open from the answer to "Where should I think?".
+  // The providers open from the answer to "Where should I think?".
   await page.getByRole("button", { name: /^On this computer/ }).click();
 
   // Before a choice the runtime is offered from its own row. Nothing on the

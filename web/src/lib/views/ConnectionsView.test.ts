@@ -1,4 +1,4 @@
-// QUI-L07 — Connections › Services lists only what is connected; everything
+// Connections › Services lists only what is connected; everything
 // that could be connected is the catalogue in the Add connection dialog. The
 // detail of a connected service keeps the readiness rule: installed, connected,
 // enabled and usable are four separate facts, and anything not usable says
@@ -134,7 +134,7 @@ describe("Connections › Services (QUI-L07)", () => {
     expect(screen.getByText(/Blocked at/)).toHaveTextContent("Account connected");
   });
 
-  // E2E-2 — "Turn it on in Permissions" must come with the way there, whatever
+  // "Turn it on in Permissions" must come with the way there, whatever
   // preset the connection uses; Read only used to hide it.
   it("links to Permissions beside a block only Permissions can lift", async () => {
     stubFetch(
@@ -151,7 +151,7 @@ describe("Connections › Services (QUI-L07)", () => {
     );
   });
 
-  // E2E-2 — a revoked token is still in the vault; it is not "absent".
+  // A revoked token is still in the vault; it is not "absent".
   it("says the service refused a revoked credential, not that none is stored", async () => {
     stubFetch(
       routes(
@@ -167,7 +167,7 @@ describe("Connections › Services (QUI-L07)", () => {
     expect(screen.queryByRole("link", { name: /in Permissions$/ })).not.toBeInTheDocument();
   });
 
-  // QUI-P04 — each activity says what it does in words, not as an HTTP verb.
+  // Each activity says what it does in words, not as an HTTP verb.
   it("says what Raiker may do with the service: reads, changes, can't be undone", async () => {
     const operations = [
       { operation_id: "list_messages", method: "GET", path: "/messages", description: "List messages", requires_confirmation: false },
@@ -359,7 +359,7 @@ describe("Connections › Services (QUI-L07)", () => {
   });
 });
 
-// QUI-G06: a missing response does not prove a write was rolled back.
+// A missing response does not prove a write was rolled back.
 describe("Connections recovery", () => {
   const failed = { __status: 503, detail: { reason_code: "injected_failure" } };
 

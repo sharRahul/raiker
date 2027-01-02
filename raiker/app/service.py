@@ -1,6 +1,6 @@
 """Start Raiker in the background the way each platform already starts things.
 
-BUG-40. The distribution design is explicit that *native service managers are
+The distribution design is explicit that *native service managers are
 preferred over a custom daemon manager*, and names one per platform. That
 preference is not a style choice: a supervisor Raiker wrote itself would have to
 re-solve start-at-login, restart-on-failure, per-user isolation and log capture —
@@ -18,7 +18,7 @@ Linux         ``systemd --user`` unit                       ``systemctl --user e
 Windows       per-user Task Scheduler logon task            ``schtasks /create /xml``
 ============  ===========================================  ================================
 
-The Windows choice deserves its reason (RU-13). A Startup folder entry starts
+The Windows choice deserves its reason. A Startup folder entry starts
 the host at sign-in but supervises nothing: **Restart** (exit 75) or a crash left
 the host stopped. A per-user logon task needs no elevation, is inspected and
 removed with the system's own ``schtasks``, and runs ``raiker-app --supervise``
@@ -103,7 +103,7 @@ class ServiceRegistration(View):
     runs_signed_out: bool = False
     # Whether the service manager runs the host that answered. A unit
     # registered while a desktop-started host held the port joins that host and
-    # exits, leaving nobody to restart it (RU-13). Equal to ``registered`` where
+    # exits, leaving nobody to restart it. Equal to ``registered`` where
     # this cannot be told (another platform, or asked from outside the host).
     owns_host: bool = False
 
@@ -276,13 +276,13 @@ def handover_command(os_name: str | None = None) -> list[str] | None:
     """What starts the registered host once this one has let go of its port.
 
     Linux only: there the registered unit joined the running host and exited,
-    so the running host quits and asks systemd to start the unit (RU-13).
+    so the running host quits and asks systemd to start the unit.
     """
     return ["systemctl", "--user", "start", UNIT_NAME] if (os_name or detect_os()) == "linux" else None
 
 
 def _linux_plan(home: Path, command: list[str], workspace: Path, *, real_home: bool = False) -> ServicePlan:
-    """A ``systemd --user`` unit, with lingering so it outlives a sign-out (RU-13).
+    """A ``systemd --user`` unit, with lingering so it outlives a sign-out.
 
     Without lingering the user's manager, and the host with it, stops at
     sign-out and starts again only at the next sign-in, so a routine due while

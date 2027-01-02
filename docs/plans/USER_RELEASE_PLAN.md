@@ -21,7 +21,7 @@ release-gate status; green CI and screenshots alone do not close them.
 > keeps the release gates and their evidence.
 
 
-**Status** Active recurring plan, opened 2026-11-02 and updated 2026-12-20.
+**Status** Active recurring plan, opened 2026-11-02 and reviewed for PR #274.
 **Owner** Release owner.
 
 Every Raiker release delivered to users is a **user release** and follows this
@@ -119,8 +119,8 @@ below make the remaining work finite for the scope in Appendix A.
    model call outgrows it. Windows Job Object caps are a known issue.
 5. **UX-6, the simplified UI** (row in §7), qualified once on the candidate by
    running the updated live specs.
-6. **Re-run on the candidate:** CI-1 all workflows green; SB-7 checks made
-   required on `main`; IN-1/IN-4 install, upgrade from the last delivered build
+6. **Re-run on the candidate:** CI-1 all workflows green, SB-7 proof for
+   each offered execution boundary, IN-1/IN-4 install, upgrade from the last delivered build
    and rollback; IN-5 first launch on a clean environment; MM-4 corruption
    recovery; MM-5 egress capture; MD-1 one live tool-using turn per provider
    the owner uses.
@@ -150,7 +150,7 @@ incomplete*). What exists:
   Job Object limits and ConPTY terminals, measured on Windows 11. Known gaps:
   per-task profile reset, LSA logon-right denials, explicit ACEs under denied
   roots, and AppContainer's `ALL APPLICATION PACKAGES` exposure on `.git`.
-- macOS uses a Seatbelt profile plus a sandbox-account pool. Hosted runner
+- macOS uses a Seatbelt profile, with an optional sandbox-account pool. Hosted runner
   checks have passed (SB-2). Qualify any offered macOS target on GitHub Actions.
   `RLIMIT_AS` is not enforced by XNU, so the footprint supervisor replaces it.
 - Plugins, hooks and MCP servers Raiker generates run in the native sandbox and
@@ -170,7 +170,7 @@ incomplete*). What exists:
 | SB-4 | Commands, plugins, hooks and local MCP use the sandbox or fail closed | ✅ | — | — | **Inventory test landed** (`tests/test_process_spawn_inventory.py`): every process-spawning module in `raiker/` is listed with a reviewed category (sandbox, Raiker-owned program, host lifecycle, read-only facts, owner-approved host operation); a new spawn site or any shell use fails CI. **2026-11-08:** `tests/test_hook_events_need_the_boundary.py` checks all 20 dispatched events: the command hook never starts on the host, the refusal is recorded as `native_sandbox_required`, and an enforcing hook on a deciding event asks the owner |
 | SB-5 | Disposable workspaces, reviewed promotion, rollback, crash recovery | 🟡 | P0 | M | **2026-11-08:** Undo Apply and a journalled Apply that a hard kill part-way rolls back on the next start ([FIXED-1332](FIXED_ITEMS.md#fixed-1332--an-apply-could-not-be-undone-and-a-crash-part-way-left-the-project-half-written-sb-5)). **2026-11-09:** Linux Apply now pins no-follow parent handles and survives link swaps and persistent ENOSPC ([FIXED-1370](FIXED_ITEMS.md#fixed-1370--linux-apply-could-follow-a-parent-swapped-after-its-link-check), [FIXED-1371](FIXED_ITEMS.md#fixed-1371--failed-apply-rollback-discarded-the-only-recovery-backups)). Still required: Windows/macOS promotion handles and the separate TaskTree file-tool race |
 | SB-6 | No protected-file writes, no limit escape, no direct host execution | 🟡 | P0 | M | Adversarial suite per platform (below), run in hosted CI or a dedicated runner with the required boundary |
-| SB-7 | CI proves the shipped boundary ran | 🟡 | P0 | S | **2026-12-15:** the `sandbox-proof` job ([FIXED-1678](FIXED_ITEMS.md#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran), [FIXED-1679](FIXED_ITEMS.md#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt)) runs one required boundary per leg: Bubblewrap on x64 and arm64, the AppContainer on Windows, the sandbox account on macOS. It uses the installed runner and checks each effect from the host. Left: make the checks required on `main` (owner setting). Decisions below. |
+| SB-7 | CI proves the shipped boundary ran | 🟡 | P0 | S | **2026-12-15:** the `sandbox-proof` job ([FIXED-1678](FIXED_ITEMS.md#fixed-1678--ci-could-not-show-that-the-shipped-sandbox-boundary-ran), [FIXED-1679](FIXED_ITEMS.md#fixed-1679--sandbox-proof-measured-the-debug-build-and-could-pass-without-an-attempt)) runs one required boundary per leg: Bubblewrap on x64 and arm64, the AppContainer on Windows, the sandbox account on macOS. It uses the installed runner and checks each effect from the host. **Required check complete.** The active `main` rules require `All required checks pass (v2)`, which depends on `sandbox-proof`. [Linux Arm proof](https://github.com/sharRahul/raiker/actions/runs/53015963780/job/164157100975) passed on PR #274. The release gate also checks the separate macOS result. Windows AppContainer proof leaves the owner-facing WSL2 boundary unqualified. |
 
 **Adversarial suite (SB-6), one test per attack:** write `.git/config`,
 `.raiker/`, the user's home dotfiles and a sibling project; follow a symlink
@@ -225,7 +225,7 @@ integrity limitation (`runner_publisher.py`).
 
 | ID | Item | State | P | Effort | Work left |
 |---|---|---|---|---|---|
-| IN-1 | Working installers per supported OS | 🟡 | P0 | S | The current unsigned matrix passed, including `macos-15`; rerun the full signed candidate on the exact release commit. |
+| IN-1 | Working installers per supported OS | 🟡 | P0 | S | The matrix builds four native packages and exercises the x86-64 package on Windows Arm. The macOS build uses `macos-26`. Every packaged host must contain its expected runner manifests, including the WSL2 runner on Windows. See `tests/test_desktop_build.py`. Verify installation on the exact release commit. |
 | IN-2 | Dependencies installed or guided | 🟡 | P0 | M | Bubblewrap/AppArmor on Linux: the setup check names the exact package command per distro and offers **Copy command**. WSL2 Ubuntu Base download from Settings with checksum. llama.cpp and the speech engines are installed by Raiker on demand (done for llama.cpp in PR #245; speech engines in the voice V1 change, with the catalogue pins listed under VD-1) |
 | IN-3 | Signing and runner authenticity | ⏭ | — | M | **No longer needed for a release (owner, 2026-12-30).** Stable and beta releases publish without platform certificates; signing stays optional. **Moved to beta.2 (owner, 2026-11-08).** A real Windows code-signing certificate and an Apple Developer ID wait for beta.2. Until then, the self-signed Windows and GPG Linux signing that already passes stays in the pipeline. **2026-11-07:** `signing: require-except-macos` signs Windows (self-signed beta certificate) and Linux (GPG), and every signed installer is checked against the identities pinned in `desktop/signing/identities.json`; signed candidate run [42430871211](https://github.com/sharRahul/Raiker/actions/runs/42430871211) passed on every target ([FIXED-1320](FIXED_ITEMS.md#fixed-1320--both-authenticode-readers-handed-powershell-a-path-it-throws-away-in-3-found-this-round), [FIXED-1321](FIXED_ITEMS.md#fixed-1321--windows-and-linux-builds-could-not-be-signed-without-an-apple-identity-and-nothing-checked-the-signer-in-3)). Still required: a CA-issued Authenticode certificate, then `WINDOWS_PUBLISHER_PINS` and `publisher_verified`; an Apple Developer ID for macOS (TO_BE_FIXED, *Windows builds are signed with a self-signed beta certificate*) |
 | IN-4 | Upgrades, rollback, clean uninstall | 🟡 | P0 | M | Upgrade from the last user-delivered build through the supported update path per offered target; a downgrade path that restores the previous app while the schema generation is unchanged (the store already refuses a newer schema — `store_schema_newer`); uninstall removes the sandbox accounts, WFP filter and runner grants on Windows |
@@ -390,7 +390,7 @@ work runs (top bar), and so is the count of running items.
 | UX-3 | Permission controls, runtime status, approvals | ✅ | — | — | QUI-P01–P09 (approvals round) |
 | UX-4 | Understandable errors and recovery actions | ✅ | — | — | Whole-route audit `tests/test_route_reason_copy.py`: every literal route refusal has copy, and `failure()` says why ([FIXED-1309](FIXED_ITEMS.md#fixed-1309--eighty-route-refusals-reached-the-owner-as-a-bare-machine-code-ux-4)) |
 | UX-5 | Responsive layouts, accessibility, desktop usability | 🟡 | P0 | M | **2026-11-07:** RT-BETA-09 finds no serious or critical axe violation on any destination at 1440, 1280 and 390 ([FIXED-1317](FIXED_ITEMS.md#fixed-1317--settings-sections-were-off-the-card-system-and-the-activity-table-could-not-be-scrolled-by-keyboard-found-this-round-ux-5)). **2026-11-08:** keyboard-only T-14 passes live (`keyboard-only-live.spec.ts`, 5/5: start, stop, find with Ctrl+K, back up, reach Approvals; every stop named with visible focus), finding FIXED-1333. Still required: NVDA and VoiceOver passes by a person |
-| UX-6 | Simplified UI from PR #261: setup picks a model that answers, one mode menu, task copy bar, Always allow after three approvals, one Diagnostics page with History, Check Raiker fixes in place and runs quietly, Turn on before sending, named first chat, approvals in the bell, sidebar More | 🟡 | P0 | S | Unit tests and a live run in this container (setup auto-choose with a real OpenAI key, sidebar, bell, Diagnostics, Turn on hint). Still required: the updated live specs (`quiet-ui-*-live`, `beta-release-round-live`, `first-launch-live`, `allow-with-limits-live`) green on the candidate |
+| UX-6 | Simplified UI from PR #261, including model selection, mode menus, task copy review, rule suggestions, Diagnostics, permission hints, named chats, the bell and More | 🟡 | P0 | S | PR #274 local run passed [20 live cases](../architecture/WEB_APP_LIVE_TEST.md#simplified-ui-release-checks-ux-6), 21 recovery cases with stand-in models, and RT-QUI-22 with Ollama qwen3.5:4b including reopen after reload. The Web UI job now runs the provider-free cases on each candidate. Full hosted-provider and account-specific rounds still need their fixtures. |
 
 **2026-11-06 shared UI refinement.** The owner's settings cog, simpler Models
 and shared Apple/macOS design pass are implemented. The running-host review
@@ -507,11 +507,11 @@ a fresh install.
 
 | ID | Item | State | P | Effort | Work left |
 |---|---|---|---|---|---|
-| CI-1 | All mandatory workflows green on the release commit | 🟡 | P0 | M | The three llama.cpp live jobs are green after PR #246, and the release gate requires the complete release-critical CI, llama.cpp, native-runner and data-safety suites using the latest GitHub Actions result for the exact commit. Remaining: a green candidate-release run with its signed artifacts and attached evidence. |
+| CI-1 | All mandatory workflows green on the release commit | 🟡 | P0 | M | The branch rule and release gate are implemented. `scripts/release_gate.py` checks the specified commit, including the CI and macOS aggregates and the live inference jobs. Record the passing runs and artifact verification for the release commit. |
 | CI-2 | Ruff, mypy, lint, unit, integration, security, packaging | 🟡 | P0 | S | Already wired; part of CI-1 |
-| CI-3 | Per-platform artifacts verified independently | ✅ | — | — | **2026-11-08:** each signed build is verified against the pinned identities before install and on the installed program, in the release run ([42430871211](https://github.com/sharRahul/Raiker/actions/runs/42430871211)); the downloaded artifacts re-verify on the owner's machine (Windows Authenticode, Linux GPG under WSL, channel and provenance with the release key) |
+| CI-3 | Per-platform artifacts verified independently | ✅ | — | — | `desktop-package.yml` installs and tests each package on its target runner. `release.yml` verifies the repository attestation for each selected download before creating the draft. The [earlier platform-signing run](https://github.com/sharRahul/Raiker/actions/runs/42430871211) used different credentials. |
 | CI-4 | Dependency vulnerability and secret scans | ✅ | — | — | `pip-audit`/`npm audit`/`cargo audit` and `scan_secrets.py` in CI |
-| CI-5 | Versioned, verified artifacts with reproducible evidence | ✅ | — | — | **2026-11-08:** the release run writes `RELEASE_EVIDENCE.md` from its own outputs (`scripts/release_evidence.py`): commit, run, signing, each installer's SHA-256 and manifest signature, the signed channel, SBOM and provenance; a missing output fails the run, and the file is attached to the draft |
+| CI-5 | Versioned, verified artifacts with reproducible evidence | ✅ | — | — | The workflow assigns the version, selects five downloads, signs and verifies their GitHub attestations, and attaches `SHA256SUMS.txt` to the draft. See `tests/test_release_workflow.py`. Record the final run and digests for each candidate. |
 
 ---
 
@@ -540,7 +540,7 @@ a fresh install.
 
 | Spec | Area | Result |
 |---|---|---|
-| `model-connection-anthropic-live` LC-01, LC-02 | 3 (connect, readiness, real turn) | ✅ 2/2 |
+| `model-connection-key-live` LC-01, LC-02 | 3 (connect, readiness, real turn) | ✅ 2/2 |
 | `quiet-ui-home-chat-live` | 4, 7 | ✅ 9/9 |
 | `goals-execution-profiles-live` | 4 (multi-step goals) | ✅ 7/7 |
 | `mem-brief-recall-mode-live` | 6 | ✅ 6/6 |
@@ -554,7 +554,7 @@ Spec drift found and fixed in the same PR:
 - the Permissions page's category rail replaced the search field;
 - the proposal state reads *Accepted*, capitalised.
 
-None was a product failure. Still open: the older `model-connection-anthropic-live`
+None was a product failure. Still open: the older `model-connection-key-live`
 LC-03/LC-04 and about twenty pre-Quiet-UI live specs drive the retired
 Permissions search field. They need rewriting against the category rail
 (TO_BE_FIXED, *Live specs that predate the Permissions redesign*).
@@ -606,7 +606,7 @@ inference separately from browser and installed-package model journeys.
 
 ## User release criteria
 
-The release owner signs off on one candidate in `RELEASE_EVIDENCE.md`. For each
+The release owner records sign-off for one candidate alongside the draft. For each
 gate, record the supported scope, observed result and evidence link. Record
 skips, unavailable checks and failed attempts explicitly. A skipped check
 blocks any claim that depends on it. Update the open and fixed ledgers before
@@ -616,7 +616,7 @@ publication. Prior evidence retains its original commit and scope.
 |---|---|
 | Candidate identity and CI | Record the full commit SHA, version, workflow run, target OS/architecture, installer SHA-256, signing status, and available provenance, SBOM and update manifest. Check the latest required CI, desktop package, sandbox proof, llama.cpp and data-safety results for the candidate. Changed bytes or source require fresh qualification for the new candidate. |
 | Installed package | Rehearse with publication disabled. On a clean environment for each offered target, install the actual candidate package, launch its bundled host, complete onboarding and one useful model turn, restart, and exercise uninstall with retained data. Record the package digest, machine and outcome. Apply IN-1 through IN-5 for the scope offered. |
-| Upgrade and recovery | Start from the last user-delivered build for each supported upgrade path, including the published 0.9.0 beta where applicable. Seed representative chats, memory, settings and permissions. Verify an upgrade through the advertised path and check those records after restart. Exercise interrupted or rejected installation and rollback. For a schema change, rehearse restoring the pre-update backup with the previous binary using disposable data, and document data written after the backup that would be lost. |
+| Upgrade and recovery | Start from the last user-delivered build for each supported upgrade path, where an upgrade is supported. The withdrawn 0.9.0 beta predates the current numbering scheme. Seed representative chats, memory, settings and permissions. Verify an upgrade through the advertised path and check those records after restart. Exercise interrupted or rejected installation and rollback. For a schema change, rehearse restoring the pre-update backup with the previous binary using disposable data, and document data written after the backup that would be lost. |
 | Runtime and journeys | Run the seven E2E-1 real-model journeys for the declared scope, including the applicable clean-environment and repository Apply/push checks, in GitHub Actions on a runner that meets the claim. Verify command containment with SB-6 and SB-7 where execution is offered, or verify that the product refuses execution and explains the reason. In Health, check that a missing dependency or failed model check identifies the affected capability and gives the user a recovery step. |
 | Data and permissions | Record MM-3's canary, MM-4's corruption recovery, MM-5's egress result, and the applicable permission and connector revocation results. Keep credentials and private data out of shared evidence. |
 | Release decision | Resolve every applicable P0. If scope is reduced, verify the product refuses or hides the deferred feature and update user notes. Record known issues, signing and verification instructions, upgrade and rollback limits, and the feedback route. |
@@ -706,7 +706,7 @@ publication. Prior evidence retains its original commit and scope.
   Release-commit, local-provider, native-platform and usability gates remain open.
 
 - **2026-11-02** — Plan opened. Delivered in the same round:
-  - DOC-2, DOC-3 and DOC-5: the [beta guide](../guide/beta.md), with
+  - DOC-2, DOC-3 and DOC-5: the beta guide (removed 2026-12-31), with
     supported systems, scope, known issues, updating, withdrawal and uninstall,
     plus these criteria.
   - DOC-4: Settings → General → **Beta feedback** (prefilled GitHub issue forms,
@@ -1206,19 +1206,11 @@ new signed artifacts were created by that attempt. Actions write access or an
 owner-triggered manual run is required; do not change the workflow's deliberate
 manual trigger or weaken its gate to bypass this permission boundary.
 
-Once access is available, the concrete non-publishing command is:
-
-```bash
-gh workflow run release.yml --ref main \
-  -f version=0.9.0 -f channel=beta -f signing=require-except-macos \
-  -F publish=false
-```
-
-Recheck every required result on the SHA selected by that run. Signed channel,
-SBOM, provenance and `RELEASE_EVIDENCE.md` must come from its actual outputs;
-they remain blocked here. An unsigned local candidate cannot substitute for
-those trust records. Publication remains blocked by the feature/journey/audit
-gates independently of workflow access.
+That attempt used retired workflow inputs. For a new candidate, use
+[Releasing Raiker](../guide/releasing.md) and select **change** and **notes**.
+The workflow assigns the version, checks the commit and creates a draft.
+Publication is a separate owner action. The signed channel and generated
+evidence file below belong to the earlier qualification run.
 
 The final source UI status check returned `not_connected`, kept the explicit
 adoption button visible, and observed no public destinations in its focused

@@ -1,4 +1,4 @@
-"""GAP-BUILD B12 / GAP-CHAT C7 — governed web access for the agent.
+"""Governed web access for the agent.
 
 A model may read one page with ``web_fetch`` and, where the owner configured a
 provider, query it with ``web_search``. These tests pin the governance
@@ -99,7 +99,7 @@ def _allow(ctrl: RuntimeControlService) -> None:
 def _allowlist(monkeypatch: pytest.MonkeyPatch, hosts: str = "docs.example.com") -> None:
     """Kept as a no-op so the tests that called it still read as they did.
 
-    RAIKER-2021 removed the allowlist: a public host needs nothing configured to
+    An earlier change removed the allowlist: a public host needs nothing configured to
     be reachable, so "allowlist these hosts" is now "do nothing".
     """
     return None
@@ -143,7 +143,7 @@ def _public_hosts(monkeypatch: pytest.MonkeyPatch) -> None:
 def _disable_gate(store: SQLiteStore) -> None:
     """Turn the gate *off*, explicitly.
 
-    RAIKER-2021: the absence of a row means "the owner has never touched this",
+    The absence of a row means "the owner has never touched this",
     and the shipped default (enabled read-only) now applies to it — reading unset
     as disabled is what made web_fetch advertised and unusable on a fresh
     install. An owner who really turns it off writes a row, and that row wins,
@@ -165,7 +165,7 @@ class TestWebFetchGovernance:
         assert "Settings" not in outcome["error"]["message"]
 
     def test_default_ask_no_longer_withholds(self, workspace: Path, store: SQLiteStore) -> None:
-        """RAIKER-2021: a public read under a guard the owner cannot switch off is
+        """A public read under a guard the owner cannot switch off is
         a read, not an escalation — so `ask` behaves like the connector reads."""
         _enable_gate(workspace, store)
         outcome = _governed(workspace, store).fetch("https://docs.example.com/widget")
@@ -302,7 +302,7 @@ class TestWebSearch:
     def test_search_works_without_the_owner_configuring_a_provider(
         self, workspace: Path, store: SQLiteStore, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """RAIKER-2021: `web_search_not_configured` is gone — the tool was
+        """`web_search_not_configured` is gone — the tool was
         advertised to the model and then refused on every fresh install."""
         _allow(_enable_gate(workspace, store))
         rows = '<a href="https://docs.example.com/w">Widget docs</a>'
@@ -391,7 +391,7 @@ class TestModelSurface:
     def test_policy_has_a_verdict_rather_than_a_hard_deny(
         self, workspace: Path, tool_name: str
     ) -> None:
-        """FIXED-98's invariant: no model-exposed tool falls through to deny."""
+        """The invariant: no model-exposed tool falls through to deny."""
         action = validate_tool_call(
             ToolCallProposal(
                 call_id="c1",
@@ -457,7 +457,7 @@ class TestHtmlReduction:
 
 
 class TestSearchDomainsAndFetchCap:
-    """TOOL-90 domain lists on web_search, TOOL-91 a content cap on web_fetch."""
+    """Domain lists on web_search, and a content cap on web_fetch."""
 
     @staticmethod
     def _search(url: str, rules: Any, headers: dict[str, str]) -> dict[str, Any]:
@@ -511,7 +511,7 @@ class TestSearchDomainsAndFetchCap:
 
 
 class TestFetchPdf:
-    """TOOL-91 — a fetched PDF comes back as the text of its pages."""
+    """A fetched PDF comes back as the text of its pages."""
 
     @staticmethod
     def _pdf_bytes(pages: int) -> bytes:
@@ -589,7 +589,7 @@ class TestReadsAlertRatherThanRefuse:
         assert "flagged_before" in [a["kind"] for a in outcome["alerts"]]
 
     def test_an_unresolvable_name_goes_through_the_owners_proxy(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """BUG-353 — a proxy-only host reads the web through its proxy."""
+        """A proxy-only host reads the web through its proxy."""
         from raiker.runtime.web_access import check_web_read
 
         monkeypatch.setattr("raiker.runtime.web_policy.resolve_public_addresses", lambda host, port=443: [])
@@ -609,7 +609,7 @@ class TestReadsAlertRatherThanRefuse:
 
 
 def test_a_question_returns_the_passages_that_bear_on_it(workspace: Path, store: SQLiteStore) -> None:
-    """TOOL-11 — the answer to a question is rarely in a page's opening characters."""
+    """The answer to a question is rarely in a page's opening characters."""
     _allow(_enable_gate(workspace, store))
     filler = "\n\n".join(f"Paragraph {i} about nothing in particular." for i in range(400))
     body = filler + "\n\nThe retry limit is five attempts with exponential backoff.\n\n" + filler
@@ -629,7 +629,7 @@ def test_a_question_returns_the_passages_that_bear_on_it(workspace: Path, store:
 def test_an_extended_search_reads_the_top_results(
     workspace: Path, store: SQLiteStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """TOOL-11 — extended depth returns passages from the top results, each read like a web_fetch."""
+    """Extended depth returns passages from the top results, each read like a web_fetch."""
     payload = json.dumps({"results": [
         {"title": f"Page {i}", "url": f"https://docs{i}.example.com/p", "description": "snippet"} for i in range(5)
     ]})

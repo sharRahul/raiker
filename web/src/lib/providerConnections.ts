@@ -1,5 +1,5 @@
 /**
- * BUG-319 — one owner of a provider connection's lifecycle.
+ * One owner of a provider connection's lifecycle.
  *
  * The Models page and first-run setup each implemented storing a credential,
  * adding a workspace to it, removing it and reading what the provider serves,
@@ -22,7 +22,7 @@ export interface ConnectionRefusal {
   status: number | null;
   /** The shared, plain-language explanation for `reasonCode`, when there is one. */
   guidance: ProviderErrorGuidance | null;
-  /** BUG-274 — the key is fine and the provider wants its workspace named. */
+  /** The key is fine and the provider wants its workspace named. */
   workspaceRefused: boolean;
 }
 
@@ -58,7 +58,7 @@ export interface ConnectionFields {
   backupApiKeys?: string[] | null;
   /** Use the key already set in the provider's environment variable instead of a pasted one. */
   useEnvironmentCredential?: boolean;
-  /** BUG-349 — dial a link-local address for this connection (direct-cable home lab). */
+  /** Dial a link-local address for this connection (direct-cable home lab). */
   allowLinkLocal?: boolean;
 }
 

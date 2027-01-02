@@ -31,7 +31,23 @@ raiker-app
 
 In PowerShell, use `. .\.tools\activate.ps1` for the first line. If an installation is damaged, run setup again: it puts back what is missing.
 
-Installers for Windows, macOS and Linux will appear on [GitHub Releases](https://github.com/sharRahul/raiker/releases) with the first release.
+### Releases
+
+The first release will be `0.1.0`, on [GitHub Releases](https://github.com/sharRahul/raiker/releases), with one download per platform:
+
+| Your computer | Download |
+| --- | --- |
+| Windows (Intel or AMD) | `Raiker-<version>-windows-x86_64-setup.exe` |
+| Windows 11 on Arm | `Raiker-<version>-windows-arm64-setup.exe` |
+| Mac with Apple silicon | `Raiker-<version>-macos-arm64.dmg` |
+| Linux (x86-64) | `Raiker-<version>-linux-x86_64.AppImage` |
+| Linux (ARM64) | `Raiker-<version>-linux-arm64.AppImage` |
+
+These builds carry no Apple or Windows publisher certificate, so macOS and Windows ask you to confirm the first time you open Raiker. The release page says how, and how to check a download.
+
+Updates are numbered `0.1.1`, `0.1.2` and so on; a major change starts `0.2.0`. An installed Raiker tells you when a new version is out. Maintainers: see [Releasing](docs/guide/releasing.md).
+
+### Requirements
 
 | Platform | Minimum |
 | --- | --- |

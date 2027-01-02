@@ -1,4 +1,4 @@
-"""OPT-03 — one strict request base, inherited rather than repeated.
+"""One strict request base, inherited rather than repeated.
 
 Sixty-nine request models each declared ``extra="forbid"`` for themselves, and
 sixteen did not — so whether an API refused a misspelled field depended on
@@ -52,7 +52,7 @@ def test_every_pydantic_model_under_the_api_inherits_the_strict_base() -> None:
 
 
 def test_the_base_refuses_a_field_the_route_never_reads() -> None:
-    # Before OPT-03 this model had no config at all, so a misspelled
+    # Before this was fixed this model had no config at all, so a misspelled
     # ``enabeld`` was dropped and the request succeeded doing nothing.
     with pytest.raises(ValidationError):
         ChannelEnabledRequest.model_validate({"enabled": True, "enabeld": False})

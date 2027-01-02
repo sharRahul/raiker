@@ -1,11 +1,11 @@
 <script lang="ts">
   /**
-   * The model's own reasoning for this turn (BUG-207 slice C).
+   * The model's own reasoning for this turn.
    *
    * What stood here before was a disclosure labelled "See what Raiker is
    * thinking" holding a subset of three fixed sentences, chosen by lifecycle
    * event type — the same words for a one-word question and a twenty-tool
-   * build. Slice A removed it, because a careful placeholder labelled as the
+   * build. It was removed, because a careful placeholder labelled as the
    * model's thinking is still a false label. This is the real thing, and it
    * appears only when there is one.
    *
@@ -33,7 +33,7 @@
     /** True while this turn is still producing reasoning. */
     streaming?: boolean;
     /**
-     * BUG-215 — how much working a *re-opened* turn produced when the text
+     * How much working a *re-opened* turn produced when the text
      * itself was not retained. Greater than zero with an empty `text` is the
      * one case this component must not render as silence: the turn did think,
      * and the owner watched it. Saying so is the alternative to a transcript

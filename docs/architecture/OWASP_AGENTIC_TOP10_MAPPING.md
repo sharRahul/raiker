@@ -57,7 +57,7 @@ is stated rather than scored as coverage.
 | ASI02 | Tool misuse and exploitation | ✅ | `PolicyEngine.review()` deny-by-default, per-turn tool-call bound, schema-validated tool calls | — |
 | ASI03 | Identity and privilege abuse | ✅ | Per-turn signed machine identity, distinct acting principal, step-up on critical approvals | — |
 | ASI04 | Agentic supply chain | 🟡 | Manifest checksum + SPDX SBOM in CI; HMAC/Ed25519 verification when a key is set, and the level stated on every plugin either way (FIXED-166) | No trusted-publisher allowlist |
-| ASI05 | Unexpected code execution | ✅ | Command allowlist, container isolation (no network, dropped caps, read-only rootfs), empty allowlist denies | — |
+| ASI05 | Unexpected code execution | ✅ | Governed commands run in the native sandbox (no network, a disposable project copy) or are refused | — |
 | ASI06 | Memory and context poisoning | ✅ | Provenance with `source_passage_sha256` re-verification, governed write lifecycle, checksum integrity sweep | — |
 | ASI07 | Insecure inter-agent communication | ✅ | Clamped four-dimension budget plus a spawn-scoped attestation binding each result to the spawn, verified before it becomes a turn source (FIXED-165) | — |
 | ASI08 | Cascading agent failures | ✅ | Budgets and rate limiting plus a durable consecutive-failure circuit breaker per tool and per provider, with a half-open probe (FIXED-163) | — |
@@ -191,10 +191,10 @@ has the SBOM and lacks the enforced signature.*
 - `raiker/runtime/executors/sandbox.py:15` — shell execution is restricted to an
   explicit `ALLOWED_SHELL_COMMANDS` allowlist; `check_command_allowlist()`
   raises on anything else and on an empty command.
-- `raiker/runtime/executors/containers.py:16` — container execution runs an
-  owner-allowlisted image with no network, dropped capabilities, no host mounts,
-  memory/CPU/PID limits, a read-only rootfs, and a timeout. **An empty allowlist
-  denies everything** (fail closed).
+- `CommandService._place_code` (`raiker/execution/commands/service.py`) — every
+  governed command runs in the native sandbox, in a disposable copy of the
+  project with no network by default. **Where the sandbox is not measured as
+  enforced, the command is refused**, never run on the host.
 - Command containment was hardened in FIXED-47 and FIXED-70 (remote execution),
   with the Windows sandbox path closed by FIXED-74.
 
@@ -318,7 +318,7 @@ a payload.
 
 **Residual gap.** All of this is scoped to **MCP connections only**. No
 equivalent baseline, anomaly rule, auto-pause, or kill switch exists for the
-other capability families — plugins, connectors, subagents, shell and container
+other capability families — plugins, connectors, subagents and shell
 execution. `raiker/runtime/interrupts.py` stops a *turn*, not a misbehaving
 component, and does not persist a containment state across turns. Filed as
 **FIXED-164**: the baseline, the five rules, the redacted finding and the three containment states are lifted into a capability-agnostic substrate keyed by `(principal, capability, subject)`, and connectors, plugins, subagents, providers, tools and local execution are registered against it at the one seam every governed tool call passes.

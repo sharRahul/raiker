@@ -25,8 +25,8 @@ from raiker.models.exceptions import (
     ProviderConnectionError,
     ProviderUnsupportedCapabilityError,
 )
-from raiker.models.providers.anthropic_messages import AsyncAnthropicMessagesProvider
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
+from raiker.models.providers.messages_api import AsyncAnthropicMessagesProvider
 from raiker.models.registry import ModelProfileRegistry
 from raiker.models.router import ModelRouter
 
@@ -388,7 +388,7 @@ def test_builtin_profiles_separate_embedding_models_and_gemini_schema_support() 
 
 
 def test_health_answers_every_provider_state_it_can_classify() -> None:
-    """GCR-30 — `health()` caught six exception classes and its own status mapper
+    """`health()` caught six exception classes and its own status mapper
     raises more than six.
 
     Quota exhaustion and both workspace refusals were classified correctly by

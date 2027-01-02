@@ -1,4 +1,4 @@
-"""Resolving a memory's stored coordinates into the passage it came from (BUG-27).
+"""Resolving a memory's stored coordinates into the passage it came from.
 
 What matters here is not that a happy path works — it is that every way of
 *not* resolving produces its own named answer. Provenance you cannot check is

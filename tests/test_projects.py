@@ -436,7 +436,7 @@ class TestProjectsApi:
         assert revision == saved.json()["revision"]
 
     def test_a_stale_editor_cannot_save_or_move_over_newer_state(self, client: TestClient) -> None:
-        """§13.2 item 6 — two tabs on one project; the older one is refused, nothing written."""
+        """Two tabs on one project; the older one is refused, nothing written."""
         headers = self._headers(client)
         pid = client.post("/api/projects", json={"name": "Alpha"}, headers=headers).json()["project_id"]
         other = client.post("/api/projects", json={"name": "Beta"}, headers=headers).json()["project_id"]
@@ -489,7 +489,7 @@ class TestProjectsApi:
         ).json()["project_id"]
 
         # A managed project's folder goes with it, so the delete takes the
-        # elevated session a step-up issues (UX-PROJ-07).
+        # elevated session a step-up issues.
         control = ApiSessionStore(workspace).get_by_token(
             owner_headers["Authorization"].removeprefix("Bearer ")
         )

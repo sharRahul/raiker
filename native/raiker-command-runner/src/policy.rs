@@ -49,7 +49,7 @@ pub struct LaunchPolicy {
     pub profile_name: String,
 }
 
-/// RU-05 — the boundary a policy asks for by name (`"mxc"`), when it names one.
+/// The boundary a policy asks for by name (`"mxc"`), when it names one.
 /// Absent means the platform's default boundary, exactly as before.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn requested_boundary(text: &str) -> Option<String> {
@@ -165,7 +165,7 @@ fn toolchain_paths(value: Option<&Value>, workspace: &Path) -> Result<Vec<PathBu
         return Ok(Vec::new());
     };
     let entries = value.as_array().ok_or("runner_policy_toolchain_invalid")?;
-    if entries.len() > 16 {
+    if entries.len() > 64 {
         return Err("runner_policy_toolchain_invalid");
     }
     let mut paths = Vec::new();

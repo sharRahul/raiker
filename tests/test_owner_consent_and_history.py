@@ -1,6 +1,6 @@
 """Owner-authoritative provider consent, and conversation history.
 
-Two behaviour changes, both grounded in `docs/architecture/HANDOFF.md` → "Security posture":
+Two behaviour changes, both grounded in one security posture:
 Raiker is *owner-authoritative and monitored, not prevention-by-restriction*.
 
 1. Configuring a provider **is** the owner's authorisation to use it. A separate
@@ -189,7 +189,7 @@ class TestConversationHistory:
 
 
 class TestOversizedNewestExchange:
-    """GCR-35 — the newest exchange alone being over budget lost every exchange.
+    """The newest exchange alone being over budget lost every exchange.
 
     The budget is there to drop the *oldest* context. A single exchange larger
     than the whole budget used to end the walk before anything had been kept,
@@ -245,7 +245,7 @@ class TestOversizedNewestExchange:
 
 
 class TestHistoryUnavailable:
-    """GCR-36 — a transcript that could not be read is not an empty one.
+    """A transcript that could not be read is not an empty one.
 
     Both look like `[]` to the caller, and the model cannot tell them apart:
     it answers a follow-up as a first turn while neither the owner nor the

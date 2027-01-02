@@ -1,10 +1,10 @@
 /**
- * `Stop` and `StopFailure` against a real model turn (BUG-223).
+ * `Stop` and `StopFailure` against a real model turn.
  *
  * The unit tests prove the branch picks the right event for a given status, and
  * the surface test proves the call site exists. Neither proves the call site is
  * *reached* on the path a person actually takes — a helper that is correct and
- * never called is the exact failure the whole BUG-223 surface exists to make
+ * never called is the exact failure the whole hooks surface exists to make
  * visible, so one event is driven end to end through a hosted provider, a real
  * prompt, and the durable event log.
  *
@@ -61,7 +61,7 @@ function writeStopHook() {
 }
 
 /**
- * BUG-229 — sign in through the one shared helper.
+ * Sign in through the one shared helper.
  *
  * Every spec used to carry its own copy, and each copy encoded an assumption
  * about the *state* of the instance — usually the empty-workspace greeting —

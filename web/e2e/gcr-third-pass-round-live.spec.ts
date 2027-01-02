@@ -2,18 +2,18 @@
  * The 2026-09-05 third-pass round, driven against a real host.
  *
  * Ten findings of
- * `docs/plans/GENERIC_STATIC_CODE_REVIEW_THIRD_PASS_2026-09-05.md` closed in one
+ * a static code review closed in one
  * change, and three of them have a surface an owner touches. This spec is the
  * evidence for those three, taken the way an owner would take it:
  *
- * * **FIXED-420 (the P0).** A failed conversion's cleanup names the exact files
+ * * A failed conversion's cleanup names the exact files
  *   that conversion created, and never the model-library folder they were
  *   written into — which is where every earlier conversion that *succeeded*
  *   also lives. The unrelated model beside the wreckage is still there
  *   afterwards.
- * * **FIXED-422.** Retry is offered on a terminal job, and the API refuses one
+ * * Retry is offered on a terminal job, and the API refuses one
  *   that is not.
- * * **FIXED-427.** The host's background passes are reported on Observability
+ * * The host's background passes are reported on Observability
  *   instead of failing in silence.
  *
  * The provider key is entered through the Connect dialog, as a person would.
@@ -63,7 +63,7 @@ test.describe("third-pass round", () => {
     await card.getByRole("button", { name: "Test", exact: true }).click();
     // The closed set of outcomes `checkModelReady` uses, plus this round's own
     // reason. What matters is that it is a *sentence*, never a bare status:
-    // FIXED-388 found "check your network" being said about a provider that had
+    // an earlier change found "check your network" being said about a provider that had
     // answered in full.
     await expect(
       card.getByText(
@@ -128,7 +128,7 @@ test.describe("third-pass round", () => {
     const job = page.locator("article").filter({ hasText: "convert" }).first();
     await expect(job).toBeVisible({ timeout: 60_000 });
     await expect(job.getByText("failed").first()).toBeVisible({ timeout: 60_000 });
-    // FIXED-422 — Retry is offered on a terminal, reconstructable job.
+    // Retry is offered on a terminal, reconstructable job.
     await expect(job.getByRole("button", { name: "Retry" })).toBeVisible();
 
     await job.getByRole("button", { name: "Delete partial files" }).click();
@@ -159,7 +159,7 @@ test.describe("third-pass round", () => {
   test("Retry is refused on a job that has not finished", async ({ page }) => {
     test.setTimeout(180_000);
     await signInAsOwner(page, BASE);
-    // FIXED-422 — the API half. A queued or running job is not retried; it is
+    // The API half. A queued or running job is not retried; it is
     // already running, and a second worker over the same destination is the
     // defect. Driven through the page's own session rather than a raw client.
     const outcome = await page.evaluate(async () => {
@@ -196,7 +196,7 @@ test.describe("third-pass round", () => {
     const card = page.locator("section").filter({ hasText: "Background passes" }).first();
     await expect(card).toBeVisible({ timeout: 60_000 });
     // The tick runs every fifteen seconds, so a host that has been up for one
-    // has recorded its passes. FIXED-427: a pass that is fine is one line.
+    // has recorded its passes. A pass that is fine is one line.
     await expect(card.getByText(/scheduled tasks/i)).toBeVisible({ timeout: 90_000 });
     await expect(card.getByText("ok").first()).toBeVisible({ timeout: 90_000 });
     await capture(

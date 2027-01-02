@@ -1,4 +1,4 @@
-"""BUG-220 — a delegating task owns its children's terminal states.
+"""A delegating task owns its children's terminal states.
 
 ``parent_task_id`` recorded the structure and nothing owned it, so a task that
 split its work into children reported ``completed`` the moment its own run

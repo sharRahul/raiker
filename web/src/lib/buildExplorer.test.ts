@@ -12,7 +12,7 @@ import {
 
 afterEach(() => window.localStorage.clear());
 
-// B13 — the stored width is the one input here a person can edit by hand, so
+// The stored width is the one input here a person can edit by hand, so
 // the clamp is applied on the way in *and* on the way out. A panel that has
 // taken the whole window because storage said `99999` is not a preference
 // anyone set.

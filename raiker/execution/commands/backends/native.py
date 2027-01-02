@@ -80,7 +80,9 @@ _ACCOUNT_BASE_TTL_SECONDS = 30.0
 #: The boundary the runner reports for Raiker's WSL2 distribution.
 WSL_BOUNDARY = "wsl_bubblewrap"
 MXC_BOUNDARY = "mxc_processcontainer"
-#: RU-05 — what the runner reports (as ``raiker_runner_error``) when a run in a
+#: The sandbox built into macOS, which needs no setup.
+SEATBELT_BOUNDARY = "seatbelt"
+#: What the runner reports (as ``raiker_runner_error``) when a run in a
 #: ProcessContainer cannot go ahead; passed through to the owner unchanged.
 MXC_RUNNER_REFUSALS: tuple[str, ...] = (
     "native_sandbox_mxc_pty_unsupported",
@@ -148,25 +150,31 @@ class NativeSandboxProof:
         when the run is stopped or Raiker exits. Bubblewrap measures that
         (`descendant_reaped`; its PID namespace dies with the runner), and so
         does the Windows restricted account (a kill-on-close Job Object owns
-        the tree; runs in one copy may overlap, other copies wait). Only
+        the tree; runs in one copy may overlap, other copies wait).
         Every one of those offers a terminal: on Windows the account's runner
         builds a pseudo-console as the account and relays it, because
         `CreateProcessWithLogonW` cannot attach one directly. On macOS a
         pool of sandbox accounts serves runs, each account one run at a time,
         and the account owns every process its run starts, so the run's tree
-        stops with it (`macos_account`) and runs in different copies overlap;
-        plain Seatbelt cannot contain a detached descendant.
+        stops with it (`macos_account`) and runs in different copies overlap.
+
+        macOS's own sandbox (`seatbelt`) is the default there and needs no
+        setup. The runner follows a run's processes and ends them with it, but
+        macOS cannot guarantee that for one that detaches itself. What such a
+        process keeps is the sandbox, so both are offered, and
+        ``process_tree_stop`` stays false.
         """
         tree_stop = self.available and self.observations.get("descendant_reaped") == ENFORCED
         # WSL2 runs Bubblewrap in Raiker's distribution: the same tree stop,
         # and the Linux runner opens the terminal itself over `wsl.exe`'s pipes.
-        terminal = tree_stop and self.boundary in {
+        builtin = self.available and self.boundary == SEATBELT_BOUNDARY
+        terminal = builtin or tree_stop and self.boundary in {
             "bubblewrap",
             "macos_account",
             "restricted_account",
             "wsl_bubblewrap",
         }
-        background = tree_stop and self.boundary in {
+        background = builtin or tree_stop and self.boundary in {
             "bubblewrap",
             "restricted_account",
             "macos_account",
@@ -363,7 +371,7 @@ class NativeSandboxDriver:
         return self.wsl_base() is not None
 
     def uses_mxc(self) -> bool:
-        """Whether the owner chose Microsoft's ProcessContainer (Windows only, RU-05)."""
+        """Whether the owner chose Microsoft's ProcessContainer (Windows only)."""
         if not _on_windows():
             return False
         from raiker.execution.commands.sandbox_backend import (
@@ -408,7 +416,7 @@ class NativeSandboxDriver:
                 )["sha256"]
                 if hashlib.sha256(isolated_binary.read_bytes()).hexdigest() != recorded:
                     raise OSError("native_sandbox_runner_digest_mismatch")
-                # RU-05 — the MXC probe's contained child sits beside the runner.
+                # The MXC probe's contained child sits beside the runner.
                 selftest = binary.with_name("raiker-selftest.exe")
                 if boundary_flag == ["--boundary", "mxc"] and selftest.is_file():
                     shutil.copy2(selftest, scratch / selftest.name)
@@ -450,6 +458,11 @@ class NativeSandboxDriver:
             "egress",
             "descendant_reaped",
         )
+        if report.get("boundary") == SEATBELT_BOUNDARY:
+            # macOS has no way to hold a detached process without a separate
+            # account. Such a process keeps the sandbox it started in, so it is
+            # reported as not proven and does not refuse the boundary.
+            required = tuple(name for name in required if name != "descendant_reaped")
         if sys.platform.startswith("linux") or report.get("platform") == "linux":
             required += ("seccomp",)
         if report.get("boundary") == "restricted_account":
@@ -508,7 +521,7 @@ class NativeSandboxDriver:
             "readonly_paths": list(PROTECTED_READONLY_PATHS),
             "network": "none",
             "pty": request.interactive,
-            # RU-05 — the runner launches this run in a ProcessContainer.
+            # The runner launches this run in a ProcessContainer.
             **({"boundary": "mxc"} if self.uses_mxc() else {}),
             "deadline_seconds": max(1, int(request.timeout_seconds) + 5),
             "max_cpu_seconds": max(1, int(request.timeout_seconds) + 5),
@@ -611,7 +624,7 @@ class NativeSandboxDriver:
             return None
         return status if isinstance(status, dict) else None
 
-    # -- RU-05: Microsoft's MXC ProcessContainer, measured ------------------
+    # -- Microsoft's MXC ProcessContainer, measured ------------------
 
     def _mxc_probe_path(self) -> Path:
         return Path(self.workspace_root) / ".raiker" / "mxc-probe.json"
@@ -816,15 +829,14 @@ class NativeSandboxBackend:
                 project=original.workspace_root,
             )
         if sys.platform == "darwin" and executable is not None:
-            # The sandbox account cannot read the owner's home, so an install
-            # a toolchain manager put there runs from its copy.
-            copies = self.driver.account_base()
-            if copies is not None:
-                from raiker.execution.commands.sandboxed_program import _reachable_interpreter
+            # The sandbox cannot read the owner's home, so an install a
+            # toolchain manager put there runs from its copy.
+            from raiker.execution.commands.sandboxed_program import _reachable_interpreter
 
-                executable = str(_reachable_interpreter(Path(executable), copies))
+            copies = self.driver.account_base() or request.workspace_root.parent
+            executable = str(_reachable_interpreter(Path(executable), copies))
         home_install = None
-        if executable is None and not in_wsl:
+        if executable is None and not in_wsl and self.proof.boundary != "macos_account":
             # rustup and nvm install into the owner's home, which is never
             # mounted; their own folders are, read-only, on governed terms.
             home_install = home_toolchain(
@@ -849,14 +861,21 @@ class NativeSandboxBackend:
         document["toolchain_paths"] = (
             [] if in_wsl else toolchain_mounts(executable, request.workspace_root)
         )
+        if not in_wsl:
+            document["toolchain_paths"] = list(
+                dict.fromkeys([*document["toolchain_paths"], *shared_program_mounts()])
+            )
         if home_install is not None:
             document["toolchain_paths"] = [
                 *document["toolchain_paths"],
                 *(path for path in home_install.mounts if path not in document["toolchain_paths"]),
             ]
+        environment["PATH"] = reachable_path(
+            environment.get("PATH", ""), document["toolchain_paths"], request.workspace_root
+        )
         # Downloads stay off in WSL: the proxy's socket is on Windows.
         egress_settings = None if in_wsl else self._egress_settings(original)
-        # BUG-194 — a background run goes into a detached supervisor where the
+        # A background run goes into a detached supervisor where the
         # platform has one, so a restart of Raiker reattaches to it instead of
         # reconciling it to `lost`. The supervisor runs the runner, so the
         # boundary is the same one, and it holds the run's download proxy, so
@@ -975,7 +994,7 @@ class NativeSandboxBackend:
         owner, session = request.owner_principal_id, request.session_id
         bound = self.workspaces.bound_root(owner, session)
         if cwd == root and bound is not None:
-            # RU-21 — a command that names no folder in a project turn runs in
+            # A command that names no folder in a project turn runs in
             # the project, not the workspace root beside `.raiker`. Without
             # this a project's `python3 -m unittest` took a copy of the whole
             # workspace and could not see the files Build had just written.
@@ -1084,7 +1103,58 @@ _HOME_ROOTS = (Path("/home"), Path("/root"))
 
 #: Where Homebrew installs, on Apple silicon and on Intel.
 _HOMEBREW = (Path("/opt/homebrew"), Path("/usr/local"))
-_HOMEBREW_PROGRAMS = ("bin", "Cellar", "Frameworks", "lib", "opt", "share", "etc/openssl@3")
+#: Homebrew keeps its services' data and settings under the same prefix (`var`,
+#: `etc`), so only its programs are opened, with the public TLS settings that
+#: Node and Python read as they start.
+_HOMEBREW_PROGRAMS = (
+    "bin", "Cellar", "Frameworks", "lib", "opt", "share", "etc/ca-certificates",
+    "etc/openssl@*/openssl.cnf", "etc/openssl@*/cert.pem", "etc/openssl@*/certs",
+)
+
+
+def _homebrew_mounts(prefix: Path) -> list[str]:
+    return [
+        str(opened)
+        for part in _HOMEBREW_PROGRAMS
+        for opened in sorted(prefix.glob(part))
+    ]
+
+
+def shared_program_mounts() -> list[str]:
+    """Homebrew's programs, opened read-only for every run on a Mac.
+
+    Linux mounts `/usr`, `/usr/local` included, whatever the command is, so a
+    `make` there finds the Node it calls. Homebrew is where a Mac keeps those.
+    """
+    if sys.platform != "darwin":
+        return []
+    return [mount for prefix in _HOMEBREW for mount in _homebrew_mounts(prefix)]
+
+
+#: What the macOS boundary opens of the system's own programs.
+_MAC_PROGRAMS = ("/usr/bin", "/bin", "/usr/sbin", "/sbin", "/Library/Developer/CommandLineTools")
+
+
+def reachable_path(search_path: str, opened: list[str], workspace_root: Path) -> str:
+    """*search_path* without the folders a sandboxed command cannot open on a Mac.
+
+    The macOS sandbox answers "not permitted", not "not found", for those, and
+    a program looking for `sh` (Node does this for every script) stops there
+    instead of trying the next folder.
+    """
+    if sys.platform != "darwin":
+        return search_path
+    roots = [Path(place) for place in (*_MAC_PROGRAMS, *opened)] + [workspace_root.resolve()]
+    kept = []
+    for entry in search_path.split(os.pathsep):
+        folder = Path(entry)
+        if folder.is_absolute() and any(
+            place == root or root in place.parents
+            for root in roots
+            for place in {folder, folder.resolve()}
+        ):
+            kept.append(entry)
+    return os.pathsep.join(kept)
 
 
 def _in_mac_home(prefix: Path) -> bool:
@@ -1139,11 +1209,7 @@ def toolchain_mounts(executable: str | Path, workspace_root: Path) -> list[str]:
         ):
             return []  # a home folder, or something holding one: never mounted
         if sys.platform == "darwin" and prefix in _HOMEBREW:
-            # Homebrew keeps its services' data and settings under the same
-            # prefix (`var`, `etc`), so only its programs are opened.
-            mounts.extend(
-                str(prefix / part) for part in _HOMEBREW_PROGRAMS if (prefix / part).is_dir()
-            )
+            mounts.extend(part for part in _homebrew_mounts(prefix) if part not in mounts)
             continue
         if str(prefix) not in mounts:
             mounts.append(str(prefix))
@@ -1203,7 +1269,7 @@ class ScratchRun:
         #: Set when the program runs in Raiker's WSL2 distribution: the runner
         #: hands the run to the Linux runner whose digest this pins.
         self.wsl_pin = wsl_pin
-        #: RU-05 — set when the owner chose MXC: the runner launches the
+        #: Set when the owner chose MXC: the runner launches the
         #: program in a ProcessContainer, stdin relayed.
         self.mxc = False
 
@@ -1235,10 +1301,11 @@ class ScratchRun:
             "max_cpu_seconds": self._deadline,
             "max_processes": max_processes,
             "max_memory_bytes": self._memory_bytes,
-            "toolchain_paths": [
+            "toolchain_paths": list(dict.fromkeys([
                 *(toolchain_mounts(argv[0], self.folder) if argv and self.wsl_pin is None else []),
+                *self._shared_mounts(),
                 *(str(path) for path in read_only),
-            ],
+            ])),
         }
         if self.wsl_pin is not None:
             document["wsl_runner_sha256"] = self.wsl_pin
@@ -1251,9 +1318,16 @@ class ScratchRun:
         self._policies.append(policy_path)
         return [str(self._binary), "--policy", str(policy_path), "--", *argv]
 
+    def _shared_mounts(self) -> list[str]:
+        """This machine's shared program folders; WSL has its own programs."""
+        return shared_program_mounts() if self.wsl_pin is None else []
+
     def environment(self, extra: Mapping[str, str] | None = None) -> dict[str, str]:
         """The constructed environment, with HOME and the work folder in here."""
         environment = sandbox_environment(workspace_root=self.folder, extra=dict(extra or {}))
+        environment["PATH"] = reachable_path(
+            environment.get("PATH", ""), self._shared_mounts(), self.folder
+        )
         return _wsl_environment(environment) if self.wsl_pin is not None else environment
 
     def close(self) -> None:

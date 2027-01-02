@@ -1,6 +1,6 @@
 """A tool call a local model writes as text stays out of the streamed answer.
 
-2026-12-05 live finding (T-04): Qwen 2.5 Coder 7B on Ollama writes
+2026-12-05 live finding: Qwen 2.5 Coder 7B on Ollama writes
 ``{"name": "memory_reflect", "arguments": {...}}`` as its reply instead of a
 native call. Reproduced against the installed model at the provider boundary:
 three of three replies were exactly that JSON, with no native call. The
@@ -17,8 +17,8 @@ from typing import Any
 import httpx
 
 from raiker.models.contracts import ModelCapabilities, ModelMessage, ModelRequest, ToolSpec
+from raiker.models.providers.chat_completions import AsyncOpenAICompatibleProvider
 from raiker.models.providers.llama_cpp_server import _parse_text_tool_calls_with_spans
-from raiker.models.providers.openai_compatible import AsyncOpenAICompatibleProvider
 from raiker.models.providers.text_call_holdback import TextCallHoldback
 
 QWEN_REPLY = '{"name": "memory_reflect", "arguments": {"query": "What is my cat called?"}}'

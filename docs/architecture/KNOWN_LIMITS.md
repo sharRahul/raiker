@@ -43,7 +43,7 @@ alternative would be worse.
   ships:
 
   **Hooks** are complete against *Raiker's own* event list and partly covered
-  against the reference. All twenty events Raiker's format accepts are emitted,
+  against the reference. All twenty-four events Raiker's format accepts are emitted,
   `PreToolUse`, `PreCompact` and `ConfigChange` decisions are honoured, and
   `builtin`, `command`, bounded tool-free `prompt` and `http` (behind the owner's
   `RAIKER_HOOK_EGRESS_ALLOWLIST`) handlers execute with explicit limits; command
@@ -110,51 +110,50 @@ alternative would be worse.
   reaches the model, server-initiated requests are answered or refused by name,
   and event streams are parsed and resumed. Not built: **incremental delivery**
   and a connection held open between turns (a standing inbound channel needs its
-  own answer to what may arrive unattended); **remote OAuth** (remote servers
-  take an owner token named by `auth_ref`); **MCP Apps** (above);
-  **URL-mode elicitation**, **sampling** and `server/discover`. Supported
-  remote form questions can reach the owner during a Chat or Build turn.
+  own answer to what may arrive unattended); **MCP Apps** (above);
+  **sampling** and `server/discover`. A server's form question, or its request to
+  open a page, reaches the owner during a Chat or Build turn, and a remote server
+  that uses OAuth signs in through the browser.
   A server offering any of these is told so on its card rather than silently
   degraded. Retired from the defect ledger as BUG-234 on 2026-10-18, its
   interface outcome having been met by FIXED-378.
 
 - **A governed command now runs inside a real OS boundary, and that boundary is
-  measured rather than described.** Selecting **Native OS sandbox** runs each
-  command in its own Windows AppContainer holding no network capability, with
-  the workspace reachable through a single capability grant, `.raiker` denied,
-  `.git` read-only, and a Job Object that takes the whole process tree; Linux
-  uses bubblewrap and macOS Seatbelt. What the host actually enforces is not
+  measured rather than described.** Each command runs in a
+  disposable copy of the project with `.raiker` denied, `.git` read-only and no
+  network unless you allow downloads: a restricted account (or WSL2) on Windows,
+  Bubblewrap on Linux and the sandbox built into macOS (Seatbelt). Where a
+  protection is not proven, commands are refused. What the host actually enforces is not
   taken on trust: a probe builds the real boundary over your real workspace and
   runs a child inside it that attempts six things — each one also attempted
   *outside* the boundary as a control. Only "worked outside, refused inside"
   counts. If the control arm fails, the result is **not proven**, and nothing
   turns green on it. All six, and the probe's own outbound destination, are on
   the environment card with a **Re-measure boundary** button.
+- **On a Mac, a process that detaches itself on purpose can outlive its command.**
+  macOS has no way to hold a whole process tree for an ordinary user. Raiker
+  follows what a command starts, by parent and by process group, and ends it with
+  the command, including when the runner is killed. A process that leaves both
+  between two looks is missed. It stays inside the sandbox: no other files, no
+  network. The optional sandbox accounts (**Settings → Advanced → Runtime →
+  Stronger process control**) close this gap. The memory limit is checked several
+  times a second, not held by the system.
 - **Background runs and terminals in that sandbox follow the measurement.**
   Inside the native sandbox, background execution, a terminal and raw input are
-  offered only where the probe measured that stopping a run takes its whole
+  offered where the probe measured that stopping a run takes its whole
   process tree with it (Bubblewrap, WSL2 Bubblewrap, the Windows restricted
-  account, the macOS account pool); anywhere else — plain Seatbelt, an
-  AppContainer, a probe whose control arm failed — the sandbox stays
-  foreground-only, because a detached child could outlive it (decided
-  2026-12-05, `tests/test_native_background_decision.py`). Persistent sessions,
+  account, the macOS account pool), and in the sandbox built into macOS, by the
+  owner's decision of 2027-01-02. Anywhere else — an AppContainer, a probe whose
+  control arm failed — the sandbox stays foreground-only
+  (`tests/test_native_background_decision.py`). Persistent sessions,
   filtered domain egress, credential quarantine, SSH and Daytona are **not
   built** inside it. Missing capabilities are absent from the interface rather
   than shown disabled, because a disabled control implies it is one setting
   away. Each has its reason recorded in [`plans/TO_BE_FIXED.md`](../plans/TO_BE_FIXED.md) →
-  BUG-194. `local_native` remains explicit host access with reduced isolation
-  and is still the default selection; **there**, background execution, a POSIX
-  terminal and restart reattachment are built, and each environment card lists
-  the capabilities that boundary really has. Browser reload restores durable
+  BUG-194. No environment runs commands on the host. Browser reload restores durable
   output. A Raiker restart now reattaches to a background run whose supervisor
   still answers — by authenticating to it, never by pid — and a run it cannot
   prove is still its own is marked `lost` rather than inventing success.
-- **A container boundary persists for a session, and can be reset.** The
-  container a session's commands run in is created once and reused, so what one
-  command installs the next one can use, and **Reset environment** / **Reset and
-  clear cache** put it back to a known state. The native sandbox still creates
-  and deletes a profile around every command, deliberately: its container SID is
-  a pure function of its name, so a predictable name is a hole.
 - **What a turn thought is retained only when the owner chooses.** Reasoning is
   shown live; Settings → Privacy decides whether it is kept. A reopened turn
   states when working was not retained, while retained working remains excluded
@@ -433,19 +432,18 @@ on the shipped build, not estimated.
   replay the material, because it deliberately never held it.
 - **The governed shell keeps unproved controls off.** Foreground SSH and Daytona
   adapters, filtered-egress policy/proxy/revocation, credential delta snapshots
-  and runner trust verification now exist. This host had no container daemon or
-  production signing anchor, so live egress bypass, credential delivery/merge
-  and publisher verification remain unavailable rather than configuration-
-  enabled. PTY and restart reattachment are POSIX-only; see BUG-194.
+  and runner trust verification now exist. There is no live
+  bypass proof or production signing anchor, so filtered egress, credential
+  delivery/merge and publisher verification remain unavailable rather than
+  configuration-enabled. Restart reattachment is POSIX-only; see BUG-194.
 - **Hooks cover part of the reference lifecycle; channels stop short of routing.**
-  Every event Raiker's own format accepts is emitted — twenty — with an owner off
+  Every event Raiker's own format accepts is emitted — twenty-four — with an owner off
   switch and a page that states which rules actually enforce. Measured against
   external coding assistant's thirty-one that is
-  **twenty of thirty-one**, which is the ceiling
+  **twenty-four of thirty-one**, which is the ceiling
   [`HOOKS_SPEC.md`](../architecture/HOOKS_SPEC.md#which-of-the-fifteen-are-worth-adding)
-  assessed as worth reaching: of the eleven left, two are blocked behind a
-  mid-turn question surface that does not exist, four do not apply to a
-  single-owner local product, and five were judged of little value. Four handler types run — `command`, bounded
+  assessed as worth reaching: of the seven left, three do not apply to
+  a single-owner local product and four were judged of little value. Four handler types run — `command`, bounded
   tool-free `prompt`, `http` behind an owner egress grant, and Raiker's own
   in-process `builtin` — so three of the five reference types are built, and
   `mcp_tool` and `agent` are refused by decision (above). Plugins contribute

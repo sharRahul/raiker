@@ -41,7 +41,7 @@ from raiker.runtime.web_sanitize import (
 if TYPE_CHECKING:
     from raiker.storage.sqlite import SQLiteStore
 
-# ── Governed web access for the agent (GAP-BUILD B12 / GAP-CHAT C7) ───────────
+# ── Governed web access for the agent ───────────
 #
 # Until now nothing in the tool surface could read a page, so a model asked to
 # use a library could not read that library's documentation — it could only
@@ -77,10 +77,10 @@ _CAP = "web_fetch"
 _READ_RISK = tool_risk_band("web_fetch")
 
 MAX_FETCH_BYTES = 400_000
-#: TOOL-91 — a PDF is read further than a page of HTML, since its text is a
+#: A PDF is read further than a page of HTML, since its text is a
 #: fraction of its bytes; still bounded, and only for a PDF response.
 MAX_PDF_FETCH_BYTES = 10_000_000
-#: TOOL-91 — the most PDF pages one fetch extracts.
+#: The most PDF pages one fetch extracts.
 MAX_FETCH_PDF_PAGES = 20
 MAX_CONTENT_CHARS = 20_000
 MAX_REDIRECTS = 3
@@ -97,16 +97,16 @@ DEFAULT_SEARCH_ENDPOINT = "https://html.duckduckgo.com/html/"
 SEARCH_KEY_ENV = "RAIKER_WEB_SEARCH_KEY"
 SEARCH_KEY_HEADER_ENV = "RAIKER_WEB_SEARCH_KEY_HEADER"
 MAX_SEARCH_RESULTS = 10
-#: TOOL-91 — the smallest content cap a `web_fetch` call may ask for.
+#: The smallest content cap a `web_fetch` call may ask for.
 MIN_CONTENT_CHARS = 500
-#: TOOL-11 — the longest question ``web_fetch`` takes, and how much of a page it
+#: The longest question ``web_fetch`` takes, and how much of a page it
 #: reads to find the passages that bear on one.
 MAX_QUESTION_CHARS = 300
 MAX_QUESTION_READ_CHARS = 400_000
-#: TOOL-11 — how many results an extended search reads, and how much of each.
+#: How many results an extended search reads, and how much of each.
 EXTENDED_READS = 3
 EXTENDED_READ_CHARS = 3_000
-#: TOOL-90 — the most domains one search may allow or block.
+#: The most domains one search may allow or block.
 MAX_SEARCH_DOMAINS = 20
 
 
@@ -329,7 +329,7 @@ def _fetch(
         parsed_current = urlparse(current)
         host = parsed_current.hostname or ""
         if decision.route == "proxy":
-            # BUG-353 — this machine cannot resolve the name; the owner's proxy
+            # This machine cannot resolve the name; the owner's proxy
             # does. Certificates are still verified end to end through CONNECT.
             opener = urllib.request.build_opener(
                 urllib.request.ProxyHandler({parsed_current.scheme: decision.proxy}), _NoRedirect()
@@ -425,9 +425,9 @@ class WebAccessService:
 
     # ── governance layers ────────────────────────────────────────────────
     def _admission(self) -> CapabilityAdmission:
-        """The shared admission read (GEP-01).
+        """The shared admission read.
 
-        RAIKER-2021 is why `web_fetch` is registered as ``UNSET_SHIPPED_DEFAULT``
+        This is why `web_fetch` is registered as ``UNSET_SHIPPED_DEFAULT``
         in :data:`CAPABILITY_UNSET_RESOLUTION`: no row means the owner has never
         touched this gate, not that they turned it off. Reading "unset" as
         "disabled" is why a fresh install advertised `web_fetch` to the model and
@@ -497,11 +497,11 @@ class WebAccessService:
     ) -> dict[str, Any]:
         """Read one page and return it as bounded, untrusted text.
 
-        ``max_chars`` (TOOL-91) lowers the content cap for this call, between
+        ``max_chars`` lowers the content cap for this call, between
         :data:`MIN_CONTENT_CHARS` and :data:`MAX_CONTENT_CHARS`; it can never
         raise it, so a page still costs the context at most what it did.
 
-        ``question`` (TOOL-11) returns the page's paragraphs that bear on it,
+        ``question`` returns the page's paragraphs that bear on it,
         in page order, instead of its first ``max_chars`` characters: the
         answer to a question about a long page is rarely at the top of it.
         """
@@ -544,7 +544,7 @@ class WebAccessService:
         raw = fetched.get("raw") or b""
         pdf_pages: dict[str, Any] = {}
         if isinstance(raw, bytes) and raw[:5] == b"%PDF-":
-            # TOOL-91 — a PDF becomes text locally, its pages marked, and then
+            # A PDF becomes text locally, its pages marked, and then
             # goes through the same sanitiser as any page.
             extracted = _pdf_text(raw, pages)
             if "error" in extracted:
@@ -742,13 +742,13 @@ class WebAccessService:
     ) -> dict[str, Any]:
         """Run one query against the owner-configured search endpoint.
 
-        ``extended`` (TOOL-11) also reads the top :data:`EXTENDED_READS`
+        ``extended`` also reads the top :data:`EXTENDED_READS`
         results, each through :meth:`fetch` with the query as its question, so
         the turn gets the passages that answer it rather than three snippets
         and a second round of tool calls. Each read is governed and alerted
         exactly like a ``web_fetch``.
 
-        ``allowed_domains`` and ``blocked_domains`` (TOOL-90) filter the results
+        ``allowed_domains`` and ``blocked_domains`` filter the results
         here, before any of them reaches the turn: a result is kept when its
         host is, or is under, an allowed domain (if any were named) and is not
         under a blocked one. They narrow what comes back and never widen the
@@ -885,7 +885,7 @@ _QUESTION_STOPWORDS = frozenset(
 
 
 def _focus_on_question(page: SanitizedPage, question: str, cap: int) -> tuple[SanitizedPage, dict[str, Any]]:
-    """TOOL-11 — the lines of a page that bear on a question, in page order.
+    """The lines of a page that bear on a question, in page order.
 
     Lexical, local and deterministic: no model reads the page to answer it, so
     nothing leaves the machine and the passages are the page's own words. The
@@ -937,7 +937,7 @@ def _alert_lines(alerts: list[dict[str, str]]) -> str:
 
 
 def _pdf_text(raw: bytes, pages: str | None) -> dict[str, Any]:
-    """The text of a fetched PDF's pages (TOOL-91), or a named reason it has none."""
+    """The text of a fetched PDF's pages, or a named reason it has none."""
     import io
 
     try:

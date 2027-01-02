@@ -1,7 +1,7 @@
-// B18 — rewind to before this turn, from the transcript.
+// Rewind to before this turn, from the transcript.
 //
 // The governed restore has had an executor, a capability, a classification and
-// a route since Workstream B, and BUG-230 gave it a caller. What it did not
+// a route since an earlier fix, and an earlier fix gave it a caller. What it did not
 // have was a way in from the place the work happens: to undo the turn that
 // broke something the owner had to leave the conversation for the Checkpoints
 // route, recognise the right snapshot by id, and come back. That is the same

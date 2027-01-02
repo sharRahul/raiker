@@ -1,4 +1,4 @@
-"""Voice spec §5.4 — a spoken turn is an ordinary governed turn, asked to sound spoken."""
+"""a spoken turn is an ordinary governed turn, asked to sound spoken."""
 
 from __future__ import annotations
 

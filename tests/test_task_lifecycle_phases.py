@@ -1,4 +1,4 @@
-"""UX-TASK-05 — every task status sits in one published phase, served with the task.
+"""Every task status sits in one published phase, served with the task.
 
 The web module ``web/src/lib/taskPhase.ts`` decides which controls each phase
 offers; these cases keep the server's phases and the client's in step, and keep

@@ -34,6 +34,8 @@ from raiker.api.wire.models import (
     ImagesGenerated,
 )
 from raiker.contracts.ids import new_id
+from raiker.control.views.models import ModelProfileView
+from raiker.models.providers import stable_diffusion_cpp as local_image
 from raiker.runtime.executors.tier2_image import IMAGE_OPERATIONS, SIZED_PROVIDERS, SUPPORTED_SIZES
 from raiker.storage.sqlite import SQLiteStore
 
@@ -61,7 +63,7 @@ def _public(row: dict[str, Any]) -> ImageGeneration:
         "media_type": row["media_type"],
         "byte_size": row["byte_size"],
         "created_at": row["created_at"],
-        # BUG-277 — what this picture was made from, and which of the three
+        # What this picture was made from, and which of the three
         # requests made it. Together they are the whole lineage: a chain of
         # single parents is a history, and a history is what a version strip
         # draws. `.get` because a row written before the lineage migration has
@@ -77,7 +79,7 @@ def _public(row: dict[str, Any]) -> ImageGeneration:
 
 
 def _references(raw: object) -> list[ImageReference]:
-    """UX-DESIGN-03 — what research this picture was sent with, as recorded.
+    """What research this picture was sent with, as recorded.
 
     An unreadable record reads as none rather than failing the gallery: the
     picture is still the owner's, and provenance that cannot be parsed is not
@@ -109,10 +111,11 @@ async def list_images(request: Request) -> dict[str, Any]:
     rows = store.list_image_generations(owner_principal_id=principal.principal_id)
     answer: ImageGallery = {
         "sizes": list(SUPPORTED_SIZES),
-        # REM-DESIGN-01 — which providers the size is actually sent to, so the
+        # Which providers the size is actually sent to, so the
         # page can stop offering a choice to one that ignores it and stop
         # printing a requested size as though it were the returned picture's.
-        "sized_providers": list(SIZED_PROVIDERS),
+        # The local engine draws the size Raiker gives it, like a sized provider.
+        "sized_providers": [*SIZED_PROVIDERS, local_image.PROVIDER],
         "operations": {provider: list(ops) for provider, ops in IMAGE_OPERATIONS.items()},
         "generations": [_public(row) for row in rows],
         "deleted": [
@@ -122,13 +125,22 @@ async def list_images(request: Request) -> dict[str, Any]:
             )
         ],
     }
+    if local_image.installed(_ws(request)):
+        answer["local_profile"] = ModelProfileView(
+            profile_id=local_image.PROFILE_ID, provider=local_image.PROVIDER,
+            model=local_image.MODEL, default_state="configured",
+            local_only=True, requires_network=False, endpoint_kind="local",
+            requires_egress_policy=False, requires_budget_policy=False, runtime_gate=None,
+            off_machine=False, selected=False, configured=True,
+            image_models=(local_image.MODEL,), model_locations={local_image.MODEL: "device"},
+        )
     return serialize_dto(answer)
 
 
 @router.post("/api/images")
 async def generate_image(body: GenerateImageRequest, request: Request) -> dict[str, Any]:
     _, principal = _auth(request)
-    # GCR-05 — off the loop before the synchronous work starts. Governed
+    # Off the loop before the synchronous work starts. Governed
     # execution is sync all the way down and ends in a provider call; run inline
     # here it holds the ASGI event loop for the length of an image generation,
     # and every other request on this host waits behind it. Same reason, and the
@@ -176,7 +188,7 @@ def _download_name(row: dict[str, Any]) -> str:
 async def revert_image(
     generation_id: str, body: RevertImageRequest, request: Request
 ) -> dict[str, Any]:
-    """Go back to an earlier version as a new version (DEC-07 step 4).
+    """Go back to an earlier version as a new version.
 
     ``generation_id`` is the head the owner is looking at; ``body.to`` is the
     earlier version in its own history whose picture comes back. Nothing is
@@ -199,7 +211,7 @@ async def revert_image(
 
 @router.delete("/api/images/{generation_id}")
 async def delete_image(generation_id: str, request: Request) -> dict[str, Any]:
-    """Put a picture in Recently deleted (UX-DESIGN-01). Recoverable: the row
+    """Put a picture in Recently deleted. Recoverable: the row
     and its bytes stay until the owner removes it for good."""
     _, principal = _auth(request)
     store = SQLiteStore(_ws(request))
@@ -252,7 +264,7 @@ async def get_image_bytes(
 ) -> Response:
     """The image itself, to the principal who generated it and nobody else.
 
-    ``?download=1`` asks for it as a file (UX-DESIGN-01 export): the same
+    ``?download=1`` asks for it as a file (export): the same
     owner-scoped bytes, named for what they are, with the extension of the
     media type actually returned rather than always ``.png``.
     """

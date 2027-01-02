@@ -1,4 +1,4 @@
-"""Raiker Design's structured documents (DW-01 to DW-11): documents, versions, systems,
+"""Raiker Design's structured documents: documents, versions, systems,
 validation, exports, proposals and handoffs."""
 
 from __future__ import annotations

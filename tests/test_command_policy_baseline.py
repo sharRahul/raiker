@@ -1,6 +1,6 @@
-"""The command policy against Claude Code's published baseline.
+"""The command policy against a published baseline.
 
-Claude Code's security documentation names the shapes a permission system has
+Published guidance names the shapes a permission system has
 to stop for a person: chained and piped commands, substitution, redirects,
 interpreters handed code, paths outside the working directory, its own
 protected folders, commands it cannot parse, and commands too long to review.

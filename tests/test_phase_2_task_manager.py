@@ -62,7 +62,7 @@ class TestTaskManager:
 
 
 class TestDashboardTaskFiltering:
-    """FIX-06: the user-facing work queue lists only user-created tasks; the
+    """The user-facing work queue lists only user-created tasks; the
     internal per-turn governance tasks (``parent_turn_id`` set) are hidden so the
     open/scheduled/finished counters and the Parent-work picker stay intuitive."""
 
@@ -128,7 +128,7 @@ class TestDashboardTaskFiltering:
         assert reloaded is not None
         assert reloaded.status == "failed"
 
-    # BUG-09 — `Task failed` with an empty reason told the owner nothing. The
+    # `Task failed` with an empty reason told the owner nothing. The
     # manager is the last place that can guarantee a reason exists, so it does.
     def test_fail_task_without_a_reason_still_states_one(
         self, manager: TaskManager, store: SQLiteStore

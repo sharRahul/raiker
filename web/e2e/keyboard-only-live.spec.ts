@@ -1,16 +1,16 @@
 /**
- * UX-5 / T-14 (beta plan) — the core work, by keyboard alone, on a running host.
+ * The core work, by keyboard alone, on a running host.
  *
  * No mouse at any point: only Tab, Shift+Tab, Enter, Escape and the documented
  * shortcuts. Each control reached on the way must be named and must show where
  * focus is. Needs a host whose Chat model is served (the GPU round serves a
  * local GGUF).
  *
- * KB-01  Start: reach the composer, type, send, and get an answer
- * KB-02  Stop: start a long answer and stop it from the keyboard
- * KB-03  Find: Ctrl+K, search, and open a page from the results
- * KB-04  Recover: reach Settings › Backups and make a backup
- * KB-05  Approve: reach Approvals and every decision control on it
+ * Reach the composer, type, send, and get an answer
+ * Start a long answer and stop it from the keyboard
+ * Ctrl+K, search, and open a page from the results
+ * Reach Settings › Backups and make a backup
+ * Reach Approvals and every decision control on it
  */
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";

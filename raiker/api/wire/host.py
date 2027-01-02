@@ -34,7 +34,7 @@ class HostStatusView(TypedDict):
 
 
 class HostAccessView(TypedDict):
-    """BUG-358 — how this host is reached, as the running host reports it."""
+    """How this host is reached, as the running host reports it."""
 
     state: Literal["disabled", "enabled", "suspended", "pending_restart", "error"]
     mode: Literal["local", "private", "proxy"]
@@ -42,7 +42,7 @@ class HostAccessView(TypedDict):
 
 
 class HostView(HostStatusView):
-    """BUG-40 — state, in-flight work, and whether the host starts on its own."""
+    """State, in-flight work, and whether the host starts on its own."""
 
     service: ServiceRegistration
     restartable: bool
@@ -67,7 +67,7 @@ class HostPathEntry(TypedDict):
 
 
 class HostPathListing(TypedDict):
-    """BUG-251 — one directory listing from the host, for the Browse… dialog."""
+    """One directory listing from the host, for the Browse… dialog."""
 
     #: Empty means the top of the machine: drives, home, and the usual folders.
     path: str
@@ -82,7 +82,7 @@ class HostPathListing(TypedDict):
 
 
 class InstallationView(TypedDict):
-    """BUG-44 — what this installation is, read from the build that produced it."""
+    """What this installation is, read from the build that produced it."""
 
     version: str
     target: str | None
@@ -94,9 +94,9 @@ class InstallationView(TypedDict):
     installer_formats: list[str]
     install_root: str
     note: str
-    #: DIST-10 — ``payload`` or ``desktop``: which updater this installation takes.
+    #: ``payload`` or ``desktop``: which updater this installation takes.
     distribution: str
-    #: IN-3 — ``self_signed`` when the platform signature is Raiker's own
+    #: ``self_signed`` when the platform signature is Raiker's own
     #: certificate, which the operating system does not trust; otherwise empty.
     signing_publisher: str
 
@@ -112,7 +112,7 @@ class RecoveryPointView(TypedDict):
     path: str
     files: int
     bytes: int
-    #: DEC-21 Updates — the database generation that build can open; ``None``
+    #: The database generation that build can open; ``None``
     #: when it recorded none.
     schema_generation: int | None
     #: Whether that build could open this workspace's database: ``None`` unknown.
@@ -202,7 +202,7 @@ class UpdateStatusView(TypedDict):
     checked_at: str | None
     targets: list[ReleaseTargetView]
     last_check: LastUpdateCheck | None
-    #: DEC-21 Updates — this workspace's database generation, ``None`` if unread.
+    #: This workspace's database generation, ``None`` if unread.
     workspace_schema_generation: int | None
     download: NewVersionView | None
     #: Whether Raiker looks for new versions by itself.

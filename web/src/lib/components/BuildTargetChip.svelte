@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * BR-D02 — where a Build turn on this repository would actually run.
+   * Where a Build turn on this repository would actually run.
    *
    * A repository name is not a target. The chip states the facts a turn is
    * bound to — the branch and commit, and where code such as a test run would
@@ -12,7 +12,7 @@
    * A folder that has gone is said by the header's own warning; a GitHub
    * coordinate has no checkout, and the chip says so instead of a branch.
    *
-   * BR-01 — the chip also says what a turn here may do *without asking*: the
+   * The chip also says what a turn here may do *without asking*: the
    * repository delegation it would act under (operations, branch pattern,
    * expiry) or, with none, that every repository write asks first. Merging is
    * never delegable and the chip says so.

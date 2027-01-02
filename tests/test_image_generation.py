@@ -23,7 +23,7 @@ from cryptography.fernet import Fernet
 from raiker.auth.vault_key_file import VAULT_KEY_ENV
 from raiker.cli.principal_resolver import bootstrap_owner
 from raiker.contracts.ids import utc_now
-from raiker.control.service import RuntimeControlService
+from raiker.control.service import ControlResult, RuntimeControlService
 from raiker.events.writer import EventLogWriter
 from raiker.models.connections import put_model_connection
 from raiker.runtime.authority import GovernedAction, GovernedActionResult, RuntimeAuthority
@@ -287,7 +287,7 @@ def test_a_successful_generation_stores_the_bytes_and_records_the_attempt(
     # the request is held to the provider's one image host.
     assert seen["url"] == "https://api.openai.com/v1/images/generations"
     assert seen["allowlist"] == frozenset({"api.openai.com"})
-    # BUG-349 — the image call is dialled as a hosted destination: resolved once,
+    # The image call is dialled as a hosted destination: resolved once,
     # every answer public, and the address that passed is the one pinned.
     assert seen["dial_kind"] == "remote_hosted"
 
@@ -459,3 +459,43 @@ def test_a_model_the_profile_does_not_declare_is_refused(
     assert result.error is not None
     assert "image_model_not_declared" in str(result.error)
     assert not called, "an undeclared model must not reach the provider"
+
+
+def test_local_image_uses_the_image_gate_and_never_the_hosted_provider(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from raiker.models.providers import stable_diffusion_cpp as local_image
+
+    ws = _ws(tmp_path)
+    _enable(ws, connect=False)
+    calls: list[str] = []
+
+    def draw(workspace: Path, prompt: str, *, max_bytes: int, owner_principal_id: str) -> bytes:
+        assert workspace == ws
+        assert owner_principal_id == "principal_owner"
+        assert len(PNG) <= max_bytes
+        calls.append(prompt)
+        return PNG
+
+    monkeypatch.setattr(local_image, "generate", draw)
+    svc = RuntimeControlService(ws)
+    def submit(variations: int = 1) -> ControlResult:
+        return svc.generate_image(
+            "principal_owner", profile_id=local_image.PROFILE_ID, prompt="A blue mug",
+            size=local_image.DEFAULT_SIZE, variations=variations,
+        )
+
+    unsupported = submit(variations=2)
+    assert not unsupported.ok
+    assert unsupported.reason_code == "local_image_operation_unsupported"
+    assert calls == []
+
+    generated = submit()
+    assert generated.ok, generated.reason_code
+    assert calls == ["A blue mug"]
+    assert SQLiteStore(ws).list_image_generations(owner_principal_id="principal_owner")[0]["provider"] == local_image.PROVIDER
+
+    assert svc.set_capability_state(CAP, "disabled", None, "test").ok
+    denied = submit()
+    assert denied.reason_code == "disabled_by_capability_gate"
+    assert calls == ["A blue mug"]

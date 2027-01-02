@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * B14 — a proposed change, read as a diff rather than as a block of text.
+   * a proposed change, read as a diff rather than as a block of text.
    *
    * The unified diff the server already produces is what an owner has to read
    * before approving a write, so it is rendered as one: per file, with the line
@@ -11,7 +11,7 @@
    * It adds no authority. Nothing here edits a hunk or changes what a change
    * *says*; the decision still belongs to the buttons the approval owns.
    *
-   * B14 — what it does now carry is the reviewer's own narrowing. With
+   * what it does now carry is the reviewer's own narrowing. With
    * `selection` bound, each hunk gets a checkbox and the caller sends the
    * accepted ids alongside Accept. That is a smaller decision, never a
    * different one: the ids are positions in this diff, the server validates
@@ -223,7 +223,7 @@
     white-space: nowrap;
   }
   .sign { width: 1px; padding: 0 0.2rem; user-select: none; }
-  /* B14 — the reviewer's own narrowing. The checkbox sits on the hunk header,
+  /* The reviewer's own narrowing. The checkbox sits on the hunk header,
      where the hunk begins, and the lines it governs dim when it is declined —
      so what will and will not be applied is legible without reading the count.
      Dimming is a *second* signal beside the checkbox's own state, never the

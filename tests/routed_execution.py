@@ -1,8 +1,8 @@
-"""Run an executor as ``RuntimeAuthority.route_action`` runs it (CR-03).
+"""Run an executor as ``RuntimeAuthority.route_action`` runs it.
 
 An executor test that calls ``execute`` directly is standing in for the router,
-which has already applied the gate, the decision mode and the approval. Since
-CR-03 the services behind the executors skip those only for the router's live
+which has already applied the gate, the decision mode and the approval. The
+services behind the executors skip those only for the router's live
 dispatch token, so a test that means "as routed" says so here, and a test that
 calls ``execute`` bare is testing the direct path — which now governs.
 """

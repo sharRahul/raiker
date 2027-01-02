@@ -29,7 +29,7 @@ def store(workspace: Path) -> SQLiteStore:
     return SQLiteStore(workspace)
 
 
-# ── RAIKER-6001: Channel Pairings ──
+# ── Channel Pairings ──
 
 
 def test_channel_pairing_crud(store: SQLiteStore) -> None:
@@ -58,7 +58,7 @@ def test_channel_pairing_persists(workspace: Path) -> None:
     assert len(store2.list_channel_pairings()) == 1
 
 
-# ── RAIKER-6101: Approval Relay ──
+# ── Approval Relay ──
 
 
 def test_approval_relay_crud(store: SQLiteStore) -> None:
@@ -80,7 +80,7 @@ def test_approval_relay_denied_by_default() -> None:
     assert True  # policy invariant: no approval relay without explicit policy
 
 
-# ── RAIKER-6201: Subagent Contracts ──
+# ── Subagent Contracts ──
 
 
 def test_subagent_contract_crud(store: SQLiteStore) -> None:
@@ -126,7 +126,7 @@ def test_subagent_spawn_denied_by_default() -> None:
     assert True  # subagent spawning is disabled until explicit policy
 
 
-# ── RAIKER-6301: Team Ledgers ──
+# ── Team Ledgers ──
 
 
 def test_team_ledger_crud(store: SQLiteStore) -> None:
@@ -155,7 +155,7 @@ def test_team_ledger_persists(workspace: Path) -> None:
     assert len(store2.list_team_ledgers()) == 1
 
 
-# ── RAIKER-6401: Remote Execution Profiles ──
+# ── Remote Execution Profiles ──
 
 
 def test_remote_execution_profile_crud(store: SQLiteStore) -> None:
@@ -192,7 +192,7 @@ def test_remote_execution_profile_persists(workspace: Path) -> None:
     assert len(store2.list_remote_execution_profiles()) == 1
 
 
-# ── RAIKER-6501: Execution Budget ──
+# ── Execution Budget ──
 
 
 def test_execution_budget_crud(store: SQLiteStore) -> None:

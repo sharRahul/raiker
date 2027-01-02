@@ -196,6 +196,15 @@ async def set_surface_model(
         store.clear_surface_model_default(session.principal_id, surface)
         answer = {"ok": True, "surface": surface, "profile_id": "", "model": ""}
         return serialize_dto(answer)
+    from raiker.models.providers import stable_diffusion_cpp as local_image
+
+    if surface == "design" and profile_id == local_image.PROFILE_ID:
+        if body.model.strip() not in ("", local_image.MODEL) or not local_image.installed(store.paths.workspace_root):
+            raise HTTPException(status_code=422, detail={"reason_code": "local_image_model_unavailable"})
+        store.save_surface_model_default(session.principal_id, surface, profile_id, local_image.MODEL)
+        answer = {"ok": True, "surface": surface, "profile_id": profile_id, "model": local_image.MODEL}
+        return serialize_dto(answer)
+
     from raiker.models.registry import ModelProfileRegistry
 
     try:
@@ -352,11 +361,11 @@ def list_local_runtimes(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """What local model runtimes were last found on this machine (BUG-270).
+    """What local model runtimes were last found on this machine.
 
     A pure row read. The detection that wrote those rows is a PATH lookup and
     never a connection, so neither this route nor the dashboard read it feeds
-    can contact a provider (FIXED-357).
+    can contact a provider.
     """
     _session, principal = auth_data
     _require_human(principal)
@@ -395,7 +404,7 @@ def detect_local_runtimes(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Look again, now — the owner just installed something (BUG-270).
+    """Look again, now — the owner just installed something.
 
     Detection is cached for an hour so a status read costs a row read rather
     than a PATH scan. That cache is exactly wrong in the one minute after an
@@ -590,8 +599,8 @@ def _run_hugging_face_download(
 ) -> None:
     """Run one Hugging Face snapshot download from its persisted payload.
 
-    The only downloader: the first attempt and every retry are this worker
-    (GCR-22), so cancellation, failure and completion mean the same thing
+    The only downloader: the first attempt and every retry are this worker,
+    so cancellation, failure and completion mean the same thing
     whichever one the owner is watching.
     """
 
@@ -646,7 +655,7 @@ def retry_model_operation(
     request: Request,
     auth_data: tuple[ApiSession, Principal] = Depends(_auth),
 ) -> dict[str, Any]:
-    """Re-queue a failed operation **and dispatch its worker again** (BUG-75).
+    """Re-queue a failed operation **and dispatch its worker again**.
 
     A retry that only re-queued the row would leave it recorded and idle. The
     typed payload persisted at start is what makes the real dispatch possible:
@@ -661,7 +670,7 @@ def retry_model_operation(
     except KeyError as exc:
         raise HTTPException(status_code=404, detail={"reason_code": str(exc.args[0])}) from exc
     try:
-        # The re-queue *is* the claim (GCR-21): only one of two simultaneous
+        # The re-queue *is* the claim: only one of two simultaneous
         # presses can take a terminal operation, so only one worker is
         # dispatched below.
         requeued = service.retry(session.principal_id, operation_id)
@@ -696,7 +705,7 @@ def delete_partial_files(
     Separate from **Clear record**, which stays metadata-only: removing bytes
     from disk is its own decision, so it takes its own confirmation and names
     every exact path and the total size first. Only the paths the operation
-    recorded as its own are removed (GCR-19) — never the library directory it
+    recorded as its own are removed — never the library directory it
     wrote them into — and each must still resolve *strictly inside* one of the
     owner's approved model-library roots. Anything else is refused rather than
     deleted.
@@ -1107,7 +1116,7 @@ def trending_hugging_face(
     Registered before the `{owner}/{repository}` routes so `trending` is never
     read as a repository owner.
 
-    **BUG-296 — an unreachable Hub is an answer here, not an error.** Every other
+    *An unreachable Hub is an answer here, not an error.** Every other
     Hugging Face route raises 503 when the Hub cannot be reached, which is right
     for them: an owner asked for a specific repository, a variant or a download,
     and did not get it. Nobody asks for this one. It runs on every visit to
@@ -1235,7 +1244,7 @@ def download_hugging_face_model(
 
     The download never runs inside the request: a multi-gigabyte snapshot would
     hold a worker for its whole duration, and its completion must see a Cancel
-    pressed meanwhile (GCR-22, GCR-23). One background worker runs the first
+    pressed meanwhile. One background worker runs the first
     attempt and every retry.
     """
     session, principal = auth_data
@@ -1349,7 +1358,7 @@ def _run_model_conversion(
         preview = service.preview(
             Path(body.source), Path(body.output), body.revision, body.quantization
         )
-        # GCR-24 — the flag is read before the work starts, throughout it, and
+        # The flag is read before the work starts, throughout it, and
         # after: the runner polls it and stops the sandboxed step, so Cancel
         # on a conversion that has just begun does not leave the CPU committed.
         op.check_cancelled()
@@ -1407,7 +1416,7 @@ def start_model_conversion(
             "revision": body.revision,
             "quantization": body.quantization,
             "destination": str(output),
-            # GCR-19 — the three files this conversion can create, recorded
+            # The three files this conversion can create, recorded
             # before it runs. `output` is the owner's shared library directory
             # and is deliberately *not* a cleanup boundary: it holds the models
             # earlier conversions succeeded at.
@@ -1442,7 +1451,7 @@ async def _pull_ollama_model(workspace: Path, owner: str, operation_id: str, mod
                 payload = json.loads(line)
                 if payload.get("error"):
                     raise RuntimeError("ollama_pull_rejected")
-                # BUG-75 — checked on each streamed progress line, the tightest
+                # Checked on each streamed progress line, the tightest
                 # bound this job offers, so Cancel lands within about one chunk.
                 op.check_cancelled()
                 raw_total = payload.get("total")

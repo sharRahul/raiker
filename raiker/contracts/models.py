@@ -25,7 +25,7 @@ CLIENT_TYPES = {
     "webhooks",
     "email",
     "slack",
-    # FIXED-721 — a routed Telegram message becomes a turn with this client
+    # A routed Telegram message becomes a turn with this client
     # type; without it every routed Telegram message failed validation.
     "telegram",
     "teams",
@@ -38,22 +38,22 @@ CLIENT_TYPES = {
     "test_harness",
 }
 PLANNING_MODES = {"auto", "always", "never_safe_only"}
-#: QUI-A rules — Auto · Mostly text · Visual where it helps.
+#: Auto · Mostly text · Visual where it helps.
 ANSWER_STYLES = {"auto", "text", "visual"}
-#: ``dont_ask`` (BUG-219) is the unattended posture: anything not already
+#: ``dont_ask`` is the unattended posture: anything not already
 #: permitted by a standing rule is **denied** rather than queued, because a
 #: scheduled routine at 06:00 cannot answer a prompt and parking is not the same
 #: as declining. It adds no enforcement — `deny` is a decision the runtime
 #: already honours — and it can never widen a gate.
 APPROVAL_MODES = {"manual", "sandbox", "accept_edits", "dont_ask"}
 
-#: ADD-22 — the tool that asks the owner a question rather than for permission.
+#: The tool that asks the owner a question rather than for permission.
 #: Named once here because several modules have to recognise it and none of them
 #: should recognise it by a string of its own: the whole point of the surface is
 #: that a question is never mistaken for an approval, in either direction.
 OWNER_QUESTION_TOOL = "ask_owner_question"
 # Voice spec V2 — `spoken`: a turn said aloud in the conversation panel, whose
-# answer will be spoken back. It carries no extra authority (spec §9).
+# answer will be spoken back. It carries no extra authority.
 VOICE_INPUT_MODES = {"typed", "dictated", "mixed", "spoken"}
 #: Which conversation surface produced a prompt. It selects the operating
 #: protocol the turn is run under and nothing else: a surface can never widen
@@ -88,7 +88,7 @@ EVENT_TYPES = {
     "sandbox_preparation_executed",
     "global_command_invoked",
     "terminal_client_started",
-    # RU-15 — another agent read Library or tasks through `raiker mcp-serve`.
+    # Another agent read Library or tasks through `raiker mcp-serve`.
     "mcp_read",
     "tui_started",
     "tui_ready",
@@ -110,7 +110,7 @@ EVENT_TYPES = {
     # Prior turns of this conversation replayed to the model. Counts only —
     # message count and character total — never the transcript itself.
     "conversation_history_replayed",
-    # GCR-36 — the transcript could not be read at all, which is a different
+    # The transcript could not be read at all, which is a different
     # fact from a conversation with nothing in it. Recorded because the model
     # is told the history is missing rather than left to answer as though this
     # were a first turn, and that substitution has to be checkable afterwards.
@@ -125,54 +125,54 @@ EVENT_TYPES = {
     # Payloads are counts/reason codes only; candidate text stays encrypted.
     "memory_relationship_extraction_completed",
     "memory_relationship_extraction_failed",
-    # RU-12 — a lesson a project task's own commands taught, filed for review.
+    # A lesson a project task's own commands taught, filed for review.
     # Counts only; the lesson text stays in the encrypted candidate store.
     "memory_lesson_proposed",
     # Proposals Raiker kept on its own (owner's words, lessons). Counts only.
     "memory_auto_kept",
-    # B2 — a turn parked for an approval, and the same turn picking up again
+    # a turn parked for an approval, and the same turn picking up again
     # once the owner resolved it. Counts and ids only; the parked conversation
     # stays in the encrypted store and never enters an event payload.
     "turn_suspended_for_approval",
     "turn_suspension_failed",
     "turn_resumed_after_approval",
-    # AG-5 — the runtime appended what did not happen to the answer.
+    # The runtime appended what did not happen to the answer.
     "unfinished_actions_reported",
     "retrieval_augmentation",
     "plan_created",
     "plan_skipped",
-    # B6 — the agent's own plan for the work. `agent_plan_updated` carries the
+    # The agent's own plan for the work. `agent_plan_updated` carries the
     # ordered steps the model wrote with `update_plan`, which is what the live
     # checklist renders; `agent_plan_replayed` records that a standing plan was
     # carried into a later turn (character count only). The steps are the
     # model's own short statements of intent, never workspace content.
     "agent_plan_updated",
     "agent_plan_replayed",
-    # TOOL-01 — the turn was told about earlier turns' background commands
+    # The turn was told about earlier turns' background commands
     # (character count only).
     "background_runs_reported",
     "plan_posture_applied",
     "spoken_style_applied",
-    # B7 — a bounded, read-only subagent finished. Metadata only: its name, its
+    # a bounded, read-only subagent finished. Metadata only: its name, its
     # contract id, the steps it ran and the read-only tools it used. The
     # findings themselves reach the calling model and nothing else.
     "subagent_completed",
-    # B4 — tool calls a turn proposed but did not run, with the counts and the
+    # Tool calls a turn proposed but did not run, with the counts and the
     # boundary that stopped them (budget, approval, or policy).
     "model_tool_calls_dropped",
     "build_declared_checks_proposed",
     "build_repository_read_proposed",
-    # ADD-02 — tool calls held behind an approval boundary rather than dropped.
+    # Tool calls held behind an approval boundary rather than dropped.
     # Counts and the parked call's place in its batch; the calls themselves are
     # parked with the turn and drained one decision at a time on resume.
     "model_tool_calls_queued",
-    # BUG-52 — one call in a batch policy refused while the rest of the batch
+    # One call in a batch policy refused while the rest of the batch
     # carried on. Streamed, unlike the durable `policy_decision`, because a
     # refusal that no longer ends the turn would otherwise leave the transcript
     # silent about a call the model asked for and never got. Tool name and
     # governed reason codes only; no arguments and no workspace content.
     "model_tool_call_refused",
-    # C6/C4 — the material this turn read, ledgered so the answer can name it.
+    # The material this turn read, ledgered so the answer can name it.
     # Metadata only: how many sources were recorded, their ids, their kinds and
     # the tools that produced them. The titles the transcript renders and the
     # passages the inspector opens are content and stay in the encrypted store,
@@ -185,7 +185,7 @@ EVENT_TYPES = {
     "action_validated",
     "policy_decision",
     "approval_requested",
-    # ADD-22 — the owner answered a mid-turn question. Counts only: how many
+    # The owner answered a mid-turn question. Counts only: how many
     # questions were asked, how many were answered, and whether they used the
     # options or their own words. The answer itself goes to the model and the
     # log does not keep a second copy of it.
@@ -196,7 +196,7 @@ EVENT_TYPES = {
     # sweep settled it to `expired` (ids and the tool name only). Its critical
     # counterpart is `critical_approval_expired`.
     "approval_expired",
-    # BUG-271 — the reviewer corrected the proposed change rather than taking it
+    # The reviewer corrected the proposed change rather than taking it
     # or refusing it. Two records, not one: the original is `approval_denied`
     # like any other refusal, and this says what took its place, so a reader of
     # the trail sees a replacement rather than an amendment. Counts and ids
@@ -210,29 +210,29 @@ EVENT_TYPES = {
     # A capability-specific standing Allow reached its governed executor. The
     # policy decision records which capability supplied the authority.
     "capability_allow_executed",
-    # QUI-P03 — an ordinary approval an Allow-with-limits rule covered.
+    # An ordinary approval an Allow-with-limits rule covered.
     "limit_rule_executed",
-    # BUG-218 — `auto` promises a review, so it records when the review said no.
+    # `auto` promises a review, so it records when the review said no.
     # The action falls back to the ordinary approval queue; this event is the
     # evidence that Auto declined to grant it, with the path that did not match.
     "approval_auto_withheld",
     "approval_preview_skipped",
-    # Approval execution relay (Workstream A). `approval_executed` records that a
+    # Approval execution relay. `approval_executed` records that a
     # previously human-approved action was re-governed and run through its own
-    # capability's executor, carrying a metadata-only posture snapshot (A4).
+    # capability's executor, carrying a metadata-only posture snapshot.
     # `approval_execution_denied` records a relay refusal (posture degraded, or
     # the re-governed target was blocked/failed) with the same posture snapshot.
     "approval_executed",
     "approval_execution_denied",
-    # Production critical-risk classification (Workstream F / F6, ZT-7). Recorded
+    # Production critical-risk classification. Recorded
     # when the in-code classification table elevates a governed action to the
-    # critical floor; metadata only (criterion code, ZT ref, declared risk).
+    # critical floor; metadata only (criterion code, reference, declared risk).
     "critical_action_classified",
-    # BUG-308 — a `shell`/`process` action whose program runs code was named
+    # A `shell`/`process` action whose program runs code was named
     # `host_network_code_execution`, because it would run with this machine's
     # network. Metadata only: the program, the reason, both capabilities.
     "code_placement_classified",
-    # Critical approval lifecycle (Workstream F / F7, ZT-7). A critical action's
+    # Critical approval lifecycle. A critical action's
     # resting state is deny; these record the full "notify → manual human decision
     # → deny/execute" path (each carrying a posture snapshot): `created`/`notified`
     # when it is parked and the owner is told; `resolved` (approved or rejected);
@@ -244,7 +244,7 @@ EVENT_TYPES = {
     "critical_approval_step_up_required",
     "critical_approval_expired",
     "critical_approval_denied",
-    # Scoped standing approval grants (Workstream F / F3, ZT-5). Lifecycle events
+    # Scoped standing approval grants. Lifecycle events
     # for the grant engine — created/denied/revoked are the human decisions, and
     # `standing_grant_applied` records that an active grant satisfied an
     # AI-proposed action's approval requirement (with the grant id + posture).
@@ -260,7 +260,7 @@ EVENT_TYPES = {
     "memory_candidate_reviewed",
     "memory_record_created",
     "memory_record_forgotten",
-    # MEM-04 — eidetic capture. `eidetic_observation_skipped` is emitted when
+    # Eidetic capture. `eidetic_observation_skipped` is emitted when
     # the *bookkeeping* failed, which is a different fact from an observation
     # the runtime deliberately refused on sensitivity: that one is a row in
     # `eidetic_observations` carrying its own reason, because the owner has to
@@ -268,7 +268,7 @@ EVENT_TYPES = {
     "eidetic_observation_skipped",
     "response_created",
     "checkpoint_created",
-    # Checkpoint pre-image capture (Workstream B / B1). `checkpoint_captured`
+    # Checkpoint pre-image capture. `checkpoint_captured`
     # records that a workspace-file mutation's pre-image was snapshot into the
     # content-addressed blob store before the mutation ran — metadata only
     # (content-address, size, status), never file content. `checkpoint_capture_failed`
@@ -296,12 +296,12 @@ EVENT_TYPES = {
     "model_health_check_completed",
     "model_provider_rejected_by_policy",
     "model_fallback_engaged",
-    # BUG-72 — one re-attempt on the same model after a transport failure. It is
+    # One re-attempt on the same model after a transport failure. It is
     # its own type rather than a second `model_request_started`, so the audit
     # trail distinguishes "the turn asked twice" from "the turn asked twice
     # because the first attempt never reached the provider".
     "model_request_retried",
-    # FIXED-1706 — Raiker closed a reply that had begun repeating itself.
+    # Raiker closed a reply that had begun repeating itself.
     "model_reply_stopped",
     "model_request_stopped",
     "model_profile_selected",
@@ -313,18 +313,18 @@ EVENT_TYPES = {
     "reasoning_setting_changed",
     "reasoning_setting_rejected",
     "model_tool_call_rejected",
-    # BUG-21 — the price registry's audit trail. An administrator override is
+    # The price registry's audit trail. An administrator override is
     # never anonymous: who set it, for which exact model, and why. The rates
     # themselves live in the registry, which is effective-dated and append-only;
     # these events record that a human changed what the product charges against.
     "model_price_override_recorded",
     "model_price_override_cleared",
     "model_price_synchronised",
-    # BUG-22 — a transcript left the runtime as a file. Metadata only: format,
+    # A transcript left the runtime as a file. Metadata only: format,
     # message and file counts, and the redaction policy applied. The transcript
     # itself is never written into an event payload.
     "session_transcript_exported",
-    # BUG-28 — a file this conversation holds left the runtime as bytes. Metadata
+    # A file this conversation holds left the runtime as bytes. Metadata
     # only: which attachment, its name, type and size. The bytes themselves are
     # never written into an event payload.
     "attachment_downloaded",
@@ -343,7 +343,7 @@ EVENT_TYPES = {
     "mcp_connection_added",
     "mcp_call_mode_changed",
     "mcp_connection_removed",
-    # DEC-15 step 10 — the owner accepted tools a server held for review. The
+    # The owner accepted tools a server held for review. The
     # payload names the server and the tools, never their descriptions.
     "mcp_tools_approved",
     # Installed-skill lifecycle. A skill is instruction text, so these record
@@ -364,7 +364,7 @@ EVENT_TYPES = {
     "instruction_files_loaded",
     "session_memory_recalled",
     "memory_review_prompted",
-    # ADR-0005 — a turn was sent as an owner-written `@persona` (name, id,
+    # A turn was sent as an owner-written `@persona` (name, id,
     # instructions hash prefix and tool ceiling; never the instructions).
     "persona_applied",
     # The named toolset a turn was limited to: its id, name and tool names.
@@ -386,13 +386,13 @@ EVENT_TYPES = {
     # GitHub reads stay governed by the `connector_github_runtime` gate.
     "code_repo_connected",
     "code_repo_disconnected",
-    # B9 — the repository code map was built from scratch, or refreshed for the
+    # The repository code map was built from scratch, or refreshed for the
     # paths an approved write touched. The payload is counts and reasons only —
     # file/symbol/edge totals, what the scan skipped, and which bound it hit —
     # never a path's content and never a symbol's text.
     "code_map_indexed",
     "code_map_refreshed",
-    # BR-D04 — an exact-patch review was taken, or the stored review of the same
+    # An exact-patch review was taken, or the stored review of the same
     # patch was returned. Fingerprint, counts and whether it was reused only —
     # never a line of the patch and never a matched value.
     "patch_review_completed",
@@ -408,14 +408,14 @@ EVENT_TYPES = {
     "command_sandbox_wsl_setup",
     "command_sandbox_mxc_probed",
     "command_sandbox_wsl_removed",
-    # BR-D04 — a connected model read an exact patch, or its stored reading of
+    # A connected model read an exact patch, or its stored reading of
     # the same patch was returned. Provider, model, fingerprint and counts only.
     "patch_model_review_completed",
-    # BR-12 — a pull request Raiker opened was read back from GitHub and its
+    # A pull request Raiker opened was read back from GitHub and its
     # receipt recorded: repository, number, branch, head commit and whether
     # GitHub confirmed it. Never a token and never the pull request body.
     "pull_request_receipt_recorded",
-    # DW-07 / DW-08 / DW-11 — Raiker Design. A model proposed typed operations
+    # Raiker Design. A model proposed typed operations
     # for one frame; the owner accepted or rejected them; a frame was exported;
     # a document version was handed to Build as context; the owner imported
     # their own picture. Ids, counts, model, format and hashes only — never a
@@ -425,7 +425,7 @@ EVENT_TYPES = {
     "design_exported",
     "design_handed_off",
     "design_asset_imported",
-    # PA-D01 / PA-D02 — a goal's lifecycle and the Settings changes that bound
+    # A goal's lifecycle and the Settings changes that bound
     # it. Ids, states, reasons and counts only — never a criterion's or a
     # step's text. A goal's own history is also kept in `goal_events`.
     "goal_accepted",
@@ -458,7 +458,7 @@ EVENT_TYPES = {
     "mcp_connection_paused",
     "mcp_connection_resumed",
     "mcp_connection_killed",
-    # Capability-agnostic monitoring and containment (BUG-76, BUG-77). The same
+    # Capability-agnostic monitoring and containment. The same
     # three facts the MCP stream records, for every other capability family:
     # an anomaly rule tripped on a connector/plugin/subagent/execution subject;
     # a subject was contained (the revocable pause a high-severity anomaly or a
@@ -470,17 +470,17 @@ EVENT_TYPES = {
     "capability_containment_cleared",
     "capability_call_refused",
     # A source this turn read contained text shaped like a prompt-injection
-    # attempt (BUG-81). Advisory and provenance-only: the refusal path stays the
+    # attempt. Advisory and provenance-only: the refusal path stays the
     # tool gate. The payload names the rules that matched, their counts, and the
     # source's own locator — never the matched text.
     "prompt_injection_suspected",
     # A delegated subagent result was bound to the spawn that produced it, or
-    # could not be and was refused (BUG-78). Identifiers and a digest only — the
+    # could not be and was refused. Identifiers and a digest only — the
     # findings themselves reach the calling model and nowhere else.
     "subagent_result_verified",
     "subagent_result_refused",
     "task_created",
-    # BUG-64 — explicit owner intent that makes a parked task due. Creation is
+    # Explicit owner intent that makes a parked task due. Creation is
     # its own event and never implies this one for model-proposed work.
     "task_run_requested",
     "task_started",
@@ -495,20 +495,20 @@ EVENT_TYPES = {
     "task_failed",
     # A run stopped at an approval boundary. Distinct from `task_failed`: the
     # work did not go wrong, it is waiting for the owner's decision, and the
-    # payload always states which one and why (BUG-09).
+    # payload always states which one and why.
     "task_blocked",
-    # A task's own run finished while work it delegated has not (BUG-220).
+    # A task's own run finished while work it delegated has not.
     # Distinct from `task_completed` because it is not one, and distinct from
     # `task_blocked` because no decision of the owner's moves it: what moves it
     # is the last child landing. The payload states how many are outstanding.
     "task_waiting_for_children",
     # A granted approval is being replayed into a parked run, and the same run
-    # could not be continued automatically (BUG-25). The pair is what makes an
+    # could not be continued automatically. The pair is what makes an
     # approval's effect readable after the fact: the decision, the attempt to
     # act on it, and — when the attempt could not proceed — the stated reason.
     "task_resume_started",
     "task_resume_blocked",
-    # BUG-299 — one cycle of a routine settled while the task itself stays
+    # One cycle of a routine settled while the task itself stays
     # armed. Distinct from `task_completed` and `task_failed`, which are the
     # *task's* terminal states: a daily routine never reaches either, so each
     # cycle is recorded rather than overwritten by the next. The payload states
@@ -519,7 +519,7 @@ EVENT_TYPES = {
     "interrupt_received",
     "safe_boundary_reached",
     "task_steered",
-    # B17/C13 — the owner's two controls over a turn that is already running.
+    # The owner's two controls over a turn that is already running.
     # `turn_stopped` records that a running turn ended early because the owner
     # asked it to, with the boundary it stopped at and how much it had done;
     # `turn_steered` records that the owner's own words entered the running turn
@@ -528,7 +528,7 @@ EVENT_TYPES = {
     "turn_stopped",
     "turn_paused",
     "turn_pause_failed",
-    # DEC-12 step 6 — a routine run reached its own cost limit and was stopped
+    # A routine run reached its own cost limit and was stopped
     # before the model was asked again.
     "turn_cost_limit_reached",
     "turn_spend_limit_reached",
@@ -536,7 +536,7 @@ EVENT_TYPES = {
     # had already been reached. Request kind only.
     "side_call_skipped_spend_limit",
     "turn_steered",
-    # QUI-A rules — a local model was asked once to correct a raiker: block
+    # A local model was asked once to correct a raiker: block
     # the runtime refused. Reason codes only.
     "typed_block_retry",
     "checkpoint_restore_planned",
@@ -596,7 +596,7 @@ EVENT_TYPES = {
     "channel_paused",
     "channel_resumed",
     "channel_delivery_reviewed",
-    # BUG-315 — a channel turn's answer sent back to the owner's chat, refused
+    # A channel turn's answer sent back to the owner's chat, refused
     # on the way, or held because it carries sensitive information.
     "channel_reply_delivered",
     "channel_reply_failed",
@@ -608,7 +608,7 @@ EVENT_TYPES = {
     "mcp_remote_header_set",
     "mcp_remote_header_removed",
     "mcp_remote_signed_out",
-    # ADD-27 GH-14 — the Git credential's decisions, metadata only.
+    # The Git credential's decisions, metadata only.
     "git_credential_stored",
     "git_credential_forgotten",
     "git_grant_created",
@@ -617,7 +617,7 @@ EVENT_TYPES = {
     "git_credential_selected",
     "git_credential_checked",
     "github_webhook_rejected",
-    # ADD-27 GH-50 — repository delegations: made, spent, refused, revoked.
+    # Repository delegations: made, spent, refused, revoked.
     "repository_delegation_created",
     "repository_delegation_used",
     "repository_delegation_refused",
@@ -719,7 +719,7 @@ TOOLS = set(CONTRACT_TOOL_NAMES)
 POLICY_DECISIONS = {"allow", "deny", "needs_approval", "allow_managed"}
 MANAGED_POLICY_EFFECTS = {"allow", "deny"}
 TOOL_STATUSES = {"success", "failed", "denied", "approval_required"}
-# B17/C13 — `stopped` is its own outcome. A turn the owner ended at a safe
+# `stopped` is its own outcome. A turn the owner ended at a safe
 # boundary did not fail and was not denied: it did some of the work, kept what it
 # had already said, and stopped because it was told to. Reporting that as
 # `failed` would have blamed the runtime for the owner's decision.
@@ -741,7 +741,7 @@ def _one_of(value: str, allowed: set[str], field_name: str) -> None:
         raise ContractValidationError(f"invalid_{field_name}:{value}")
 
 
-# BUG-73 — the sentence a turn shows *while* it is parked on an approval.
+# The sentence a turn shows *while* it is parked on an approval.
 #
 # Invariant: it reads as a state, never as a verdict on execution, and it is
 # never stored as an answer: `close_turn` refuses to persist it (see
@@ -755,7 +755,7 @@ LEGACY_PARKED_FOR_APPROVAL_NOTICE = (
 )
 
 
-# BUG-70 — the only decision modes a *turn* may name for itself. Both tighten:
+# The only decision modes a *turn* may name for itself. Both tighten:
 # `ask` turns an unprompted run into a decision, `deny` refuses the call
 # outright. `allow` and `auto` are absent on purpose — they loosen, and loosening
 # is a change to standing authority that belongs to the Permissions step-up, not
@@ -867,11 +867,11 @@ class PromptOptions:
     # by the runtime and never mutates the persisted model selection.
     reasoning_effort: str | None = None
     max_tool_calls: int = DEFAULT_MAX_TOOL_CALLS
-    # DEC-12 step 6 — a routine's own cost limit for this run, in US dollars.
+    # A routine's own cost limit for this run, in US dollars.
     # Read at the turn's safe boundary, before each further model call; None is
     # no cost limit. Only the scheduler sets it.
     max_cost_usd: float | None = None
-    # BUG-70 — a **turn-scoped** capability posture, and deliberately a
+    # A **turn-scoped** capability posture, and deliberately a
     # one-directional one. A control presented as a per-turn posture must never
     # edit the owner's *standing* permissions, which change only through the
     # Permissions page's step-up (recorded reason, threat-model acknowledgement).
@@ -881,7 +881,7 @@ class PromptOptions:
     # does not name. A turn can therefore never grant itself authority the owner
     # has not already given it, which is why this needs no ceremony of its own.
     capability_modes: dict[str, str] = field(default_factory=dict)
-    # QUI-A rules — how much of an answer to draw: "auto", "text" (mostly
+    # How much of an answer to draw: "auto", "text" (mostly
     # text) or "visual" (visual where it helps). Presentation only; it changes
     # one standing instruction and grants nothing.
     answer_style: str = "auto"
@@ -1071,7 +1071,7 @@ class ApprovalInfo(TypedDict):
     expected_effect: str
     #: The turn's working state was parked, so resolving continues the same turn.
     resumable: bool
-    #: ADD-02 — this decision's place in the batch, and the calls queued behind it.
+    #: This decision's place in the batch, and the calls queued behind it.
     queue_position: int
     queue_total: int
     queued_calls: int
@@ -1089,7 +1089,7 @@ class AgentResponse(View):
     client: ClientMetadata | None = None
     approval: ApprovalInfo | None = None
     last_event_id: str | None = None
-    # BUG-288 — the answer as declared parts rather than as characters to guess
+    # The answer as declared parts rather than as characters to guess
     # at. Empty for every turn that declared nothing, which is most of them, so
     # a client that ignores this field sees exactly what it saw before. Built by
     # `raiker.runtime.typed_parts.content_parts`; each entry is that module's
@@ -1101,7 +1101,7 @@ class AgentResponse(View):
         _schema(self.schema_version)
         _one_of(self.status, RESPONSE_STATUSES, "response_status")
         _require(self.message, "message")
-        # BUG-288 — derived here, and not at the six places that build a
+        # Derived here, and not at the six places that build a
         # response, because the one invariant worth having is that the parts and
         # the message are the same answer. A site that forgot to call the
         # splitter would produce a turn whose typed half silently disappeared,
@@ -1191,19 +1191,19 @@ class ConnectorProfile:
 
 
 TASK_STATUSES = {
-    # 06 §1 — a routine saved from a conversation, not yet switched on. The
+    # a routine saved from a conversation, not yet switched on. The
     # scheduler claims only `queued`, so a draft never runs.
     "draft",
     "queued",
     "running",
-    # A granted approval being replayed into a run that parked on it (BUG-25).
+    # A granted approval being replayed into a run that parked on it.
     # Distinct from `running` on purpose: the owner needs to see their decision
     # take effect, and "running" on a card that was waiting a moment ago does
     # not say that the approval is what moved it.
     "continuing",
     "waiting_for_approval",
     "waiting_for_user_answer",
-    # BUG-220 - a task whose own run finished while work it delegated has not.
+    # A task whose own run finished while work it delegated has not.
     # Distinct from `completed` because it is not finished, and distinct from
     # `waiting_for_approval` because no decision of the owner's moves it: what
     # moves it is the last child landing.
@@ -1240,7 +1240,7 @@ class TaskRecord:
     project_id: str | None = None
     model_profile: str | None = None
     model: str | None = None
-    # C11 — this task's own conversation. Every cycle of a routine runs in it, so
+    # This task's own conversation. Every cycle of a routine runs in it, so
     # the routine accumulates a readable thread instead of interleaving its turns
     # with every other task's in one shared `sess_inbox_<principal>` transcript.
     # The owner can open it in Chat and reply, and the reply is in the same
@@ -1250,7 +1250,7 @@ class TaskRecord:
     # and a task created before this existed has no thread and still works.
     thread_session_id: str | None = None
     #: Compatibility backlog #23 — which working method this task's cycles run
-    #: under: ``chat`` or ``build``. BUG-220 gave a parent ownership of its
+    #: under: ``chat`` or ``build``. An earlier change gave a parent ownership of its
     #: children's terminal states and no way to say *how* a child should work, so
     #: every cycle ran with Chat's standing instructions — including one whose
     #: job is "read the repository, make the change, run the tests".
@@ -1259,7 +1259,7 @@ class TaskRecord:
     #: the same tools, the same governance, the same approvals.
     surface: str = "chat"
     attachments: list[dict[str, Any]] = field(default_factory=list)
-    #: UX-TASK-02 — the schedule's own terms. The IANA zone it was composed in,
+    #: The schedule's own terms. The IANA zone it was composed in,
     #: the first slot every later one is counted from, when it stops, and what a
     #: host that slept through a slot does about it. All four are empty on a task
     #: created before they existed, which reads as UTC anchored to its current
@@ -1268,34 +1268,34 @@ class TaskRecord:
     schedule_anchor: str | None = None
     schedule_until: str | None = None
     missed_run_policy: str | None = None
-    #: DEC-12 step 6 — cycles of this routine in a row that did not complete.
+    #: Cycles of this routine in a row that did not complete.
     #: Reset by a cycle that completes and by the owner continuing a routine
     #: this count paused.
     failed_cycles: int = 0
-    #: DEC-12 step 5 — whether the owner was told this background task ended:
+    #: Whether the owner was told this background task ended:
     #: ``delivered``, ``failed`` (``delivery_detail`` says what failed) or
     #: ``None`` when no notice was owed. Separate from ``status`` on purpose.
     delivery_state: str | None = None
     delivery_detail: str | None = None
-    #: DEC-12 step 6 — the longest one run may take, in minutes; ``None`` is
+    #: The longest one run may take, in minutes; ``None`` is
     #: the default bound (``raiker.tasks.run_limit``), never "unbounded".
     max_run_minutes: int | None = None
-    #: DEC-12 step 6 — the most tool calls one run may make; ``None`` is no
+    #: The most tool calls one run may make; ``None`` is no
     #: limit of its own beyond the turn's runaway guard.
     max_tool_calls: int | None = None
-    #: DEC-12 step 6 — the most one run may cost, in US dollars, by the
+    #: The most one run may cost, in US dollars, by the
     #: provider's token counts; ``None`` is no limit of its own.
     max_run_cost_usd: float | None = None
     #: The persona every run answers as. It narrows the run and grants nothing.
     persona_id: str | None = None
     #: Finished runs the owner has not opened yet.
     results_unseen: int = 0
-    #: DEC-12 step 4 — the generation of the claim this run holds. Each claim
+    #: The generation of the claim this run holds. Each claim
     #: takes the next one, and a run may settle only by swapping the generation
     #: it was claimed at for the next (``SQLiteStore.fence_task_claim``), so a
     #: worker whose claim was taken from it settles nothing.
     claim_generation: int = 0
-    #: DEC-12 step 4 — when the worker running this claim last renewed its
+    #: When the worker running this claim last renewed its
     #: lease. A running run whose heartbeat has lapsed has nobody on it.
     run_heartbeat_at: str | None = None
     schema_version: str = SCHEMA_VERSION

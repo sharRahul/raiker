@@ -1,7 +1,7 @@
 """Notice a model reply that has stopped going anywhere.
 
 Two failures of small reasoning models, both measured on Qwen 3.5 9B through LM
-Studio on 2026-12-29 (FIXED-1706):
+Studio on 2026-12-29:
 
 * **It repeats itself.** One reply wrote the same two sentences for 24,000
   characters of reasoning. Nothing but the output limit would have ended it, and
@@ -82,6 +82,13 @@ class RepetitionGuard:
         if len(self._lines) == _LINES and len(set(self._lines)) <= _DISTINCT_LINES:
             return True
         return len(self._tail) >= _REASONING_SPAN and _repeats(self._tail, reasoning=self._reasoning)
+
+
+UNREADABLE_CALL_NUDGE = (
+    "Your last tool call was not written correctly, so it could not be read and nothing ran. "
+    "Make that call again with every argument complete, or write the answer. "
+    "Do not mention this message."
+)
 
 
 def nudge(reasoning: str, *, repeated: bool) -> str:

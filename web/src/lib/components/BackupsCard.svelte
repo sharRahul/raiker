@@ -2,7 +2,7 @@
   import { explain } from "../explain";
   import { failure } from "../errorCopy";
   /**
-   * DEC-24 step 5 — backups Raiker makes itself, and restoring one somewhere new.
+   * Backups Raiker makes itself, and restoring one somewhere new.
    *
    * The lock screen's advice for a damaged database is "restore it from a
    * backup", and until now Raiker made none. Each backup here is the database
@@ -23,7 +23,7 @@
   let notice = $state<{ kind: "ok" | "error"; text: string } | null>(null);
   let restored = $state<BackupRestored | null>(null);
 
-  // DEC-24 step 5 — what a current backup leaves out. Checkpoint pre-images and
+  // What a current backup leaves out. Checkpoint pre-images and
   // uploaded files are copied with the database, because its rows point at them.
   const NOT_INCLUDED: Record<string, string> = {
     event_log: "the audit log",
@@ -50,7 +50,7 @@
   async function load() {
     try {
       const answer = await api.backups();
-      // FIXED-455's rule: a read whose shape is not what was asked for is a
+      // The rule: a read whose shape is not what was asked for is a
       // failed read, not a page that throws.
       if (!answer || !Array.isArray(answer.backups)) throw new Error("unexpected_shape");
       view = answer;
@@ -132,7 +132,7 @@
       {busy === "create" ? "Backing up…" : "Back up now"}
     </button>
   </div>
-  <!-- QUI-L09 — what a backup holds is reference, read once; folded so the
+  <!-- What a backup holds is reference, read once; folded so the
        card is one row until there is a backup to list. -->
   <details class="holds">
     <summary>What a backup holds</summary>
@@ -170,7 +170,7 @@
             <span>{size(backup.size_bytes)} · {backup.counts.sessions ?? 0} conversations · {backup.counts.approved_memory ?? 0} memories{filesLabel(backup)}</span>
             <span class="state" data-testid="backup-state">{STATE[backup.state] ?? backup.state}{backup.detail ? ` — ${backup.detail}` : ""}</span>
             {#if view.key_fingerprint !== backup.key_fingerprint && (view.retired_key_fingerprints ?? []).includes(backup.key_fingerprint)}
-              <!-- BUG-354 — made before a key rotation: it opens with the retired key Raiker keeps. -->
+              <!-- Made before a key rotation: it opens with the retired key Raiker keeps. -->
               <span class="retired" data-testid="backup-retired-key">Made with a retired key, which Raiker keeps</span>
             {/if}
           </div>
@@ -186,7 +186,7 @@
 </section>
 
 <style>
-  /* FIXED-1410 — "kept.No backups yet.": the space before the span was
+  /* "kept.No backups yet.": the space before the span was
      dropped, so the two sentences ran together. */
   .none-yet { margin-left: 0.3em; }
   /* The Account page's card, which its scoped styles do not reach in here. */

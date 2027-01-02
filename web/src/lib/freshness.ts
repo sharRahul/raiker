@@ -1,5 +1,5 @@
 /*
- * NEW-HOME-01 and NEW-MAP-01 — what a surface is showing, and when it was true.
+ * What a surface is showing, and when it was true.
  *
  * Two pages made the same mistake in two different ways, and both mistakes have
  * the same shape: `null` was used for *three* facts at once — nothing has been

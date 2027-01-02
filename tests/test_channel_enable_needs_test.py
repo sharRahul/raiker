@@ -1,4 +1,4 @@
-"""DEC-14 step 3 — a destination typed by hand is proven before the channel goes on.
+"""A destination typed by hand is proven before the channel goes on.
 
 Raiker cannot discover a Telegram chat or check a webhook URL it was given, so
 the setup checklist put *Test delivery* before *Turned on* — and the server

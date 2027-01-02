@@ -251,8 +251,9 @@ checkout never looks; update it with Git.
 
 #### Updating a signed copy
 
-A signed desktop installation reads the signed **desktop** channel
-(`desktop-<channel>.json`, published with each release). Pin it once:
+This applies only if you build signed packages and host a channel yourself:
+Raiker's own releases carry no platform certificate and publish no channel. Such
+a copy reads the signed **desktop** channel (`desktop-<channel>.json`). Pin it once:
 
 ```bash
 raiker-app update --channel-url https://<your channel host>/desktop-stable.json --channel-key <release public key>

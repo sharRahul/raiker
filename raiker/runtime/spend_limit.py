@@ -1,6 +1,6 @@
-"""DEC-24 step 2 — one spending limit for everything an owner's models do.
+"""One spending limit for everything an owner's models do.
 
-FIXED-804 bounded one run of a routine by money. Nothing bounded the owner's
+An earlier change bounded one run of a routine by money. Nothing bounded the owner's
 spend *across* runs: a dozen routines each inside their own limit, a long Build
 session and the work they delegate could together spend whatever the providers
 would bill, and the only number anywhere was an advisory weekly token budget per

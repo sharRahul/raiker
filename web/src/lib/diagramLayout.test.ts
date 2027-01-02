@@ -1,5 +1,5 @@
 /*
- * QUI-A08 — the diagram's layout is a pure function of the runtime's ranks.
+ * The diagram's layout is a pure function of the runtime's ranks.
  */
 import { describe, expect, it } from "vitest";
 import { layoutDiagram, orderLayers, wrapLabel, type DiagramEdge, type DiagramNode } from "./diagramLayout";

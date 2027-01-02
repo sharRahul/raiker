@@ -1,4 +1,4 @@
-"""ADD-27 GH-25 — Git transport, API and sign-in traffic answer to separate rules."""
+"""Git transport, API and sign-in traffic answer to separate rules."""
 
 from __future__ import annotations
 

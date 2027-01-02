@@ -19,7 +19,7 @@ test("live empty-account Workbench review", async ({ page }) => {
   page.on("console", (message) => {
     if (message.type() === "error") consoleErrors.push(message.text());
   });
-  // BUG-250 — this is the *empty-account* review: it asserts that a workbench
+  // This is the *empty-account* review: it asserts that a workbench
   // with nothing on it offers nothing to resume. It also creates its own owner,
   // so it cannot run against a workspace another spec already signed into.
   await requireFirstRunWorkspace(
@@ -47,7 +47,7 @@ test("live empty-account Workbench review", async ({ page }) => {
   await expect(page.getByRole("heading", { name: HOME_GREETING })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Pick up where you left off", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Resume a conversation", { exact: true })).toHaveCount(0);
-  // QUI-H01 — Home opens with a composer that hands its message to Chat; the
+  // Home opens with a composer that hands its message to Chat; the
   // boards below it appear only when they have something in them.
   await expect(page.getByLabel("Ask Raiker")).toBeVisible();
   await expect(page.getByRole("tablist", { name: "Work mode" })).toHaveCount(0);

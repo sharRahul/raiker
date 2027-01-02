@@ -1,6 +1,6 @@
-"""Restoring a workspace from the lock screen, when its database will not open (BUG-323).
+"""Restoring a workspace from the lock screen, when its database will not open.
 
-FIXED-789 to FIXED-792 made, verified and restored backups from Settings →
+An earlier change made, verified and restored backups from Settings →
 Account. The case that most needs one — a database this key does not open
 (``store_unreadable``) or one a newer Raiker has shaped (``store_schema_newer``)
 — stops at the lock screen, which cannot sign anybody in and so cannot reach
@@ -78,7 +78,7 @@ def _refuse(code: int, reason: str) -> HTTPException:
 
 def _require_this_machine(request: Request) -> None:
     host = request.client.host if request.client else ""
-    # BUG-347 — a request a proxy forwarded is never from this machine.
+    # A request a proxy forwarded is never from this machine.
     if (
         host not in _LOOPBACK
         or not is_local_request(request.scope)

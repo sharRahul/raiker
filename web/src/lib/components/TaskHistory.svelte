@@ -2,9 +2,9 @@
   /**
    * One task's attempts, in order, at the address the task did not have.
    *
-   * BUG-299 / UX-TASK-04. Two shipped changes already promised this page:
-   * [FIXED-531] deduplicated Home's rows and asked each to link to "the
-   * canonical Tasks detail", and [FIXED-533] gave the Stop control an honest
+   * Two shipped changes already promised this page:
+   * an earlier change deduplicated Home's rows and asked each to link to "the
+   * canonical Tasks detail", and an earlier fix gave the Stop control an honest
    * `outcome_unknown` settlement whose remedy is *"refresh to see the run's
    * current state"*. Neither had anywhere to point.
    *
@@ -21,6 +21,7 @@
   import BuildOutcome from "./BuildOutcome.svelte";
   import Icon from "./Icon.svelte";
   import PageState from "./PageState.svelte";
+  import { oneLine } from "../designReferences";
   import { relativeTime } from "../format";
   import {
     attemptBadge,
@@ -85,7 +86,7 @@
         <div><dt>Now</dt><dd>{detail.task.current_step}</dd></div>
       {/if}
       {#if detail.task.summary}
-        <div><dt>Last stated outcome</dt><dd>{detail.task.summary}</dd></div>
+        <div><dt>Last stated outcome</dt><dd>{oneLine(detail.task.summary)}</dd></div>
       {/if}
     </dl>
 
@@ -135,8 +136,8 @@
                 label={attemptOutcomeLabel(attempt.outcome)}
               />
             </div>
-            {#if attempt.summary}<p class="outcome">{attempt.summary}</p>{/if}
-            <!-- BR-D03 — a Build task's attempt is a coding turn, and says what
+            {#if attempt.summary}<p class="outcome">{oneLine(attempt.summary)}</p>{/if}
+            <!-- A Build task's attempt is a coding turn, and says what
                  its own records support about the change it made. -->
             {#if detail.task.surface === "build" && attempt.session_id && attempt.turn_id && attempt.outcome !== "in_progress"}
               <BuildOutcome sessionId={attempt.session_id} turnId={attempt.turn_id} />
@@ -145,7 +146,7 @@
               {#each attempt.events as event (event.event_id)}
                 <li>
                   <span class="tick" aria-hidden="true"></span>
-                  <span class="step-detail">{event.detail}</span>
+                  <span class="step-detail">{oneLine(event.detail)}</span>
                   <span class="step-when">{relativeTime(event.timestamp)}</span>
                 </li>
               {/each}

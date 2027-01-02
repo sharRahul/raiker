@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# DESK-12 / DIST-01 — the desktop application an owner installs: this shell,
+# The desktop application an owner installs: this shell,
 # with the frozen Raiker host inside it, so nothing on the owner's machine needs
-# Python, Node or a terminal (docs/adr/ADR-0003-desktop-distribution.md).
+# Python, Node or a terminal.
 #
 # Do not run electron-builder against this file by hand. `scripts/build_desktop_app.py`
 # freezes the host into `desktop-dist/Raiker/`, writes the provenance record the

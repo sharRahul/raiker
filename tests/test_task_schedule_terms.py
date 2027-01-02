@@ -1,4 +1,4 @@
-"""UX-TASK-02 — a schedule is read in its owner's zone, ends, and says what a missed slot does.
+"""A schedule is read in its owner's zone, ends, and says what a missed slot does.
 
 Before this, every cadence was a fixed number of seconds from the slot before,
 stored and stepped in UTC. "Daily at 09:00" in London became 10:00 the morning

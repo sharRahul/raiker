@@ -1,4 +1,4 @@
-"""Raiker Design's composition layer (DW-01 to DW-12).
+"""Raiker Design's composition layer.
 
 The Asset layer — governed image generation and lineage — lives in
 ``raiker.runtime.executors.tier2_image`` and ``raiker.api.routes_images``. This

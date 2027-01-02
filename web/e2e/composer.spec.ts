@@ -4,8 +4,8 @@
 // CI run it (see `.github/workflows/web.yml` and the `mocked` Playwright
 // project) while the live scenarios stay a deliberate, credentialled local run.
 //
-// BUG-41 — this file used to assert a Workbench and a Settings page that the
-// FIXED-46/FIXED-48 redesigns had already replaced: `Start a new chat` and
+// This file used to assert a Workbench and a Settings page that the
+// earlier redesigns had already replaced: `Start a new chat` and
 // `Schedule a task` quick actions, and a "Make Raiker feel like yours" heading.
 // Nothing ran it, so the drift was invisible. The assertions below are written
 // against the surfaces as they are now, and the suite is in CI so the next
@@ -19,7 +19,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 
 const dist = join(import.meta.dirname, "..", "dist");
-// FIXED-464's sibling, found the same way. `web/e2e` is two levels below the
+// The sibling, found the same way. `web/e2e` is two levels below the
 // repository root, not three: the third `..` was correct while the app lived at
 // `apps/web` and has since pointed one directory above the repository, so every
 // capture this suite has taken was written to `/home/user/output/playwright`
@@ -386,7 +386,7 @@ test("permissions remain usable at doubled zoom", async ({ page }) => {
   await capture(page, join(shots, "permissions-zoom-200.png"));
 });
 
-// POL-10 — every mocked scenario fails on an uncaught renderer error, not only
+// Every mocked scenario fails on an uncaught renderer error, not only
 // the ones that remembered to listen. A page that throws can still lay out.
 const pageErrors = new WeakMap<Page, string[]>();
 const unrouted = new WeakMap<Page, Set<string>>();
@@ -462,7 +462,7 @@ test.beforeEach(async ({ page }) => {
       else if (path === "/api/memory/proposals" || path === "/api/memory/remembered") body = [];
       else if (/\/api\/sessions\/[^/]+\/turns\/[^/]+\/(outcome|receipt)$/.test(path)) return route.fulfill({ status: 404, json: { detail: { reason_code: "turn_record_not_found" } } });
       else if (path === "/api/sessions") body = [];
-      // C18 — Workbench's "Continue working" reads threads rather than
+      // Workbench's "Continue working" reads threads rather than
       // sessions: the owner's conversations *and* the threads a routine is
       // advancing, from one route.
       else if (path === "/api/work-threads") body = [];
@@ -497,7 +497,7 @@ test.beforeEach(async ({ page }) => {
           ]),
         ),
       };
-      // COMPOSER-04 — the composer's menus read these to say which capabilities
+      // The composer's menus read these to say which capabilities
       // are governed off. Answered here because the unrouted default below is
       // an empty object, and a menu built from a body of the wrong shape is
       // exactly the case the registry's own guard exists for; it must not be
@@ -582,7 +582,7 @@ test.beforeEach(async ({ page }) => {
 /**
  * Start dictating from the composer's `+` menu.
  *
- * COMPOSER-02 took the microphone off the permanent bar along with the attach
+ * An earlier change took the microphone off the permanent bar along with the attach
  * control and the project select. The session it starts is unchanged — the
  * "Listening…" line, Done and Cancel still sit beside the prompt being filled,
  * because they are the state of something in progress rather than a way to
@@ -675,7 +675,7 @@ test("Chat and Build composers stay polished and usable", async ({ page }) => {
 });
 
 test("every Work mode composes the same way, simple at rest", async ({ page }) => {
-  // COMPOSER-01/02 — one composer system across Chat, Build and Design. The
+  // One composer system across Chat, Build and Design. The
   // three surfaces used to carry four, six and two permanent controls; the
   // review's count of what could have been there by the same logic runs to
   // twenty. What is left is what changes per turn and has to be legible without
@@ -688,8 +688,8 @@ test("every Work mode composes the same way, simple at rest", async ({ page }) =
     // governed image endpoint takes a prompt, a size and a model and there was
     // no capability for the menu to invoke; Design later gained a research layer,
     // so the four reads behind it now run a real governed turn on the `design`
-    // surface. The *image* controls COMPOSER-09 lists are still absent for the
-    // original reason, and are still recorded in docs/plans/TO_BE_FIXED.md.
+    // surface. The *image* controls a design composer would have are still absent for the
+    // original reason.
 
   ] as const) {
     await page.goto(`http://127.0.0.1:8765/#/${route}`);
@@ -702,17 +702,17 @@ test("every Work mode composes the same way, simple at rest", async ({ page }) =
     await expect(composer.getByRole("button", { name: /^Model for this turn/ })).toBeVisible();
     await openComposer(page);
     await expect(composer.getByRole("button", { name: "Tools" })).toHaveCount(tools ? 1 : 0);
-    // COMPOSER-02's list of what must not be a permanent button. Dictate left
+    // The list of what must not be a permanent button. Dictate left
     // it on 2026-11-07: the owner asked for dictation visible in Build, as in Chat.
     for (const gone of ["Add attachment"]) {
       await expect(composer.getByRole("button", { name: gone })).toHaveCount(0);
     }
-    // COMPOSER-12 — no governance control at the careful default.
+    // No governance control at the careful default.
     await expect(composer.getByRole("button", { name: /governance posture/i })).toHaveCount(0);
   }
   await capture(page, join(shots, "composer-minimal-design.png"));
 
-  // COMPOSER-03 — `+` lists only ways of getting something into *this* turn,
+  // `+` lists only ways of getting something into *this* turn,
   // and only ones the surface can actually carry.
   await page.goto("http://127.0.0.1:8765/#/new-chat");
   await page.getByRole("button", { name: "Add to this turn" }).click();
@@ -725,7 +725,7 @@ test("every Work mode composes the same way, simple at rest", async ({ page }) =
   await capture(page, join(shots, "composer-add-menu.png"));
   await page.keyboard.press("Escape");
 
-  // COMPOSER-04 — Tools names capability, and a governed-off one is listed with
+  // Tools names capability, and a governed-off one is listed with
   // its reason rather than hidden. Hiding it teaches the owner that Raiker
   // cannot do the thing at all, which is worse and less true.
   await page.getByRole("button", { name: "Tools" }).click();
@@ -763,7 +763,7 @@ test("the Hooks tab tells an enforcing rule from a dead one and a broken file", 
     page.getByText(/never emits SessionEnd, so this rule is configured but never fires/i),
   ).toBeVisible();
 
-  // REM-EXT-01 — the builtin names an owner may write in the file, since there
+  // The builtin names an owner may write in the file, since there
   // is no form. They are reference rather than state, so they moved into the
   // handler disclosure — collapsed, with the count in its summary, on a tab an
   // owner opens to check whether their rule ran.
@@ -810,7 +810,7 @@ test("a list badges the row that needs you, not the rows that are ordinary", asy
   });
   await page.goto("http://127.0.0.1:8765/#/approvals");
 
-  // QUI-P07 — the queue is a list of rows beside the selected decision.
+  // The queue is a list of rows beside the selected decision.
   const queue = page.getByRole("listbox", { name: "Decisions waiting on you" });
   await expect(queue.getByRole("option")).toHaveCount(4);
   // One toned risk on the page: the critical one. Three routine rows say their
@@ -841,7 +841,7 @@ test("a dismiss scrim stays a scrim when the pointer is on it", async ({ page })
   await expect(page.getByRole("dialog", { name: /^more$/i })).toBeVisible();
   await page.mouse.move(400, 500);
   const scrim = page.locator(".scrim");
-  // The light theme overlay, `--overlay` (QUI-V01 main text at 48%).
+  // The light theme overlay, `--overlay` (main text at 48%).
   await expect(scrim).toHaveCSS("background-color", "rgba(28, 28, 26, 0.48)");
 
   await page.keyboard.press("Escape");
@@ -1039,7 +1039,7 @@ test("Settings presents one section rail rather than a wall of fields", async ({
   // The rail is the redesign: personal sections first, system configuration
   // named as such, and nothing that was folded away reachable as a stray tab.
   const rail = page.getByRole("navigation", { name: "Settings sections" });
-  // QUI-L09 — the developer settings fold into Advanced and GitHub moved to
+  // The developer settings fold into Advanced and GitHub moved to
   // Connections. Account and Backups left General (2026-11-07).
   await expect(rail.getByRole("button")).toHaveText([
     "General",
@@ -1057,10 +1057,10 @@ test("Settings presents one section rail rather than a wall of fields", async ({
   ]);
   await expect(rail.getByRole("button", { name: "Storage" })).toHaveCount(0);
 
-  // Personalisation is where the density and typography choices live (BUG-37),
+  // Personalisation is where the density and typography choices live,
   // so a redesign that drops them takes this test with it.
   //
-  // REM-SET-APPEARANCE folded them under **Layout & type**, one reach from
+  // A redesign folded them under **Layout & type**, one reach from
   // Theme — which is why anybody opens this page. Still here, still reversible,
   // still previewed; the fold is what this now opens, and a redesign that
   // *removes* them still fails here.
@@ -1078,7 +1078,7 @@ test("Settings presents one section rail rather than a wall of fields", async ({
 test("Models names providers in plain language and offers a real model list", async ({ page }) => {
   // Local and Hosted were peers because that is how profiles are
   // stored; both are the same errand, so both are under "Add model" now.
-  // QUI-L08 — Add model is a dialog; a source names the step it opens on.
+  // Add model is a dialog; a source names the step it opens on.
   await page.goto("http://127.0.0.1:8765/#/models?tab=add&source=account");
   const add = page.getByRole("dialog", { name: "Add model" });
   await add.getByRole("button", { name: /^Anthropic/ }).click();
@@ -1128,7 +1128,7 @@ test("new-account Home opens with a composer over the board", async ({ page }) =
   await page.goto("http://127.0.0.1:8765/#/workbench");
   await expect(page.getByRole("heading", { name: HOME_GREETING })).toBeVisible();
 
-  // QUI-H01 — one composer that hands its message to Chat; no mode tabs and no
+  // One composer that hands its message to Chat; no mode tabs and no
   // second send path of its own.
   await expect(page.getByLabel("Ask Raiker")).toBeVisible();
   await expect(page.getByRole("tablist", { name: "Work mode" })).toHaveCount(0);
@@ -1144,11 +1144,11 @@ test("new-account Home opens with a composer over the board", async ({ page }) =
     await expect(page.getByRole("heading", { name: group })).toHaveCount(0);
   }
 
-  // QUI-Q02 — the five start cards are gone; the composer replaced them.
+  // The five start cards are gone; the composer replaced them.
   await expect(page.getByRole("navigation", { name: "Start work" })).toHaveCount(0);
 
   await expect(page.getByRole("heading", { name: "Needs your attention" })).toBeVisible();
-  // QUI-Q01 — a readiness gap is a sentence with its fix, never a count. The
+  // A readiness gap is a sentence with its fix, never a count. The
   // fixture's runtime is not ready and names no gap, so that is what it says.
   const gaps = page.getByRole("list", { name: "Setup Raiker still needs" });
   await expect(gaps.getByText("Raiker is not ready to run work.")).toBeVisible();
@@ -1185,7 +1185,7 @@ test("desktop view audit covers every route, Models tab, and Settings section", 
     ["approvals", "Approvals", "operational"],
     ["capabilities", "Permissions", "operational"],
     ["models", "Models", "operational"],
-    // QUI-L07 — Extensions is Connections; old addresses open its tabs.
+    // Extensions is Connections; old addresses open its tabs.
     ["connections?tab=services", "Connections", "operational"],
     ["connections?tab=channels", "Connections", "operational"],
     ["connections?tab=advanced", "Connections", "operational"],
@@ -1196,7 +1196,7 @@ test("desktop view audit covers every route, Models tab, and Settings section", 
     ["messaging", "Connections", "operational"],
     ["design", "Design", "work-surface"],
     ["observe?tab=overview", "Diagnostics", "operational"],
-    // QUI-L11 — Sessions moved to Work › Threads; the old tab forwards there.
+    // Sessions moved to Work › Threads; the old tab forwards there.
     ["sessions", "Work", "operational"],
     ["observe?tab=activity", "Diagnostics", "operational"],
     ["observe?tab=checkpoints", "Diagnostics", "operational"],
@@ -1216,7 +1216,7 @@ test("desktop view audit covers every route, Models tab, and Settings section", 
     privacy: "Privacy",
     account: "Account",
     backups: "Backups",
-    // QUI-L09 — folded sections open the section that holds them now.
+    // Folded sections open the section that holds them now.
     "web-access": "Web access",
     advanced: "Advanced",
     runtime: "Advanced",

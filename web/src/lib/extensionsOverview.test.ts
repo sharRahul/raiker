@@ -104,7 +104,7 @@ describe("reach", () => {
     expect(reach).toEqual({ usable: 2, installed: 3, tools: 5 });
   });
 
-  // REM-EXT-01 — the lead sentence counts the same five kinds the inventory
+  // The lead sentence counts the same five kinds the inventory
   // does. It used to read `/api/extensions` alone, so a workspace with seven
   // installed skills was told "Nothing is installed yet."
   it("counts the kinds that are not in /api/extensions", () => {
@@ -151,7 +151,7 @@ describe("tabForKind", () => {
   });
 });
 
-// REM-EXT-01 — the inventory counts what is installed, from every kind the
+// The inventory counts what is installed, from every kind the
 // product has rather than from the one read that happened to be at hand.
 describe("extensionInventory", () => {
   const extension = (over: Record<string, unknown>) =>

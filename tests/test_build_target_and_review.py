@@ -1,4 +1,4 @@
-"""BR-D01 / BR-D02 / BR-D04 — where a Build turn ran, what it left on disk, and its patch review.
+"""Where a Build turn ran, what it left on disk, and its patch review.
 
 * A declared check counts only in the repository's folder (wrong-path detection),
   and ``run_command`` can be pointed at that folder without leaving the workspace.

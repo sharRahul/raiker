@@ -64,7 +64,7 @@ def test_ready_fallback_admits_work_the_primary_cannot_serve(
 ) -> None:
     store = SQLiteStore(workspace)
     store.save_principal_model_fallback_sequence("principal_owner", [FALLBACK])
-    # What "Use model" on the Anthropic card persists: a hosted profile ships a
+    # What "Use model" on the hosted provider card persists: a hosted profile ships a
     # `<model>` placeholder, so the pin is the only thing that makes it runnable.
     store.save_configured_model("principal_owner", FALLBACK, FALLBACK_MODEL)
     mark_model_ready(workspace, profile_id=FALLBACK, model=FALLBACK_MODEL)
@@ -82,7 +82,7 @@ def test_refusal_reports_the_primary_when_no_chain_entry_is_ready(
 ) -> None:
     store = SQLiteStore(workspace)
     store.save_principal_model_fallback_sequence("principal_owner", [FALLBACK])
-    # What "Use model" on the Anthropic card persists: a hosted profile ships a
+    # What "Use model" on the hosted provider card persists: a hosted profile ships a
     # `<model>` placeholder, so the pin is the only thing that makes it runnable.
     store.save_configured_model("principal_owner", FALLBACK, FALLBACK_MODEL)
 
@@ -97,7 +97,7 @@ def test_a_ready_primary_still_wins_over_a_ready_fallback(
 ) -> None:
     store = SQLiteStore(workspace)
     store.save_principal_model_fallback_sequence("principal_owner", [FALLBACK])
-    # What "Use model" on the Anthropic card persists: a hosted profile ships a
+    # What "Use model" on the hosted provider card persists: a hosted profile ships a
     # `<model>` placeholder, so the pin is the only thing that makes it runnable.
     store.save_configured_model("principal_owner", FALLBACK, FALLBACK_MODEL)
     mark_model_ready(workspace, profile_id=PRIMARY, model=PRIMARY_MODEL)
@@ -115,7 +115,7 @@ def test_chain_readiness_lists_every_candidate_for_the_owner(
 ) -> None:
     store = SQLiteStore(workspace)
     store.save_principal_model_fallback_sequence("principal_owner", [FALLBACK])
-    # What "Use model" on the Anthropic card persists: a hosted profile ships a
+    # What "Use model" on the hosted provider card persists: a hosted profile ships a
     # `<model>` placeholder, so the pin is the only thing that makes it runnable.
     store.save_configured_model("principal_owner", FALLBACK, FALLBACK_MODEL)
     mark_model_ready(workspace, profile_id=FALLBACK, model=FALLBACK_MODEL)

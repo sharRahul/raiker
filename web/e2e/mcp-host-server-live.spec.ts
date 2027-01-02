@@ -1,7 +1,6 @@
 /**
- * RT-1125-16 — MCP-HOST against a running host on Windows: a local stdio
- * server is added on Extensions › MCP by its command, the way Claude Desktop and
- * Codex add one, and **Test** starts it as the owner — no command sandbox — and
+ * A live check against a running host on Windows: a local stdio
+ * server is added on Extensions › MCP by its command, and **Test** starts it as the owner — no command sandbox — and
  * lists the tools it offers for the owner to accept. The server is written by
  * the spec (it reports which user and folder it runs in), so nothing is
  * downloaded. Needs `python` on the host's PATH.

@@ -1,6 +1,6 @@
-"""What a subscription says is left, in the provider's own words (BUG-254).
+"""What a subscription says is left, in the provider's own words.
 
-ChatGPT reports a five-hour limit, a weekly limit, and how much of each is left.
+The subscription service reports a five-hour limit, a weekly limit, and how much of each is left.
 Ollama Cloud reports session and weekly usage. Raiker showed neither, so an
 owner discovered a limit by hitting it mid-turn.
 

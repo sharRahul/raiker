@@ -183,7 +183,7 @@ def test_existing_terminal_commands_still_work(tmp_path: Path, monkeypatch) -> N
 
 
 def test_capability_gates_report_what_the_tools_will_read(tmp_path: Path) -> None:
-    """Reported state and enforced state are one answer, not two (GEP-01)."""
+    """Reported state and enforced state are one answer, not two."""
     from raiker.context.gatherer import CAPABILITY_GATE_TOOLS, ContextGatherer
     from raiker.runtime.authority.admission import capability_admission
     from raiker.storage.sqlite import SQLiteStore

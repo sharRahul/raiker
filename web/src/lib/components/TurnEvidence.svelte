@@ -2,7 +2,7 @@
   import { failure } from "../errorCopy";
   import { localTime } from "../format";
   /**
-   * REM-CHAT-01 — one turn's own evidence, under the turn.
+   * One turn's own evidence, under the turn.
    *
    * The transcript is the answer and the decisions it asked for. Everything
    * that proves *how* it got there — the turn's coordinate, each call's action
@@ -53,7 +53,7 @@
     initiallyOpen?: boolean;
     label?: string;
     /**
-     * UX-CHAT-02 — the compact line says what the turn used, not only how many
+     * The compact line says what the turn used, not only how many
      * calls it made: *3 calls · 2 sources · 1 approval*. Counts the surface
      * already holds; nothing is fetched to draw the closed disclosure.
      */

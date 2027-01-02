@@ -1,6 +1,6 @@
 """The read service behind every page the web UI serves.
 
-GCR-43 / OPT-08. ``DashboardService`` is one class assembled from one part per
+``DashboardService`` is one class assembled from one part per
 domain in ``raiker/control/dashboard_parts/``; the read models it returns live
 in ``raiker/control/views/``, one module per domain, and the startup migration
 of legacy project folders in ``raiker/control/project_migration.py``. This

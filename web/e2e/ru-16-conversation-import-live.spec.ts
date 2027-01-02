@@ -1,11 +1,9 @@
 /**
- * RU-16 — a ChatGPT and a Claude `conversations.json`, chosen in Memory's
+ * A downloaded `conversations.json`, chosen in Memory's
  * Review import, become one record per conversation to review. Against a
  * running host (no model or key needed):
  *
  *   raiker-web --workspace <ws> --port 8765 --no-browser
- *
- * Live case (docs/architecture/WEB_APP_LIVE_TEST.md): RT-IMPORT-01.
  */
 import { join } from "node:path";
 

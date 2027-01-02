@@ -40,7 +40,7 @@ def test_only_deferred_tools_and_never_more_than_the_limit() -> None:
 
 
 def test_an_issue_to_pull_request_task_carries_every_tool_it_needs() -> None:
-    """FIXED-1706 — each one missing cost a search and a full reread of the prompt."""
+    """Each one missing cost a search and a full reread of the prompt."""
     picked = preselect_for_prompt(
         "Read issue #1 in acme/demo, fetch, create the branch fix/a, commit the fix, push it "
         "and open a pull request."

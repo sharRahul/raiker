@@ -329,7 +329,7 @@ class TestGithubReadTool:
     def test_ask_me_asks_and_reads_nothing_until_the_owner_says_yes(
         self, workspace: Path, store: SQLiteStore, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """FIXED-1707 — it used to refuse, with nothing for the owner to answer."""
+        """It used to refuse, with nothing for the owner to answer."""
         _configure_creds(monkeypatch)
 
         def no_fetch(url: str, headers: dict[str, str]) -> dict[str, object]:
@@ -477,7 +477,7 @@ class TestGithubConnectorWrite:
         assert outcome["comment_id"] == "42"
 
 
-# ── TOOL-20/22/23/24 — CI, history and files, and TOOL-26 ────────────────────
+# ── CI, history, files and branches ────────────────────
 
 
 def _routes(responses: dict[str, object]):  # type: ignore[no-untyped-def]
@@ -582,7 +582,7 @@ def test_update_pull_request_changes_only_title_and_body(
     assert specs["github_read"].parameters["required"] == ["resource", "repo"]
 
 
-# ── Second round: TOOL-21, TOOL-23, TOOL-24, TOOL-26 (branch), TOOL-27, TOOL-28, TOOL-29 ──
+# ── Branches, history, code search, reviews, issues and the account ──
 
 
 def test_listings_branches_tags_releases_issues_and_comments(
@@ -663,7 +663,7 @@ def test_reply_update_branch_and_rerun_are_governed_writes(
     assert "account" in specs["github_read"].parameters["properties"]["resource"]["enum"]
 
 
-# ── Third round: TOOL-27 (resolve), TOOL-28 (sub-issues), TOOL-29 (collaborators, teams) ──
+# ── Resolving threads, sub-issues, collaborators and teams ──
 
 
 def test_collaborators_teams_and_sub_issues(

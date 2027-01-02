@@ -91,7 +91,7 @@ from raiker.tools.filesystem import FilesystemSafetyError, resolve_writable_work
 _log = logging.getLogger(__name__)
 router = APIRouter()
 
-# GCR-16 — a turn is recorded against the build that ran it. Both of these
+# A turn is recorded against the build that ran it. Both of these
 # said `0.0.0` on every release, so an audit record could not tell two
 # versions of Raiker apart.
 WEB_UI_CLIENT = ClientMetadata(type="web_ui", name="raiker-web", version=raiker_version())
@@ -103,7 +103,7 @@ _PROMPT_CLIENTS = {"web_ui": WEB_UI_CLIENT, "rest": REST_CLIENT}
 # unfinished and parked on a decision, so "stop everything" must reach it too.
 _ACTIVE_TASK_STATES = (
     "queued", "running", "continuing", "paused", "waiting_for_approval",
-    # BUG-220 - a parent parked on its children is unfinished work, so "stop
+    # A parent parked on its children is unfinished work, so "stop
     # everything" has to reach it. Stopping it does not stop the children; each
     # is its own row and is reached by the same sweep.
     "waiting_for_children",
@@ -116,7 +116,7 @@ async def _require_model_ready(
     profile_id: str | None,
     model: str | None,
 ) -> None:
-    """BUG-238 — re-check a model whose observation aged out, rather than refuse.
+    """Re-check a model whose observation aged out, rather than refuse.
 
     The route gate and the gateway gate have to agree, or a turn is refused here
     with `model_not_ready` and would have been admitted one layer down. Both now
@@ -180,7 +180,7 @@ def _validated_attachments(raw: list[dict[str, Any]] | None) -> list[dict[str, A
 
 
 def _turn_persona(workspace: str | Path, principal_id: str, body: PromptRequest) -> Any:
-    """ADR-0005 — the owner's persona this turn names, or a 404 for one never issued."""
+    """The owner's persona this turn names, or a 404 for one never issued."""
     persona_id = (body.persona_id or "").strip()
     if not persona_id:
         return None
@@ -260,7 +260,7 @@ def _build_envelope(
         max_tool_calls=(
             body.max_tool_calls if body.max_tool_calls is not None else DEFAULT_MAX_TOOL_CALLS
         ),
-        # ADR-0005 — a persona's ceiling only ever adds `deny` entries.
+        # A persona's ceiling only ever adds `deny` entries.
         capability_modes=(
             body.capability_modes or {}
             if persona is None
@@ -280,7 +280,7 @@ def _build_envelope(
         # Carried on the turn, not looked up later: the boundary a turn
         # ran under has to be part of what the turn recorded.
         "project_id": (body.project_id or "").strip() or None,
-        # As Claude Code's output styles: how answers are shaped, never what a turn may do.
+        # How answers are shaped, never what a turn may do.
         "output_style": load_output_style(workspace, principal_id) if workspace is not None else "default",
     }
     # Left out for all tools: the turn then reads its conversation's own choice.
@@ -297,7 +297,7 @@ def _build_envelope(
         session_id=body.session_id or new_id("sess_"),
         turn_id=new_id("turn_"),
         client=client,
-        # RR-IDENTITY-01 — the authorisation key *and* the name to address the
+        # The authorisation key *and* the name to address the
         # owner by, resolved server-side. A turn that carries only the key is a
         # turn whose only answer to "who am I talking to" is an internal id.
         user=owner_user_metadata(
@@ -321,7 +321,7 @@ def _persona_capability_modes(persona: Any, turn_modes: dict[str, str] | None) -
 def _record_attachment_refs(
     workspace: str | Path, envelope: PromptEnvelope, principal_id: str
 ) -> None:
-    """Bind this turn's uploaded attachments to its session (BUG-07).
+    """Bind this turn's uploaded attachments to its session.
 
     The reference is what later authorizes the file inspector to show the file
     back, so it is written only for attachments this principal actually owns —
@@ -526,7 +526,7 @@ def _execution_profile_refusal(
     model_profile: str | None,
     model: str | None,
 ) -> dict[str, object] | None:
-    """BUG-356 — the active execution profile is the ceiling for Chat and Build too.
+    """The active execution profile is the ceiling for Chat and Build too.
 
     A goal step was judged against its profile across the owner's whole
     fallback chain; an ordinary turn was not judged at all, so *Private local*
@@ -580,7 +580,7 @@ def _instruction_files_refusal(
 async def _prepare_turn(
     body: PromptRequest, request: Request, session: ApiSession, principal: Principal
 ) -> _PreparedTurn | _TurnRefusal:
-    """GCR-12 — everything a turn needs before its first token, done once.
+    """Everything a turn needs before its first token, done once.
 
     ``/api/prompts`` and ``/api/prompts/stream`` each carried their own copy of
     this sequence — session ownership, project resolution, envelope, project
@@ -602,7 +602,7 @@ async def _prepare_turn(
         if existing is not None and existing.get("user_id") != principal.delegated_by_user_id:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown session")
     turn_project_id = _resolve_turn_project(body, workspace, principal)
-    # 06 §5 — a conversation's preset fills what the composer left unset: its
+    # a conversation's preset fills what the composer left unset: its
     # persona, else its model. It grants nothing; policy is read for the turn.
     if body.session_id and existing is not None and existing.get("preset_id"):
         from raiker.presets import session_preset
@@ -634,7 +634,7 @@ async def _prepare_turn(
         )
     except ContractValidationError as exc:
         return _TurnRefusal(kind="invalid", response=_invalid_response(exc))
-    # DEC-22 step 3 — a Retry names the turn it asks again; the source must be
+    # A Retry names the turn it asks again; the source must be
     # a turn of this conversation, checked before anything is bound or written.
     retry_of = (body.retry_of_turn_id or "").strip()
     if retry_of and not body.session_id:
@@ -735,7 +735,7 @@ async def submit_prompt(
         return serialize_dto(refused)
     try:
         response: AgentResponse = await prepared.gateway.submit_prompt_async(prepared.envelope)
-    except Exception as exc:  # E2E-3 — an honest failed turn, never a turn left running
+    except Exception as exc:  # An honest failed turn, never a turn left running
         return serialize_dto(_unfinished_turn(prepared, exc))
     _record_generated_file_attachments(prepared.workspace, prepared.envelope, prepared.principal_id)
     return serialize_dto(response)
@@ -748,7 +748,7 @@ def _sse(event: StreamEvent, *, session_id: str | None = None, turn_id: str | No
         "event_type": event.event_type,
         "payload": event.payload,
         "response": event.response.to_dict() if event.response is not None else None,
-        # B17/C13 — which conversation and turn this chunk belongs to, on every
+        # Which conversation and turn this chunk belongs to, on every
         # chunk. A brand-new chat has no session id until its first turn ends, so
         # without this the owner could not stop or steer the very turn most worth
         # stopping. It names work the caller is already streaming; it exposes
@@ -817,7 +817,7 @@ async def stream_prompt(
                     session_id=prepared.envelope.session_id,
                     turn_id=prepared.envelope.turn_id,
                 )
-        except Exception as exc:  # E2E-3 — end the stream with an honest failed turn
+        except Exception as exc:  # End the stream with an honest failed turn
             yield _sse(
                 StreamEvent(kind=FINAL, response=_unfinished_turn(prepared, exc)),
                 session_id=prepared.envelope.session_id,
@@ -859,8 +859,7 @@ async def follow_live_turn(
         raise refusal(status.HTTP_404_NOT_FOUND, "live_turn_not_found")
     if not 0 <= after <= len(live.events) + live.dropped:
         raise refusal(status.HTTP_409_CONFLICT, "live_turn_cursor_invalid")
-    # A turn that settled in the last few seconds is still served (review 05
-    # §1): a page that read history just before finalisation would otherwise
+    # A turn that settled in the last few seconds is still served: a page that read history just before finalisation would otherwise
     # get a 404 here and never see the answer. Its FINAL carries the turn id,
     # so the page merges it once against the snapshot it already holds.
 
@@ -984,7 +983,7 @@ async def answer_elicitation(
     return serialize_dto(answered)
 
 
-#: DEC-22 steps 1–2 — what a client may call itself, and how far it may count.
+#: What a client may call itself, and how far it may count.
 _CLIENT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _MAX_CLIENT_SEQUENCE = 2**53
 
@@ -1004,7 +1003,7 @@ async def interrupts(
     if session is None or session.get("user_id") != user_id:
         raise refusal(status.HTTP_404_NOT_FOUND, "interrupt_target_not_found")
 
-    # DEC-22 steps 1–2 — one client's commands for one conversation are applied
+    # One client's commands for one conversation are applied
     # in the order it sent them: an older one arriving late is refused, and the
     # same one sent twice is applied once.
     if body.client_id is not None or body.client_sequence is not None:
@@ -1091,12 +1090,12 @@ async def _apply_interrupt(
             steer_text=body.steer_text,
         )
         # Governed safe-boundary interrupt: emits interrupt_received + safe_boundary_reached.
-        # DEC-12 step 7 — carried to the tasks this one delegated, within this
+        # Carried to the tasks this one delegated, within this
         # account's own sessions.
         result = controller.apply_at_safe_boundary(action, user_id=user_id)
         applied.append({"task_id": task.task_id, "result": result})
 
-    # B17/C13 — the same governed request also reaches the *turn* streaming in
+    # The same governed request also reaches the *turn* streaming in
     # this conversation, which is not a task the owner scheduled and so was never
     # in `targets`. Cancelling a task could only ever stop background work; this
     # is what lets the owner stop or steer the answer they are watching.
@@ -1115,7 +1114,7 @@ async def _apply_interrupt(
                     body.session_id, principal.principal_id, text=(body.steer_text or "").strip(), steer_id=steer_id,
                 )
             except SteerQueueFull:
-                # DEC-22 step 2 — the turn has not reached a safe boundary to
+                # The turn has not reached a safe boundary to
                 # read the instructions already waiting; nothing was added.
                 raise refusal(status.HTTP_429_TOO_MANY_REQUESTS, "steer_queue_full") from None
             turn_control = {"action": "steer", "queued": queued, "steer_id": steer_id}
@@ -1123,14 +1122,14 @@ async def _apply_interrupt(
             store.request_turn_stop(body.session_id, principal.principal_id, reason=reason)
             turn_control = {"action": "stop", "queued": 0}
         elif body.action_type == "pause":
-            # RU-14 — park the turn at its next safe boundary; Resume continues it.
+            # Park the turn at its next safe boundary; Resume continues it.
             store.request_turn_pause(body.session_id, principal.principal_id)
             # A turn inside a running command reaches no boundary until the
             # command returns, so the command itself is frozen now.
             frozen = _commands(request).freeze_session(body.session_id)
             turn_control = {"action": "pause", "queued": 0, "frozen_commands": frozen}
         elif body.action_type == "resume":
-            # RU-14 — the owner resumed before the turn parked: the frozen
+            # The owner resumed before the turn parked: the frozen
             # command continues and the pending pause is withdrawn.
             thawed = _commands(request).thaw_session(body.session_id)
             store.clear_turn_pause(body.session_id, principal.principal_id)
@@ -1163,7 +1162,7 @@ def _commands(request: Request) -> Any:
     return service or CommandService.for_workspace(request.app.state.workspace_root)
 
 
-# ── Stop everything (GEP-02) ─────────────────────────────────────────────────
+# ── Stop everything ─────────────────────────────────────────────────
 #
 # The owner's decision, 2026-09-27: the stop switch stops *all* the work in
 # progress — the answer being written in Chat, a Build turn, a routine, a task,
@@ -1207,6 +1206,20 @@ def _live_command_runs(request: Request, principal: Principal) -> list[Any]:
     ]
 
 
+def _owned_live_images(
+    workspace: str | Path, store: SQLiteStore, principal: Principal
+) -> list[Any]:
+    """Images this computer is drawing. A hosted one has already been sent, so it is not here."""
+    from raiker.models.providers.stable_diffusion_cpp import live_images
+
+    owners = {principal.principal_id, store.principal_user_id(principal.principal_id)}
+    return [
+        image
+        for image in live_images(workspace)
+        if image.owner_principal_id in owners and not image.stop_requested
+    ]
+
+
 def _in_flight(request: Request, principal: Principal) -> dict[str, Any]:
     workspace = _ws(request)
     store = SQLiteStore(workspace)
@@ -1216,7 +1229,7 @@ def _in_flight(request: Request, principal: Principal) -> dict[str, Any]:
     ]
     # Every Chat turn runs under an internal governance task (`parent_turn_id`
     # set) that the task list deliberately hides, because it *is* the turn. It is
-    # stopped with the turn and counted as the turn — found live on 2026-09-28,
+    # stopped with the turn and counted as the turn,
     # when one stopped answer was reported as "1 answer being written and 1 task".
     tasks = [task for task in active if not task.parent_turn_id]
     turn_tasks = [task for task in active if task.parent_turn_id]
@@ -1227,10 +1240,20 @@ def _in_flight(request: Request, principal: Principal) -> dict[str, Any]:
         commands = None
     return {
         "store": store,
+        # The conversations those tasks write their own answers in: such an
+        # answer is the task, so it is stopped with it and not counted again.
+        # Only a started task's own thread: a queued one is writing nothing, and
+        # one without a thread shares a conversation the owner may be using.
+        "task_sessions": {
+            task.thread_session_id
+            for task in tasks
+            if task.thread_session_id and task.status != "queued"
+        },
         "tasks": tasks,
         "turn_tasks": turn_tasks,
         "turns": turns,
         "commands": commands,
+        "images": _owned_live_images(workspace, store, principal),
     }
 
 
@@ -1243,14 +1266,16 @@ async def work_in_flight(
     _session, principal = _auth_data
     found = _in_flight(request, principal)
     commands = found["commands"]
-    turn_ids = {turn.turn_id for turn in found["turns"]} | {
-        str(task.parent_turn_id) for task in found["turn_tasks"]
+    own = found["task_sessions"]
+    turn_ids = {turn.turn_id for turn in found["turns"] if turn.session_id not in own} | {
+        str(task.parent_turn_id) for task in found["turn_tasks"] if task.session_id not in own
     }
     answer: WorkInFlight = {
         "tasks": len(found["tasks"]),
         "turns": len(turn_ids),
         # `None` when the command store could not be read: unknown, not zero.
         "commands": None if commands is None else len(commands),
+        "images": len(found["images"]),
         "turn_sessions": sorted(
             {turn.session_id for turn in found["turns"]}
             | {task.session_id for task in found["turn_tasks"]}
@@ -1299,7 +1324,8 @@ async def stop_all(
     for task in found["turn_tasks"]:
         cancel(task)
         reached.add(str(task.parent_turn_id))
-        turns.append({"session_id": task.session_id, "turn_id": str(task.parent_turn_id)})
+        if task.session_id not in found["task_sessions"]:
+            turns.append({"session_id": task.session_id, "turn_id": str(task.parent_turn_id)})
     for turn in found["turns"]:
         store.request_turn_stop(turn.session_id, turn.control_principal_id, reason=reason)
         writer.append(
@@ -1311,7 +1337,7 @@ async def stop_all(
                 payload={"target": "live_turn", "action_type": "cancel", "reason": reason},
             )
         )
-        if turn.turn_id not in reached:
+        if turn.turn_id not in reached and turn.session_id not in found["task_sessions"]:
             turns.append({"session_id": turn.session_id, "turn_id": turn.turn_id})
 
     commands: list[CommandStopRequested] = []
@@ -1330,10 +1356,14 @@ async def stop_all(
                 continue
             commands.append({"run_id": run.run_id, "state": str(stopped.state)})
 
+    for image in found["images"]:
+        image.stop()
+
     reached_all: StopAllResult = {
         "tasks": tasks,
         "turns": turns,
         "commands": commands,
+        "images": len(found["images"]),
         "failed": failed,
         "safe_boundary": True,
     }

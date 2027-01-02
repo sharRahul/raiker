@@ -1,4 +1,4 @@
-"""OPT-12 — provider refusals are classified by one pure table, per probe stage.
+"""Provider refusals are classified by one pure table, per probe stage.
 
 ``ProviderCatalogueProbe.check`` carried two exception ladders, eighteen
 branches between them, each building its own state, code, summary and repair.

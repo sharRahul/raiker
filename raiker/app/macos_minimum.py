@@ -21,7 +21,7 @@ import struct
 from collections.abc import Iterator
 from pathlib import Path
 
-#: Stated for owners in README.md, docs/guide and desktop/electron-builder.yml;
+#: Stated for owners in the docs and in desktop/electron-builder.yml;
 #: tests/test_macos_minimum.py fails if they disagree.
 MACOS_MINIMUM = (26, 0)
 

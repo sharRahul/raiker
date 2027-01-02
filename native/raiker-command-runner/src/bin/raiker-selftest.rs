@@ -1,4 +1,4 @@
-//! The probe's contained child for boundaries that run it from a copy (RU-05).
+//! The probe's contained child for boundaries that run it from a copy.
 //!
 //! The runner itself links the MXC engine, whose system DLLs (COM, the shell,
 //! event tracing) cannot initialise inside a ProcessContainer. This binary

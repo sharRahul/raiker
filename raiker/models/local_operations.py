@@ -16,12 +16,12 @@ TERMINAL_STATES = frozenset({"cancelled", "failed", "complete"})
 
 # The states a worker may still be advancing from. Every lifecycle write names
 # the states it expects, and the store refuses the write when the row has
-# already moved on (GCR-20), so a late progress row can no longer overwrite a
+# already moved on, so a late progress row can no longer overwrite a
 # cancellation the owner asked for while the worker was busy.
 _ACTIVE_STATES = ("queued", "running")
 _STOPPABLE_STATES = ("queued", "running", "cancel_requested")
 
-# The operation kinds a retry can really dispatch again (BUG-75). `install` is
+# The operation kinds a retry can really dispatch again. `install` is
 # absent on purpose: it has no background worker to reconstruct, so offering
 # Retry for it would be the record-only control this fix exists to remove.
 #
@@ -31,7 +31,7 @@ _STOPPABLE_STATES = ("queued", "running", "cancel_requested")
 RETRYABLE_KINDS = frozenset({"download", "convert", "deploy", "pull", "install"})
 
 # The states a retry may start from. A running job is not retried, it is
-# already running; a completed one is not retried, it succeeded (GCR-21).
+# already running; a completed one is not retried, it succeeded.
 RETRYABLE_STATES = ("failed", "cancelled")
 
 # Payload keys that may be persisted. An allowlist rather than a blocklist, so a
@@ -48,7 +48,7 @@ _PAYLOAD_KEYS = frozenset(
 
 # The kinds whose recorded `destination` is a directory this operation created
 # for itself, and therefore may delete whole. A conversion's destination is the
-# owner's shared library output directory and is never one of them (GCR-19):
+# owner's shared library output directory and is never one of them:
 # a conversion names its exact artifacts instead.
 _OPERATION_OWNED_DESTINATION_KINDS = frozenset({"download"})
 
@@ -112,7 +112,7 @@ class ModelOperation:
     def cleanup_targets(self) -> tuple[str, ...]:
         """The exact paths a confirmed cleanup may remove — and no others.
 
-        An operation may delete only what it can prove it created (GCR-19). A
+        An operation may delete only what it can prove it created. A
         job that recorded its artifacts names them; a job whose destination is a
         directory it made for itself names that directory; anything else — a
         conversion written into the owner's shared output directory, or a row
@@ -207,7 +207,7 @@ class ModelOperationService:
         A refused transition is never an error for a worker: it means the owner
         cancelled, or another worker already landed the outcome. The caller gets
         the row as it now stands and can read its state to decide what to do,
-        rather than writing over a decision it did not see (GCR-20).
+        rather than writing over a decision it did not see.
         """
         moved = self.store.transition_model_operation(
             owner_principal_id, operation_id, expected_states=expected_states, **updates
@@ -339,7 +339,7 @@ class ModelOperationService:
         """Re-queue a **terminal** operation. The caller dispatches its worker.
 
         Only a terminal job may be retried, or a second expensive worker runs
-        over the same destination (GCR-21). The claim is the transition itself:
+        over the same destination. The claim is the transition itself:
         two simultaneous presses cannot both take it.
         """
         operation = self.store.require_model_operation(owner_principal_id, operation_id)
@@ -368,7 +368,7 @@ class ModelOperationService:
         Named exactly, because a destructive confirmation that says "the
         destination" is not a confirmation — and because the destination of a
         conversion is the owner's shared output directory, which held other
-        models (GCR-19). Only paths this operation can prove it created are
+        models. Only paths this operation can prove it created are
         listed; the caller still checks each against the owner's approved
         model-library roots before anything is removed.
         """
@@ -402,7 +402,7 @@ class ModelOperationService:
     def recover_abandoned(self) -> int:
         """Settle every operation this host restarted away from. **Startup only.**
 
-        GCR-25 — the row is durable and the worker is not. Called once from the
+        The row is durable and the worker is not. Called once from the
         API lifespan before any request is served, so nothing it settles can be
         work a live worker is still doing.
         """
@@ -414,11 +414,11 @@ class OperationCancelled(Exception):
 
 
 class OperationWorker:
-    """One worker's hold on one operation (OPT-11).
+    """One worker's hold on one operation.
 
     The harness below owns the state mechanics every background worker used to
     repeat — claim, check, settle — and the worker owns only its domain work.
-    Every write is still the service's expected-state transition (GCR-20), so a
+    Every write is still the service's expected-state transition, so a
     worker that loses a race to the owner's Cancel reads the owner's decision
     instead of overwriting it.
     """

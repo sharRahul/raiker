@@ -1,4 +1,4 @@
-"""Workstream F / Slice F3 (ZT-5) — standing grants over the loopback API.
+"""Standing grants over the loopback API.
 
 Proves the Security-Settings surface: a human owner can create, list, and revoke
 scoped standing grants; the sub-critical ceiling and critical-target invariants

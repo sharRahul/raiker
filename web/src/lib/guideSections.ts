@@ -1,5 +1,5 @@
 /**
- * Which guide section explains which surface (BUG-208 slice B).
+ * Which guide section explains which surface.
  *
  * One map, so a page's "How this works" and any future contextual link resolve
  * to the same place, and so a guide section that gets renamed breaks in one
@@ -30,7 +30,7 @@ const SECTIONS: Record<string, GuideTarget> = {
   design: { slug: "design", label: "How image generation is governed" },
   connections: { slug: "extensions-and-mcp", label: "How connections work", part: "connectors" },
   "new-chat": { slug: "working-in-chat", label: "How Chat works" },
-  // REM-GUIDE — two surfaces had no way into the guide at all, and one of them
+  // Two surfaces had no way into the guide at all, and one of them
   // left `working-in-build.md` as a chapter the product shipped and could not
   // open. The "remove the inline chapter, keep one contextual link" trade only
   // works where the link exists, so a page with neither is the one place the

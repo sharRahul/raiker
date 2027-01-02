@@ -6,7 +6,7 @@
 
 <script lang="ts">
   /**
-   * B5 — one **Check Raiker** button, as `hermes doctor` and Claude Code's
+   * One **Check Raiker** button, like a
    * `/doctor` do: the installation, this computer, the default model (one real
    * request), file editing and the command sandbox, each with one fix. It reads
    * and changes nothing; the only change is a fix the owner presses. The same
@@ -191,7 +191,7 @@
 {/if}
 
 <style>
-  .quiet-dot { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+  .quiet-dot { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) 0; border-top: 1px solid var(--border); font-size: var(--text-sm); }
   .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--danger, var(--warn)); }
   .check-raiker { display: grid; gap: var(--space-2); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }

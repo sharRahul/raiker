@@ -4,7 +4,7 @@
  *
  * The host is a service, not a child of the window: closing the window must not
  * stop scheduled work, and quitting the host is the owner's explicit act in the
- * Host control or the tray (DESKTOP_DISTRIBUTION_DESIGN.md, "Browser closed").
+ * Host control or the tray.
  * So the host is spawned detached, with its output discarded rather than piped
  * — a pipe this process later closed would turn the host's next log line into a
  * broken-pipe error — and it reports readiness through a file instead:
