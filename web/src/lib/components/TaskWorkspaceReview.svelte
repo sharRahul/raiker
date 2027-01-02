@@ -11,6 +11,7 @@
   import { api, ApiError } from "../api";
   import type { TaskWorkspaceFileDiff, TaskWorkspaceView } from "../apiTypes";
   import { askConfirm } from "../confirm.svelte";
+  import { recordCopiesToApply } from "../recentTurnStatus.svelte";
 
   // `refresh` changes when a turn ends: the copy moves with every edit, so the
   // list is reread rather than kept from when the session was opened.
@@ -76,6 +77,7 @@
         shown = null;
       }
       workspaces = next;
+      recordCopiesToApply(next);
     } catch (e) {
       workspaces = [];
       const reason = e instanceof ApiError ? (e.reasonCode ?? "") : "";

@@ -2378,12 +2378,15 @@ dialog li { font-size: var(--text-sm); line-height: 1.5; }
 .explain-toggle::after { content: ""; position: absolute; inset: -0.85rem; }
 .explain-toggle[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
-/* A phone on its side with the keyboard up has room for the top bar and one
-   line (`keyboardRoom.ts`). The composer is that line, right under the bar: the
-   text and its action. While a turn runs there it is one line too, at the
-   bottom, so the answer has the screen. */
+/* A phone on its side with the keyboard up has room for one line
+   (`keyboardRoom.ts`): on an iPhone 17 the word suggestions and Safari's toolbar
+   cover everything below the top bar. The composer is that line, where the bar
+   was: the text and its action. While a turn runs there it is one line too, at
+   the bottom, so the answer has the screen. */
+:root[data-tight] .topbar { display: none; }
+:root[data-tight] .work-row { --bar-overlap: 0px; }
 :root[data-tight] .content { padding-block: var(--bar-overlap) 0; }
-:root[data-tight] :is(.chat-header, .build-header) { display: none; }
+:root[data-tight] :is(.chat-header, .build-header, .task-workspace) { display: none; }
 :root[data-tight] .composer:not(.in-page) { order: -1; padding-block: var(--space-1); }
 :root[data-tight] .composer .composer-card {
   display: grid;
@@ -2410,6 +2413,19 @@ dialog li { font-size: var(--text-sm); line-height: 1.5; }
   :root .composer.working:not(:focus-within) .composer-upper { grid-area: 1 / 1; padding: 0; }
   :root .composer.working:not(:focus-within) .bar-right { grid-area: 1 / 2; flex-wrap: nowrap; }
   :root .composer.working:not(:focus-within) .prompt-input { height: 1.6rem !important; min-height: 0; }
+  /* Changes waiting to be applied share the same few lines: the row is a plain
+     line, and what it listed when opened scrolls inside itself. */
+  :root .content:has(.task-workspace) {
+    padding-block: calc(var(--bar-overlap) + var(--space-1)) var(--space-2);
+    --content-h: calc(var(--view-h) - var(--topbar-h) - var(--space-1) - var(--space-2));
+  }
+  :root .content .task-workspace { margin-block: 0; padding: 0 var(--space-1); border: 0; background: none; max-height: 50dvh; overflow: auto; }
+  :root .task-workspace ~ .composer.resting { margin-bottom: 0; }
+  :root .task-workspace ~ .composer.resting .composer-card { --rest-line: 0px; }
+  :root .task-workspace ~ .composer.resting .bar-left > .action-menu { bottom: 0; }
+  :root .task-workspace ~ .composer.resting .composer-foot { display: none; }
+  :root .task-workspace ~ .composer.resting .bar-left { margin-top: 0; }
+  :root .task-workspace ~ .composer.resting .bar-left > :not(.action-menu:not(:has(.is-tools))) { display: none; }
 }
 
 /* Preserve the silhouette when an owner pins the opposite theme's Raven. */

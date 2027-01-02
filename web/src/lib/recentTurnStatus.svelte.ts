@@ -1,4 +1,4 @@
-import { SvelteMap } from "svelte/reactivity";
+import { SvelteMap, SvelteSet } from "svelte/reactivity";
 
 type Turn = {
   streaming: boolean;
@@ -7,6 +7,18 @@ type Turn = {
 };
 
 export const recentTurnStatus = new SvelteMap<string, { label: string; turnId?: string }>();
+
+/** Conversations with changes in a task copy that only the owner can apply. */
+export const copiesToApply = new SvelteSet<string>();
+
+type Copy = { session_id: string; created: unknown[]; modified: unknown[]; deleted: unknown[] };
+
+/** Every copy there is, as last read: a conversation not among them has nothing to apply. */
+export function recordCopiesToApply(copies: Copy[]) {
+  const waiting = copies.filter((copy) => copy.created.length + copy.modified.length + copy.deleted.length > 0);
+  copiesToApply.clear();
+  for (const copy of waiting) copiesToApply.add(copy.session_id);
+}
 
 export function recordRecentTurnStatus(sessionId: string, turns: Turn[]) {
   if (!turns.length) return;

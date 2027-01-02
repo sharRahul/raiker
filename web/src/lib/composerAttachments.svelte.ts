@@ -29,6 +29,7 @@
 import { api, ApiError } from "./api";
 
 import { failure, NOT_ANSWERING } from "./errorCopy";
+import { shrinkPhoto } from "./shrinkPhoto";
 import type { PromptAttachment } from "./apiTypes";
 
 /** One attachment the composer is carrying, or that a turn carried. */
@@ -244,11 +245,17 @@ export function createAttachmentStore(): AttachmentStore {
       error = "Only PNG, JPEG, WebP, or GIF images can be attached.";
       return;
     }
-    if (file.size > MAX_IMAGE_BYTES) {
+    // Uploading from here, so the message cannot be sent without the photo.
+    uploading = true;
+    uploadingName = file.name;
+    const sent = await shrinkPhoto(file);
+    if (sent.size > MAX_IMAGE_BYTES) {
+      uploading = false;
+      uploadingName = null;
       error = "Image is too large (5 MB max).";
       return;
     }
-    await upload(file, "image", file.type);
+    await upload(sent, "image", sent.type);
   }
 
   async function uploadDocument(file: File): Promise<void> {

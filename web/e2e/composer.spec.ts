@@ -1603,6 +1603,62 @@ test("Build discards a sandbox copy without touching the project", async ({ page
   await expect(page.getByText("Sandbox copy discarded. Your project was not changed.")).toBeVisible();
 });
 
+test.describe("a phone on its side", () => {
+  // Safari on an iPhone on its side, with its address bar showing.
+  test.use({ viewport: { width: 750, height: 320 }, hasTouch: true, isMobile: true });
+
+  test("keeps room for the conversation beside a waiting copy", async ({ page }) => {
+    await routeSandbox(page, { workspaces: [sandboxCopy()], posted: [] });
+    await page.route("**/api/sessions/sess_review", (route) => route.fulfill({ json: {
+      session: { session_id: "sess_review", title: "Greeting" },
+      turns: [{ turn_id: "turn_review", session_id: "sess_review", turn_type: "prompt", status: "completed",
+        prompt_text: "Add a greeting", summary: "I added a greeting to app.py and a note about it. Nothing in your project has changed yet.",
+        created_at: "2027-01-02T11:00:00Z", completed_at: "2027-01-02T11:00:01Z" }],
+      parked_approvals: [],
+    } }));
+    for (const route of ["build", "chat"]) {
+      await page.goto(`http://127.0.0.1:8765/#/${route}?session=sess_review`);
+      const review = page.getByRole("region", { name: "Sandbox changes" }).filter({ visible: true });
+      const apply = review.getByRole("button", { name: "Apply to project" });
+      await expect(apply).toBeVisible();
+      await expect(page.getByText("I added a greeting to app.py").filter({ visible: true })).toBeAttached();
+      await page.waitForTimeout(600); // the answer fades in
+      await page.screenshot({ path: join(shots, `copy-row-sideways-${route}.png`) });
+      // Chat and Build stay mounted behind each other; the one on screen has a width.
+      const room = () => page.evaluate(() =>
+        [...document.querySelectorAll(".thread")].map((el) => el.getBoundingClientRect()).find((box) => box.width > 0)?.height ?? 0);
+      // Four lines of an answer, and a button a finger can hit.
+      expect.soft(await room(), route).toBeGreaterThanOrEqual(96);
+      expect.soft((await apply.boundingBox())?.height ?? 0, route).toBeGreaterThanOrEqual(32);
+      // Opened, the list scrolls in place and the message box stays on screen.
+      await review.getByRole("button", { name: "Review" }).click();
+      await expect(review.getByRole("button", { name: /app\.py/ })).toBeVisible();
+      const box = await page.locator("form.composer").filter({ visible: true }).boundingBox();
+      expect.soft((box?.y ?? 999) + (box?.height ?? 0), route).toBeLessThanOrEqual(320);
+    }
+  });
+
+  test("puts the line being typed above Safari's keyboard and its toolbar", async ({ page }) => {
+    for (const route of ["build", "new-chat"]) {
+      await page.goto(`http://127.0.0.1:8765/#/${route}`);
+      const prompt = page.locator("textarea.prompt-input").filter({ visible: true });
+      await prompt.click();
+      await prompt.fill("Hello there");
+      // What `keyboardRoom.ts` sets when iOS reports the keyboard; Chrome has none.
+      await page.evaluate(() => { document.documentElement.dataset.tight = ""; });
+      const bottom = async (item: typeof prompt) => {
+        const box = await item.boundingBox();
+        return box ? box.y + box.height : 999;
+      };
+      // An iPhone 17 shows 50px of the page above them. The box takes a moment to shrink.
+      await expect.poll(() => bottom(prompt), { message: route }).toBeLessThanOrEqual(50);
+      await expect.poll(() => bottom(page.locator("form.composer .send").filter({ visible: true })), { message: route })
+        .toBeLessThanOrEqual(54);
+      await page.screenshot({ path: join(shots, `typing-sideways-${route}.png`) });
+    }
+  });
+});
+
 test("UX-2 — Chat, Build and Design share one composer grammar, in one order", async ({ page }) => {
   // The controls every composer shares appear in the same order on all three:
   // what you bring, tools, context, how much Raiker may do, the model, then

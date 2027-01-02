@@ -271,7 +271,13 @@ class ModelStepSource(StepSource):
             self._answer = answer[:MAX_ANSWER_CHARS]
             return
         self._messages.append(
-            ModelMessage(role="assistant", content=response.text, tool_calls=tuple(calls))
+            ModelMessage(
+                role="assistant",
+                content=response.text,
+                tool_calls=tuple(calls),
+                # Sent only to a provider that asks for it back.
+                reasoning=response.reasoning,
+            )
         )
         for call in calls:
             self._dispatch(call)

@@ -112,6 +112,12 @@ class ModelImage:
             raise ModelContractError("missing_image_data")
 
 
+#: Providers that ask for a tool call's ``reasoning_content`` back with its result.
+#: The first answers HTTP 400 without it; the second's newest models reason every
+#: time and ask for the whole assistant message as it was returned.
+REASONING_REPLAY_PROVIDERS = frozenset({"deepseek", "moonshot"})
+
+
 @dataclass(frozen=True)
 class ModelMessage:
     """A single chat message exchanged with a model provider.
@@ -132,6 +138,10 @@ class ModelMessage:
     turn_context: bool = False
     # Local decoding hint for this request only. Never serialized as a tool grant.
     build_text_tool: str | None = None
+    #: The model's working before this message's tool calls, for a provider in
+    #: ``REASONING_REPLAY_PROVIDERS``. Not in ``to_dict``: every other provider
+    #: would be sent a field it did not ask for.
+    reasoning: str = ""
 
     def __post_init__(self) -> None:
         if self.role not in MODEL_ROLES:

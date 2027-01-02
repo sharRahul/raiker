@@ -44,7 +44,8 @@ The wave button beside **Send** (or **Run**, **Generate** or **Create task**) st
 dictation; **More ways to speak** beside it holds [Talk to Raiker](voice.md). In a narrow composer the mode and the model show their icons only.
 
 **On a phone or tablet** the top bar stays while you type, and sending puts the keyboard
-away. With a phone on its side the composer is one line with **Send**.
+away. With a phone on its side the composer is one line with **Send**, in the top bar's
+place until you finish typing.
 
 **Context guardrail.** When the conversation plus what this prompt carries is
 estimated at more than 80% of the model's context window, the card's border
@@ -86,7 +87,7 @@ send.
 
 | Item | What it does |
 |---|---|
-| **Upload a file** | `png`, `jpeg`, `webp`, `gif` for vision-capable models; `txt`, `md`, `csv`, `pdf`, `docx`, `xlsx` with text extracted server-side |
+| **Upload a file** | `png`, `jpeg`, `webp`, `gif` for vision-capable models; `txt`, `md`, `csv`, `pdf`, `docx`, `xlsx` with text extracted server-side. A large `jpeg` photo is made smaller first, so a model reads it sooner. |
 | **Work in a project** | Organises the chat and supplies bounded project context. It does not grant filesystem or tool access. |
 | **Dictate** | Starts speech recognition and writes the result into the ordinary editable draft. It never sends. |
 
@@ -697,7 +698,8 @@ done, in Chat or Build. Point at a row, or move to it with the keyboard, and
 choose the pin to pin or unpin it.
 
 A row says **Running** while its turn runs, and **Waiting for approval** or
-**Waiting for your answer** when it is your move. Archived and Incognito chats
+**Waiting for your answer** when it is your move. **Changes to apply** means Raiker
+edited a copy of your project and you have not applied it yet. Archived and Incognito chats
 and a routine's thread are not listed there; **All chats** opens Work → Chats.
 The list is hidden when the sidebar is collapsed to icons.
 

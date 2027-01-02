@@ -272,7 +272,7 @@ class _PromotionPaths:
         self.windows_pins: DirectoryPins | None = None
 
     def __enter__(self) -> _PromotionPaths:
-        if sys.platform in {"linux", "darwin"}:
+        if sys.platform != "win32" and sys.platform in {"linux", "darwin"}:
             descriptor = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
             try:
                 _handle_directory(descriptor)

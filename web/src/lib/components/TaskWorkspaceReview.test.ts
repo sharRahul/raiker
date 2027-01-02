@@ -214,3 +214,19 @@ it("keeps the review row out of the progress meter's style, so its buttons are n
   const apply = await screen.findByRole("button", { name: "Apply to project" });
   expect(apply.closest(".bar")).toBeNull();
 });
+
+it("tells Recent chats which conversations have changes waiting, until they are applied", async () => {
+  const { copiesToApply } = await import("../recentTurnStatus.svelte");
+  const other = { ...copy, workspace_id: "b".repeat(32), session_id: "other" };
+  const list = vi.spyOn(api, "taskWorkspaces").mockResolvedValue({ workspaces: [copy, other] });
+  vi.spyOn(api, "promoteTaskWorkspace").mockResolvedValue({
+    ok: true, workspace_id: copy.workspace_id, created: ["new.py"], modified: ["main.py"], deleted: ["old.txt"], promotion_id: "",
+  });
+  vi.stubGlobal("confirm", () => true);
+  render(TaskWorkspaceReview, { sessionId: "sess_build" });
+  const apply = await screen.findByRole("button", { name: "Apply to project" });
+  expect([...copiesToApply].sort()).toEqual(["other", "sess_build"]);
+  list.mockResolvedValue({ workspaces: [other] });
+  await fireEvent.click(apply);
+  await waitFor(() => expect([...copiesToApply]).toEqual(["other"]));
+});

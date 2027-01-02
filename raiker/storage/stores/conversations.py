@@ -2192,10 +2192,23 @@ class ConversationStore:
         return changed == 1
 
     def finalize_suspended_turn(self: SQLiteStore, approval_id: str, *, status: str) -> bool:
-        """Resolve a claimed turn to a terminal state (resuming → status)."""
+        """Resolve a claimed turn to a terminal state (resuming → status).
+
+        The model's working goes with it: a parked turn needs it to continue, and
+        keeping it past that is the owner's choice (Settings → Privacy).
+        """
+        from raiker.runtime.turn_suspension import without_reasoning
+
+        row = self._row(
+            "SELECT messages_json FROM suspended_turns WHERE approval_id = ? AND status = 'resuming'",
+            (approval_id,),
+        )
+        if row is None:
+            return False
         changed = self._execute(
-            "UPDATE suspended_turns SET status = ? WHERE approval_id = ? AND status = 'resuming'",
-            (status, approval_id),
+            "UPDATE suspended_turns SET status = ?, messages_json = ? "
+            "WHERE approval_id = ? AND status = 'resuming'",
+            (status, without_reasoning(str(row["messages_json"])), approval_id),
         )
         return changed == 1
 

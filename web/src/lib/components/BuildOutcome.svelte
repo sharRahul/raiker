@@ -9,10 +9,12 @@
    */
   import { api } from "../api";
   import type { BuildTurnOutcome } from "../generated/apiContract";
+  import { nearScreen } from "../nearScreen.svelte";
 
   let { sessionId, turnId }: { sessionId: string; turnId: string } = $props();
 
   let outcome = $state<BuildTurnOutcome | null>(null);
+  const place = nearScreen();
 
   const LABEL: Record<BuildTurnOutcome["outcome"], string> = {
     no_change: "",
@@ -59,6 +61,7 @@
   );
 
   $effect(() => {
+    if (!place.near) return;
     const session = sessionId;
     const turn = turnId;
     outcome = null;
@@ -73,6 +76,7 @@
   });
 </script>
 
+{#if !place.near}<div {@attach place.watch}></div>{/if}
 {#if outcome && outcome.outcome !== "no_change"}
   <!-- BR-09 — a turn waiting on a write it has not been allowed yet says so
        too: "nothing changed" is true, and incomplete. -->

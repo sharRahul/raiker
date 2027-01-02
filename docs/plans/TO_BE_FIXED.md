@@ -1,3 +1,18 @@
+## Left open by the 2027-01-02 release readiness round
+
+- **Returning a model's working has not been tried with a real key.** It follows both providers'
+  documentation and is tested against a stand-in. Two limits: working from an earlier, finished turn
+  is not sent again, and a call with no working sends an empty field, which neither provider documents.
+- **Recent chats says Changes to apply only after a conversation has been opened** in that window. The
+  list itself does not say which conversations have changes waiting.
+- **The test suite leaves task copies on a Mac with the command sandbox set up.** About 4,200 copies
+  (1.2 GB) were in `/Library/RaikerSandbox/copies`. That folder is shared by every workspace, so
+  Raiker never clears it by itself. A copy can also be real work, so check before deleting any.
+- **A rebuilt command runner stops every command on a Mac with no clear reason.** The sandbox setup
+  trusts one exact build, so a new worktree or a local rebuild reads `native_sandbox_required` until
+  setup is run again.
+- **The CI step that type checks for Windows has not run in CI yet.** It passes locally.
+
 ## Raiker Notes as a source-grounded notebook — planned for later (2026-12-31)
 
 The owner wants Notes to work like a research notebook: you add your own sources, and Raiker answers
@@ -35,7 +50,6 @@ need a published release with stable download URLs.
 - **An Apple signature must be put on the command runner before its fingerprint is recorded.**
   Signing afterwards would stop commands in Build again.
 - **The model ticked a "merge" step although nothing was merged**, twice. The answer itself said so.
-- **A Build conversation waiting for Apply to project shows as Failed** in Recent chats.
 - **`qwen3.5:4b` did a planned answer but left every step unticked**, so the plan stayed at 0 of 4.
 - **Sending in Design was not run live**, as no image model is installed.
 
@@ -45,14 +59,8 @@ need a published release with stable download URLs.
   the Linux runner WSL2 needs, so it reads `native_sandbox_wsl_runner_missing` until the owner
   builds one by hand ([troubleshooting](../guide/troubleshooting.md)). Installers include one.
 - **Signal on Windows was tested with a stand-in**, not the real signal-cli.
-- **A step can show its internal name after a quick decision.** When a decision is made while a
-  reopened conversation is still loading, its row can read `write_file` with no file name instead
-  of *Write file notes.md*. The answer and the record are right.
 - **Installers have not been tried on the owner's own Windows computer.** CI installs, opens and
   removes them on Windows x86-64 and on Arm (emulated).
-- **Type checks run on Windows itself report five errors** that Linux and macOS do not:
-  `keyring` (two), `workspaces.py` (two) and `tests/test_promotion_link_races.py` (one). CI
-  checks the Linux and macOS settings only.
 - **Design and Notes took over 15 seconds once**, with four browsers and the whole test suite
   running on the same computer. Alone they open in under 4.
 
@@ -66,14 +74,8 @@ need a published release with stable download URLs.
   simulator, through an address Raiker treats as another device.
 - **Opening Raiker with the phone already on its side** can leave an empty band above the top
   bar until the phone is turned.
-- **With a phone on its side in Safari, a waiting task copy leaves no room for the chat.** The
-  row with **Review** and **Apply to project** fills the space between the top bar and the
-  message box. Turning the phone upright shows the conversation again.
 - **Time and speed for Design research have not been checked with a real answer.** No image model
   was connected on the test computer, so Design could not start one. Unit tests cover the line.
-- **A photo from a phone is slow with a small model.** It is sent at full size, so a 1.4 MB
-  photo became about 17,800 tokens and took `qwen3.5:4b` over a minute to read. Shrinking it
-  first would help.
 
 ## Left open by the 2026-12-29 source setup
 
@@ -124,10 +126,6 @@ code and a public release.
   ([live test](../architecture/WEB_APP_LIVE_TEST.md#result--2026-12-30-scrolling-setup-and-the-first-local-model)).
 - **No picture has been drawn by a real image provider**, so what Design reads from a prompt is
   proven up to the request it sends (BUG-287).
-- **Opening a long Build session asks for two records per past turn at once** (its outcome and
-  its receipt). On a busy computer the next page then waits a few seconds for its own data.
-  They could be read only as each turn comes into view (`BuildOutcome.svelte`,
-  `TurnReceipt.svelte`).
 - **Idle processor use is 1.1%, just over the 1% target**, and memory over 24 hours has not
   been measured ([targets](../guide/releasing.md#speed-targets)).
 
@@ -167,9 +165,6 @@ code and a public release.
 - **signal-cli's local address has no sign-in.** While it runs, another program
   on the computer could use the linked account. signal-cli offers a socket file
   only the owner can open; Raiker sends over HTTP only today.
-- **Moonshot tool turns may stop early.** Its K3 models need their
-  `reasoning_content` sent back with each tool result, and Raiker does not keep
-  it. Chat without tools is not affected.
 - **The five newest providers have not been used with a key.** Their addresses and
   model names come from each company's documentation, checked on 2026-12-29.
   Perplexity's address has no web search of its own.
@@ -436,8 +431,7 @@ Found on a clean Windows 11 Home VM (no Python, Node or WSL)
   sandbox — needs a fix · Set up WSL2*; on Windows Home with WSL absent this is
   the RU-03 restricted-account work, not a new fault.
 - **Credential protection is off in a source checkout.** `keyring` is not in
-  the `dev` extra, so Windows Data Protection is unused and a source-checkout
-  `mypy` reports two missing-import errors in `raiker/auth/os_keystore.py`.
+  the `dev` extra, so Windows Data Protection is unused.
 
 ## RU-14 live goal-step run — remaining findings (2026-11-29)
 

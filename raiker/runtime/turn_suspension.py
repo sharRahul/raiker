@@ -62,6 +62,9 @@ def serialize_messages(messages: list[ModelMessage]) -> str:
                 }
                 for call in message.tool_calls
             ]
+        if message.reasoning:
+            # Held only while the turn waits; `finalize_suspended_turn` drops it.
+            entry["reasoning"] = message.reasoning
         if message.images:
             # Attached images are part of what the model was reasoning about;
             # dropping them would silently change the task on resume.
@@ -74,6 +77,20 @@ def serialize_messages(messages: list[ModelMessage]) -> str:
     if len(encoded.encode("utf-8")) > MAX_SUSPENDED_MESSAGES_BYTES:
         raise TurnSuspensionError("suspended_turn_too_large")
     return encoded
+
+
+def without_reasoning(raw: str) -> str:
+    """*raw* with the model's working removed; unreadable rows are left alone."""
+    try:
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        return raw
+    if not isinstance(payload, list) or not any(isinstance(entry, dict) and "reasoning" in entry for entry in payload):
+        return raw
+    for entry in payload:
+        if isinstance(entry, dict):
+            entry.pop("reasoning", None)
+    return json.dumps(payload, separators=(",", ":"))
 
 
 def deserialize_messages(raw: str) -> list[ModelMessage]:
@@ -96,6 +113,7 @@ def deserialize_messages(raw: str) -> list[ModelMessage]:
                     role=str(entry.get("role", "")),
                     content=str(entry.get("content", "")),
                     name=entry.get("name"),
+                    reasoning=str(entry.get("reasoning") or ""),
                     tool_call_id=entry.get("tool_call_id"),
                     images=tuple(
                         ModelImage(

@@ -4307,6 +4307,12 @@
     .standing-wide { display: none; }
     .standing-compact { display: inline; }
   }
+  /* A phone on its side has no height for a second row of them. */
+  @media (max-height: 480px) and (pointer: coarse) {
+    .build-header { flex-wrap: nowrap; }
+    .header-actions { width: auto; flex: none; }
+    .main:has(:global(.task-workspace)) { gap: var(--space-1); }
+  }
   /* A phone held upright: with the side panels' buttons gone, the repository
      and the conversation's actions share one row. */
   @media (max-width: 40rem) {

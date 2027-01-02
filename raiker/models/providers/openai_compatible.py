@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
@@ -11,6 +11,7 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 
 from raiker.models.contracts import (
+    REASONING_REPLAY_PROVIDERS,
     EmbeddingRequest,
     EmbeddingResponse,
     ModelCapabilities,
@@ -475,8 +476,29 @@ class AsyncOpenAICompatibleProvider:
         serialized["content"] = parts
         return serialized
 
+    def _message_dicts(self, messages: Sequence[ModelMessage]) -> list[dict[str, Any]]:
+        """The conversation, with each tool call's working where it is asked for.
+
+        One batch of calls can reach here as several assistant messages, when an
+        owner's decision fell between two of them. The same working led to all of
+        them, so it is repeated until the next user message. A call Raiker has no
+        working for carries an empty field: what the provider refuses is a missing
+        one. A conversation with no working at all is sent as it always was.
+        """
+        sent = [self._message_dict(message) for message in messages]
+        if self.provider not in REASONING_REPLAY_PROVIDERS or not any(m.reasoning for m in messages):
+            return sent
+        working = ""
+        for message, entry in zip(messages, sent, strict=True):
+            if message.role == "user":
+                working = ""
+            elif message.tool_calls:
+                working = message.reasoning or working
+                entry["reasoning_content"] = working
+        return sent
+
     def _payload(self, request: ModelRequest, *, stream: bool) -> dict[str, Any]:
-        messages = [self._message_dict(message) for message in fold_turn_context(request.messages)]
+        messages = self._message_dicts(fold_turn_context(request.messages))
         model = request.model or self.model
         payload: dict[str, Any] = {
             "model": model,
