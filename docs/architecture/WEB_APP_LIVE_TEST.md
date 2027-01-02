@@ -1,5 +1,22 @@
 # Web App Live Test — model backends
 
+## Result — 2027-01-02 release readiness
+
+Chrome on macOS, and Safari on iPhone 17 and iPad Air 11-inch simulators, against a source checkout
+with `qwen3.5:4b`. Spec: `release-readiness-round-live.spec.ts`. The screenshots were inspected.
+
+| ID | Check | Expected | Result |
+|---|---|---|---|
+| RT-READY-01 | Approve a file write in Chat just after reloading, while the conversation is held back for 4 s | The step reads *Write file* with its file name, and never `write_file` | Pass after a fix |
+| RT-READY-02 | Recent chats with changes waiting, in Chrome and on the iPad | **Changes to apply** | Pass after a fix. It also named a real turn's unapplied file. |
+| RT-READY-03 | The iPhone on its side with changes waiting; then **Review** | The answer can be read; the files are listed and the message box stays | Pass after a fix, in Chat. Build was checked in Chrome at that size. |
+| RT-READY-04 | Attach a 4032 × 3024 JPEG of 4.1 MB | It is sent smaller | Pass after a fix: 0.76 MB |
+| RT-READY-05 | Open a Build conversation with 60 turns, then scroll to the top | Only the turns near the screen ask for their records | Pass after a fix: 10 requests, then 19 |
+| RT-READY-06 | Type in Chat with the iPhone on its side | The text and **Send** are visible, and the top bar returns after | Pass after a fix. Before, Safari's toolbar covered the line. |
+| RT-READY-07 | The same photo at full size and at 2048 px, sent straight to the model | Quicker to read | Pass: 11,860 tokens in 106 s, then 3,088 in 13.5 s |
+
+Not run: the two providers that need a model's working back, a real phone, and a photo taken by one.
+
 ## Result — 2026-12-31 packaged macOS journeys, composer, layout and streaming
 
 The packaged app on macOS with its own test workspace, and Safari on the iPhone 18 Pro simulator.
@@ -4573,7 +4590,7 @@ front of a real host.
 | RT-COPYROW-04 | The same copy in Build | The same row, in the same column | Pass. |
 | RT-COPYROW-05 | The same chat on the iPhone | Buttons stay together on one line, and nothing scrolls sideways | Pass. |
 | RT-COPYROW-06 | The same chat on an iPad Pro 11-inch simulator, upright | The row and the goal offer share the message box's edges | Pass. |
-| RT-COPYROW-07 | The iPhone on its side, in Safari | The conversation can still be read above the row | Fail: the row takes the room left. See [To be fixed](../plans/TO_BE_FIXED.md). |
+| RT-COPYROW-07 | The iPhone on its side, in Safari | The conversation can still be read above the row | Failed on 2026-12-30: the row took the room left. Passes since 2027-01-02, RT-READY-03. |
 
 Not run: an Apply that writes to a real project from this row.
 

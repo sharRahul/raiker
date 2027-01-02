@@ -205,7 +205,9 @@ most once a day while it is open, to say when a new version is out. GitHub sees
 your address, as with any visit, and nothing about you or your work. Turn it off
 with **Tell me about new versions** under **Settings → About & updates**.
 
-The same page is where you choose whether model reasoning is retained.
+The same page is where you choose whether model reasoning is retained. Two hosted
+providers need it back after each tool call. With those, a turn that waits for your
+decision keeps its reasoning until you decide and it has continued, then removes it.
 Incognito conversations switch off ambient recall for that conversation.
 Voice dictation stores prompt provenance but not microphone audio.
 

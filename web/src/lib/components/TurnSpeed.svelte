@@ -5,25 +5,15 @@
    * conversation says the same. A part nothing measured is left out.
    */
   import type { TurnReceipt } from "../generated/apiContract";
+  import { nearScreen } from "../nearScreen.svelte";
   import { readReceipt } from "../readReceipt";
   import { speedLine, speedSentence } from "../turnReceipt";
 
   let { sessionId, turnId }: { sessionId: string; turnId: string } = $props();
   let receipt = $state<TurnReceipt | null>(null);
-  let place = $state<HTMLElement>();
-  let near = $state(typeof IntersectionObserver === "undefined");
-
-  // A long conversation asks only for the answers that come near the screen.
+  const place = nearScreen();
   $effect(() => {
-    if (near || !place) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) near = true;
-    }, { rootMargin: "400px" });
-    observer.observe(place);
-    return () => observer.disconnect();
-  });
-  $effect(() => {
-    if (!near) return;
+    if (!place.near) return;
     let cancelled = false;
     void readReceipt(sessionId, turnId).then(
       (value) => { if (!cancelled) receipt = value; },
@@ -34,7 +24,7 @@
   const line = $derived(receipt === null ? null : speedLine(receipt));
 </script>
 
-<span class="turn-speed" bind:this={place} data-testid="turn-speed">
+<span class="turn-speed" {@attach place.watch} data-testid="turn-speed">
   {#if line !== null && receipt !== null}
     <span aria-hidden="true" title={speedSentence(receipt) ?? undefined}>{line}</span>
     <span class="sr-only">{speedSentence(receipt)}</span>

@@ -3,9 +3,11 @@
  * when it changed no files.
  */
 import { render, screen } from "@testing-library/svelte";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import BuildOutcome from "./BuildOutcome.svelte";
 import { stubFetch } from "../test-helpers";
+import TurnReceipt from "./TurnReceipt.svelte";
+import { api } from "../api";
 
 const ROUTE = "GET /api/sessions/sess_1/turns/turn_1/outcome";
 
@@ -178,5 +180,29 @@ describe("BuildOutcome", () => {
     render(BuildOutcome, { sessionId: "sess_1", turnId: "turn_1" });
     expect(await screen.findByText("Waiting on you")).toBeInTheDocument();
     expect(screen.queryByText(/Add checks to this project's context/)).toBeNull();
+  });
+});
+
+describe("records of a turn far up a long conversation", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it("are read only once the turn comes near the screen", async () => {
+    const watchers: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) { watchers.push(callback); }
+      observe() {}
+      disconnect() {}
+    });
+    const read = vi.spyOn(api, "getBuildTurnOutcome").mockReturnValue(new Promise(() => {}));
+    const receipt = vi.spyOn(api, "turnReceipt").mockReturnValue(new Promise(() => {}));
+    render(BuildOutcome, { sessionId: "far", turnId: "turn_1" });
+    render(TurnReceipt, { sessionId: "far", turnId: "turn_1" });
+    await vi.waitFor(() => expect(watchers).toHaveLength(2));
+    watchers.forEach((seen) => seen([{ isIntersecting: false }]));
+    expect(read).not.toHaveBeenCalled();
+    expect(receipt).not.toHaveBeenCalled();
+    watchers.forEach((seen) => seen([{ isIntersecting: true }]));
+    await vi.waitFor(() => expect(read).toHaveBeenCalledWith("far", "turn_1"));
+    await vi.waitFor(() => expect(receipt).toHaveBeenCalledWith("far", "turn_1"));
   });
 });

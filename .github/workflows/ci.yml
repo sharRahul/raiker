@@ -129,6 +129,11 @@ jobs:
       - name: Run mypy
         run: |
           python -m mypy raiker apps tests
+      # Windows has its own standard library gaps (no `os.mkfifo`, no
+      # `O_NOFOLLOW`), and no job type checks there.
+      - name: Run mypy for Windows
+        run: |
+          python -m mypy --platform win32 raiker apps tests
       - name: Compile sources
         run: |
           python -m compileall -q raiker apps tests

@@ -6,10 +6,11 @@
  * top bar with it. While a keyboard is up the shell takes the visible height
  * and place instead (`--view-h`, `--view-top`), so nothing needs to slide.
  *
- * A phone on its side is different: the keyboard leaves room for the top bar
- * and one line, and iOS reports far more than that. There the page is marked
- * `data-tight` and the composer becomes that one line, right under the bar
- * (`app.css`), where it shows however tall the keyboard is.
+ * A phone on its side is different: the keyboard and the browser's toolbar leave
+ * room for one line, and iOS reports far more than that. There the page is marked
+ * `data-tight` and the composer becomes that one line, in the top bar's place
+ * (`app.css`), where it shows however tall the keyboard is. The bar is back as
+ * soon as the box is left.
  */
 /** Less than this is a browser bar or a hardware keyboard's strip. */
 const KEYBOARD = 120;
@@ -48,7 +49,7 @@ export function watchKeyboard(): () => void {
   };
   const fit = () => {
     const screen = pageHeight();
-    // Once the line is under the bar iOS gives the height back with the
+    // Once the line is at the top iOS gives the height back with the
     // keyboard still up, so only leaving the box ends it.
     const tight = screen < SIDEWAYS && view.scale <= 1.05 && inComposer()
       && ("tight" in root.dataset || screen - view.height >= SIDEWAYS_KEYBOARD);

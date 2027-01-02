@@ -144,7 +144,9 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
 
 [tool.mypy]
-python_version = "3.11"
+# No python_version: each interpreter is checked against its own. Fixed at 3.11,
+# a 3.12 environment stopped inside a dependency's stubs, which use 3.12 syntax,
+# and checked nothing. CI runs 3.11, the oldest version Raiker supports.
 warn_unused_configs = true
 disallow_untyped_defs = true
 no_implicit_optional = true
@@ -158,3 +160,8 @@ check_untyped_defs = true
 # structure, which is what lets the PEP-420 namespace package "tests" resolve
 # correctly.
 explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+# Not installed on Windows, where the key store uses Windows Data Protection.
+module = ["keyring", "keyring.*"]
+ignore_missing_imports = true

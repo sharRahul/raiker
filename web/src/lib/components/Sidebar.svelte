@@ -10,7 +10,7 @@
   import { PHONE_SIDEBAR_ITEMS, SIDEBAR_GROUPS, type NavGroup, type NavGroupId } from "../nav";
   import { activateModalDrawer, type DeactivateModalDrawer } from "../modalDrawer";
   import { api } from "../api";
-  import { recentTurnStatus } from "../recentTurnStatus.svelte";
+  import { copiesToApply, recentTurnStatus } from "../recentTurnStatus.svelte";
   import { sidebarChats, type RecentChat } from "../recentChats";
   import { pendingApprovals, pendingFor, waitingWords } from "../pendingApprovals.svelte";
   import { failure } from "../errorCopy";
@@ -123,6 +123,9 @@
     const approval = pendingFor(chat.sessionId);
     if (approval) return { kind: "waiting", label: waitingWords(approval), turnId: approval.turn_id };
     const seen = recentTurnStatus.get(chat.sessionId);
+    // Changes ready to apply say more than how the turn that made them ended:
+    // a turn whose last command failed can still have left them.
+    if (copiesToApply.has(chat.sessionId) && seen?.label !== "Running" && !chat.running) return { kind: "waiting", label: "Changes to apply" };
     if (seen) return { ...seen, kind: seen.label === "Running" ? "running" : seen.label === "Failed" ? "failed" : "waiting" };
     return chat.running ? { kind: "running", label: "Running" } : null;
   }

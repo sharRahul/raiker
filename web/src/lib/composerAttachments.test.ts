@@ -20,7 +20,12 @@ function file(name: string, type: string, bytes = 4): File {
   return new File([new Uint8Array(bytes)], name, { type });
 }
 
+const shrinkPhoto = vi.hoisted(() => vi.fn((file: File) => Promise.resolve(file)));
+vi.mock("./shrinkPhoto", () => ({ shrinkPhoto }));
+
 beforeEach(() => {
+  shrinkPhoto.mockReset();
+  shrinkPhoto.mockImplementation((file) => Promise.resolve(file));
   uploadAttachment.mockReset();
   uploadAttachment.mockImplementation(
     ({ filename, media_type }: { filename: string; media_type: string }) =>
@@ -97,5 +102,13 @@ describe("pasted text attachments", () => {
     expect(await store.attachPastedText("x".repeat(5000))).toBe(false);
     expect(store.items).toHaveLength(0);
     expect(store.error).toContain("The file was not attached");
+  });
+
+  it("sends the smaller copy of a photo, and checks the size of what it sends", async () => {
+    shrinkPhoto.mockResolvedValue(file("IMG_1.jpg", "image/jpeg", 9));
+    const store = createAttachmentStore();
+    await store.acceptFiles([file("IMG_1.jpg", "image/jpeg", 5_000_001)]);
+    expect(store.error).toBeNull();
+    expect(uploadAttachment).toHaveBeenCalledWith({ filename: "IMG_1.jpg", media_type: "image/jpeg", data_base64: "AAAAAAAAAAAA" });
   });
 });

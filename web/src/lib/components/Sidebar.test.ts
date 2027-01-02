@@ -228,6 +228,30 @@ it("shows Build work status and links a pending approval to its turn", async () 
   }
 });
 
+it("says changes wait to be applied, rather than that the turn failed", async () => {
+  const { recordRecentTurnStatus, recentTurnStatus, recordCopiesToApply } = await import("../recentTurnStatus.svelte");
+  const copy = { session_id: "apply-build", created: ["a.py"], modified: [], deleted: [] };
+  stubFetch({ "GET /api/work-threads": [
+    { session_id: "apply-build", title: "Fix report", origin: "build", kind: "chat", updated_at: "2027-01-02T10:00:00Z", archived: false },
+  ] });
+  render(Sidebar, { current: "home" });
+  try {
+    recordRecentTurnStatus("apply-build", [{ streaming: false, error: null, response: { status: "failed", turn_id: "t1" } }]);
+    recordCopiesToApply([copy]);
+    expect(await screen.findByRole("link", { name: "Fix report Changes to apply" })).toHaveAttribute("href", "#/build?session=apply-build");
+    // The copy is still being written while a turn runs.
+    recordRecentTurnStatus("apply-build", [{ streaming: true, error: null, response: null }]);
+    expect(await screen.findByRole("link", { name: "Fix report Running" })).toBeInTheDocument();
+    // Applied or discarded: the turn's own ending shows again.
+    recordRecentTurnStatus("apply-build", [{ streaming: false, error: null, response: { status: "failed", turn_id: "t1" } }]);
+    recordCopiesToApply([{ ...copy, created: [] }]);
+    expect(await screen.findByRole("link", { name: "Fix report Failed" })).toBeInTheDocument();
+  } finally {
+    recentTurnStatus.delete("apply-build");
+    recordCopiesToApply([]);
+  }
+});
+
 describe("Sidebar pinned and live chats", () => {
   const chat = (id: string, over: Record<string, unknown> = {}) => ({
     session_id: id, title: `Chat ${id}`, kind: "chat", updated_at: `2026-12-0${id}T10:00:00Z`, origin: "chat",

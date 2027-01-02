@@ -1,5 +1,33 @@
 # Fixed items
 
+## Release readiness: phones, photos, long builds and tool calls — 2027-01-02
+
+- **Typing was hidden with a phone on its side.** On an iPhone 17 the word suggestions and Safari's
+  toolbar covered the message line. The line now takes the top bar's place while you type, and the bar
+  returns when the keyboard closes (`app.css`, `keyboardRoom.ts`, `composer.spec.ts`).
+- **Changes waiting to be applied hid the conversation with a phone on its side.** The row with
+  **Review** and **Apply to project** left Build no room at all. It is now one plain line, Build's header
+  is one line too, and an opened review scrolls inside itself (`app.css`, `BuildView.svelte`).
+- **A photo was sent at full size.** A JPEG longer than 2048 px is now made smaller first, turned the
+  right way up. A 4.1 MB test photo became 0.76 MB, and a photo made smaller the same way took
+  `qwen3.5:4b` 13.5 s to read instead of 106 s. Other image types are sent as they are, and so is a photo
+  that cannot be made smaller (`shrinkPhoto.ts`, `composerAttachments.svelte.ts`).
+- **A Build conversation with changes to apply could read Failed in Recent chats**, because its last
+  command had failed. It now reads **Changes to apply** once its changes have been read
+  (`Sidebar.svelte`, `recentTurnStatus.svelte.ts`, `TaskWorkspaceReview.svelte`).
+- **Opening a long Build conversation asked for two records per past turn.** Each turn now asks when it
+  comes near the screen: 10 requests instead of 120 for 60 turns (`nearScreen.svelte.ts`,
+  `BuildOutcome.svelte`, `TurnReceipt.svelte`, `TurnSpeed.svelte`).
+- **A step could show `write_file` after a quick decision.** The decision's own event now names the step
+  and its file, like every other row (`orchestrator.py`, `test_turn_resume_after_approval.py`).
+- **Two hosted providers could stop after a tool call.** They ask for the model's working back with each
+  tool result, and one refuses the request without it. Raiker now returns it within the same turn, to
+  those two only. While such a turn waits for your decision its working is saved with it, and removed when
+  the turn goes on (`contracts.py`, `openai_compatible.py`, `turn_suspension.py`, `conversations.py`,
+  `test_reasoning_replay.py`).
+- **Type checks failed on Python 3.12 and reported five errors on Windows.** Both are clean, and CI now
+  also checks the Windows setting (`pyproject.toml`, `workspaces.py`, `ci.yml`).
+
 ## Lighter text, a slim composer and steadier answers — 2026-12-31
 
 - **Almost everything was bold.** About 390 rules used weights from 550 to 850, and a `strong` inside

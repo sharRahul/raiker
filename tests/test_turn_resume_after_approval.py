@@ -391,6 +391,29 @@ class TestResumeAfterApproval:
         assert resumed_call[len(first_call)].tool_calls[0].call_id == "call_write"
         assert resumed_call[-1].role == "tool"
 
+    def test_the_settled_step_still_says_what_it_was(
+        self, workspace: Path, headers: dict[str, str], scripted_model: ScriptedRouter
+    ) -> None:
+        # Decided while a reopened conversation was still loading, the page has no
+        # row to merge this into: it read `write_file`, with no file name.
+        scripted_model.responses = [
+            ModelResponse(text="Writing it now.", tool_calls=[_write_call()]),
+            ModelResponse(text="Done."),
+        ]
+        approval_id, _envelope = _park_turn(workspace, scripted_model)
+        client = TestClient(create_app(workspace))
+        client.post(
+            f"/api/approvals/{approval_id}/resolve",
+            json={"approve": True, "reason": "ok"},
+            headers=headers,
+        )
+        body = client.post(f"/api/approvals/{approval_id}/resume/stream", headers=headers).text
+        events = [json.loads(line.removeprefix("data:")) for line in body.splitlines() if line.startswith("data:")]
+        (row,) = [event["payload"] for event in events if event.get("kind") == "tool"]
+        assert row["status"] == "success"
+        assert (row["label"], row["family"]) == ("Write file", "file-write")
+        assert "report.md" in row["action"]
+
     def test_rejecting_resumes_with_a_refusal_the_model_can_react_to(
         self, workspace: Path, headers: dict[str, str], scripted_model: ScriptedRouter
     ) -> None:

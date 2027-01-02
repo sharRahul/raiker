@@ -10,6 +10,7 @@
    * evidence below still say how the turn ended.
    */
   import type { TurnReceipt } from "../generated/apiContract";
+  import { nearScreen } from "../nearScreen.svelte";
   import { readReceipt } from "../readReceipt";
   import { receiptLine, receiptRows, turnSummaryParts } from "../turnReceipt";
 
@@ -28,7 +29,9 @@
   } = $props();
 
   let receipt = $state<TurnReceipt | null>(null);
+  const place = nearScreen();
   $effect(() => {
+    if (!place.near) return;
     let cancelled = false;
     void readReceipt(sessionId, turnId)
       .then((value) => {
@@ -43,6 +46,7 @@
   });
 </script>
 
+{#if !place.near}<div {@attach place.watch}></div>{/if}
 {#if receipt !== null && (!summary || turnSummaryParts(receipt).length > 0)}
   <details class="receipt" data-testid="turn-receipt">
     <summary><span class="sr-only">Receipt: </span>{summary ? turnSummaryParts(receipt).join(" · ") : receiptLine(receipt)}</summary>

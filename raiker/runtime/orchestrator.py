@@ -42,6 +42,7 @@ from raiker.hooks.contracts import HookInput
 from raiker.models.attempts import ModelAttempts, is_transport_failure
 from raiker.models.contracts import (
     FINISH_REASONS,
+    REASONING_REPLAY_PROVIDERS,
     REPEATED_ITSELF,
     ModelImage,
     ModelMessage,
@@ -566,14 +567,18 @@ MAX_EMPTY_REPLIES = 2
 MAX_PAUSED_REPLIES = 2
 
 
-def _rejected_batch_exchange(text: str, proposals: list[ToolCallProposal]) -> list[ModelMessage]:
+def _rejected_batch_exchange(
+    text: str, proposals: list[ToolCallProposal], reasoning: str = ""
+) -> list[ModelMessage]:
     """The assistant turn that proposed ``proposals`` and one result per call.
 
     The rejected call is told why; any call beside it is told it did not run.
     """
     from raiker.models.tool_call_validation import required_arguments
 
-    exchange = [ModelMessage(role="assistant", content=text, tool_calls=tuple(proposals))]
+    exchange = [
+        ModelMessage(role="assistant", content=text, tool_calls=tuple(proposals), reasoning=reasoning)
+    ]
     for proposal in proposals:
         try:
             validate_tool_call(proposal)
@@ -2480,11 +2485,12 @@ class RuntimeOrchestrator:
     def _stream_resolved_call(self, resolved_call: Mapping[str, str] | None) -> None:
         """Settle the row of the call a decision just closed (BUG-206).
 
-        Carries the action id and the state, and deliberately not the family, the
-        label or the action phrase: the client already has those from the row it
-        opened, and re-deriving them here would need the parked call's arguments
-        replayed out of storage for no gain. The client merges rather than
-        replaces, so what it already knows survives.
+        Names the call in full, from its stored arguments and through the same
+        :func:`raiker.tools.presentation.tool_row` every other row uses. The
+        client usually has the row already and merges into it, but a decision made
+        while a reopened conversation is still loading finds none, and the row
+        then read as the tool's internal name. A call no longer on record still
+        settles, by its action id.
         """
         if self._sink is None or not resolved_call:
             return
@@ -2493,13 +2499,24 @@ class RuntimeOrchestrator:
         status = str(resolved_call.get("status", ""))
         if not action_id or not tool_name or not status:
             return
+        from raiker.tools.presentation import tool_row
+
+        store = getattr(self.tool_broker, "store", None)
+        stored = store.load_tool_action(action_id) if store is not None else None
+        named: dict[str, Any] = {"tool_name": tool_name}
+        if stored is not None:
+            try:
+                arguments = json.loads(str(stored.get("arguments_json") or "{}"))
+            except ValueError:
+                arguments = {}
+            named = dict(tool_row(tool_name, arguments if isinstance(arguments, dict) else {}).to_payload())
         self._sink.append(
             StreamEvent(
                 kind=TOOL,
                 event_type="tool_completed" if status == "success" else "tool_failed",
                 payload={
                     "action_id": action_id,
-                    "tool_name": tool_name,
+                    **named,
                     "status": status,
                 },
             )
@@ -2605,6 +2622,17 @@ class RuntimeOrchestrator:
                 if candidate not in chain:
                     chain.append(candidate)
         return chain
+
+    def _replayed_reasoning(self, envelope: PromptEnvelope, response: ModelResponse) -> str:
+        """The working to send back with this reply's tool calls, or nothing.
+
+        Only for a turn that may be answered by a provider that asks for it, so a
+        parked turn on any other provider never stores the model's working.
+        """
+        if not response.reasoning:
+            return ""
+        asked = any(provider in REASONING_REPLAY_PROVIDERS for provider, _ in self._provider_chain(envelope))
+        return response.reasoning if asked else ""
 
     def _turn_reasoning(
         self, envelope: PromptEnvelope, provider: str, model: str
@@ -4493,7 +4521,11 @@ class RuntimeOrchestrator:
                     # batch ran: each call is proposed again and governed anew.
                     corrections_made += 1
                     tool_calls_made += 1
-                    messages.extend(_rejected_batch_exchange(response.text, proposals))
+                    messages.extend(
+                        _rejected_batch_exchange(
+                            response.text, proposals, self._replayed_reasoning(envelope, response)
+                        )
+                    )
                     continue
                 self._verify_and_emit(
                     envelope,
@@ -4710,6 +4742,7 @@ class RuntimeOrchestrator:
                             role="assistant",
                             content=response.text,
                             tool_calls=tuple(item[0] for item in answered),
+                            reasoning=self._replayed_reasoning(envelope, response),
                         )
                     )
                     for answered_proposal, answered_name, answered_payload in answered:
@@ -4746,6 +4779,7 @@ class RuntimeOrchestrator:
                             role="assistant",
                             content="" if answered else response.text,
                             tool_calls=(proposal,),
+                            reasoning=self._replayed_reasoning(envelope, response),
                         ),
                     ],
                     tool_calls_made=tool_calls_made,
@@ -4783,6 +4817,7 @@ class RuntimeOrchestrator:
                     role="assistant",
                     content=response.text,
                     tool_calls=tuple(item[0] for item in answered),
+                    reasoning=self._replayed_reasoning(envelope, response),
                 )
             )
             for answered_proposal, answered_name, answered_payload in answered:
