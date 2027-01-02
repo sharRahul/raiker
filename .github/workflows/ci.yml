@@ -318,7 +318,7 @@ jobs:
       - name: Remote access, listener and MFA-session tests
         shell: bash
         run: |
-          python -m pytest -q -p no:cacheprovider tests/test_remote_access.py tests/test_remote_auth.py tests/test_proxied_loopback.py tests/test_api_rest_hardening.py
+          python -m pytest -q -p no:cacheprovider tests/test_remote_access.py tests/test_remote_auth.py tests/test_proxied_loopback.py tests/test_api_rest_hardening.py tests/test_windows_accept.py
 
   native:
     # The sandbox runner is the only part of Raiker that is not Python, and it

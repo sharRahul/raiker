@@ -39,6 +39,8 @@ from typing import Any
 import uvicorn
 from uvicorn.server import HANDLED_SIGNALS
 
+from raiker.api.windows_accept import loop_factory
+
 
 class _MainServer(uvicorn.Server):
     """uvicorn's server, without re-raising the signal that stopped it."""
@@ -221,7 +223,8 @@ def serve(
                 companion.should_exit = True
                 await task
 
-    asyncio.run(run())
+    with asyncio.Runner(loop_factory=loop_factory()) as runner:
+        runner.run(run())
 
 
 def bind_local(host: str, port: int) -> socket.socket:

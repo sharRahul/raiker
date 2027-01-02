@@ -33,6 +33,13 @@
   on disposable hosts. The separate Ollama run verified a named chat and its
   answer after reload. Hosted-provider qualification remains open.
 
+## One dropped connection could stop Raiker answering on Windows — 2027-01-02
+
+- **Raiker kept running but nothing could reach it.** When a browser or program hung up just as it connected, Python's
+  Windows event loop closed Raiker's listening socket for good. Raiker now ignores the client that left and waits for
+  the next one, on the local and the remote address (`raiker/api/windows_accept.py`). It was found when the packaged
+  app failed its start check on Windows on Arm.
+
 ## Screenshot review on iPhone and iPad — 2027-01-02
 
 Every screenshot from the iPhone and iPad runs was looked at, then each page was taken again at four sizes once it
